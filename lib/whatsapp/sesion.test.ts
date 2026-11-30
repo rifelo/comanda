@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { esLimitePorNumero, nuevoDesdeRespuesta, sesionVigente, ultimaSesion } from "./sesion";
+import { esLimitePorNumero, inicioDiaBogota, nuevoDesdeRespuesta, sesionVigente, ultimaSesion } from "./sesion";
 
 const t = (hhmm: string, texto: string) => ({ at: new Date(`2026-11-15T${hhmm}:00-05:00`), texto });
 
@@ -42,5 +42,12 @@ describe("nuevoDesdeRespuesta / sesionVigente", () => {
     expect(sesionVigente(new Date("2026-11-16T09:30:00-05:00"), ahora)).toBe(true);
     expect(sesionVigente(new Date("2026-11-16T08:30:00-05:00"), ahora)).toBe(false);
     expect(sesionVigente(null, ahora)).toBe(false);
+  });
+});
+
+describe("inicioDiaBogota", () => {
+  it("is 05:00 UTC of the Yopal day, also late at night", () => {
+    expect(inicioDiaBogota(new Date("2026-11-24T18:40:00Z")).toISOString()).toBe("2026-11-24T05:00:00.000Z");
+    expect(inicioDiaBogota(new Date("2026-11-25T01:10:00Z")).toISOString()).toBe("2026-11-24T05:00:00.000Z");
   });
 });

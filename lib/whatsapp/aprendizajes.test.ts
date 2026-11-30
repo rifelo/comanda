@@ -73,3 +73,15 @@ describe("metricasDia", () => {
     expect(t.match(/## Conversación/g)).toHaveLength(4);
   });
 });
+
+describe("transcripcion: notices aren't the agent's words", () => {
+  it("labels POS notices and reminders", () => {
+    const t = transcripcion(
+      [m("x", "cliente", "10:00", "hola"), m("x", "agente", "10:01", "Buenos días"), m("x", "agente", "10:02", "va en camino", { promptVersion: "v1·aviso" }), m("x", "agente", "10:05", "te lo enviamos así?", { promptVersion: "v1·recordatorio" })],
+      [],
+    );
+    expect(t).toContain("10:01 Agente: Buenos días");
+    expect(t).toContain("10:02 Aviso del POS (lo disparó el equipo): va en camino");
+    expect(t).toContain("10:05 Recordatorio automático: te lo enviamos así?");
+  });
+});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { enlazarClaves, habitosDePedidos, telefonoDe, usuario } from "./ficha";
+import { enlazarClaves, habitosDePedidos, pedidoDeSiempre, telefonoDe, usuario } from "./ficha";
 
 const vacia = { wa_id: null, user_id: null, username: null };
 
@@ -53,5 +53,18 @@ describe("habitosDePedidos", () => {
   });
   it("ignores one-offs, unknown groups and empty picks", () => {
     expect(habitosDePedidos([{ extra: ["Vainilla"] }, { otro: "x" }, { tam: "" }], grupos)).toEqual([]);
+  });
+});
+
+describe("pedidoDeSiempre", () => {
+  const maracu = ["Jugo de maracumango", "Jugo de maracumango"];
+  it("is what really repeats in the last 6 orders, not an old one", () => {
+    expect(pedidoDeSiempre([maracu, maracu, ["Tinto"], maracu, ["Cappuccino"], ["Americano"], ["Tinto"], ["Cappuccino"]])).toBe("Jugo de maracumango (3 de sus últimos 6 pedidos)");
+  });
+  it("needs three orders: cups of one order and the packaging line don't count", () => {
+    expect(pedidoDeSiempre([["Pony Malta"]])).toBeNull();
+    expect(pedidoDeSiempre([maracu, maracu])).toBeNull();
+    expect(pedidoDeSiempre([["Empaque domicilio"], ["Empaque domicilio"], ["Empaque domicilio"]])).toBeNull();
+    expect(pedidoDeSiempre([])).toBeNull();
   });
 });

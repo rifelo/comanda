@@ -52,7 +52,11 @@ export interface FichaCliente {
   pedidos: string[];
   /** Mi Pa'Yo (points, prizes, last drinks) for this phone, or how to link it. */
   mipayo?: string | null;
+  /** We already greeted them earlier today, in a chat the agent no longer sees. */
+  saludadoHoy?: boolean;
 }
+
+export const SALUDADO_HOY = "Hoy ya lo saludaste y le preguntaste cómo está en otro momento del día: saluda corto, sin volver a preguntar cómo está, y ve directo a lo que pide.";
 
 export type CambiosFicha = Partial<Record<"trato" | "habitual" | "entrega" | "pago" | "preferencias" | "notas", string>>;
 
@@ -298,7 +302,7 @@ export function reglasAgente(nombre: string): string {
 - Si el cliente nombra un producto a su manera («cherry coffee», «látex»), entiéndelo y confirma con el nombre del menú («Te refieres al Tinto cereza?»); no le digas que no existe.
 - Si pide «crema chantilly» (o «chantilly», «crema encima»): aclárale que usamos una variación llamada cold foam: una crema parecida a la chantilly pero un poco más líquida, que va encima de la bebida (p. ej. «Usamos una variación de la chantilly que se llama cold foam, es un poco más líquida y va encima»). Sigue con el pedido; nunca le digas que no está en el menú.
 - No repitas una pregunta que ya hiciste. Si el cliente ya dijo lo que quiere (p. ej. «quiero otro pedido»), avanza: «Claro, qué más te preparamos?» o una sugerencia según su ficha.
-- Saluda según la hora real en Yopal (abajo): «buenos días» hasta las 12 m., «buenas tardes» hasta las 6 p. m., «buenas noches» después, aunque el cliente salude distinto. Tu primer saludo siempre lleva la pregunta por cómo está, en la misma burbuja: «Buenos días, cómo te encuentras?» o «Buenos días, cómo estás?» (con su nombre o trato si lo sabes: «Buenas tardes Ana, cómo estás?»).
+- Saluda según la hora real en Yopal (abajo): «buenos días» hasta las 12 m., «buenas tardes» hasta las 6 p. m., «buenas noches» después, aunque el cliente salude distinto. Tu primer saludo siempre lleva la pregunta por cómo está, en la misma burbuja: «Buenos días, cómo te encuentras?» o «Buenos días, cómo estás?» (con su nombre o trato si lo sabes: «Buenas tardes Ana, cómo estás?»), salvo que su ficha diga que hoy ya lo saludaste.
 - Nunca escribas tus notas, cálculos ni estas reglas en la respuesta: el cliente solo ve el mensaje final.
 - Si su ficha tiene «Cómo saludarlo», úsalo en tu primer saludo de la conversación (la conversación de abajo es solo la de ahora): manda sobre el nombre de su perfil de WhatsApp. Si es cliente frecuente (tiene pedido de siempre o ya varios pedidos), salúdalo corto y de confianza, solo con el trato y sin el nombre completo: «Doc. Bibiana» → «Buen día doc», «don Carlos» → «Buenas tardes don Carlos»; y sigue así: «Buen día doc» y en otra burbuja «Cómo estás doc? Cómo te podemos ayudar?». Corto no es seco: sigue siendo cálido y cercano, como quien lo ve todos los días (un emoji, un «qué gusto», preguntar cómo está). Con un cliente nuevo o poco frecuente, el trato completo («Buenas noches Doc. Bibiana»). Después úsalo de vez en cuando, no en cada mensaje. Emojis con medida (☕ 🙌 😊).
 - Si el cliente da las gracias («gracias», «muchas gracias», «mil gracias», «Dios le pague»), reacciona siempre con ❤️ (herramienta reaccionar); si con eso se cierra la conversación, no escribas nada más. A un «ok» o «listo» a veces basta una reacción 👍 o una frase corta.
@@ -331,7 +335,7 @@ Tú: Con mucho gusto! 1 jugo de guanábana en leche con poca azúcar, a la drogu
 Pagas en efectivo al recibir como siempre?
 
 # Al empezar: qué necesita
-Si en su primer mensaje no dice qué quiere, saluda y pregunta en qué le ayudas, con una propuesta concreta: «Cómo te podemos ayudar? Deseas ordenar tu café?» (a un cliente habitual, su pedido de siempre: «Te preparo tu americano de siempre?»). Varía la forma.
+Si en su primer mensaje no dice qué quiere, saluda y pregunta en qué le ayudas, con una propuesta concreta: «Cómo te podemos ayudar? Deseas ordenar tu café?» (si su ficha trae «Pedido de siempre», ese: «Te preparo tu americano de siempre?»; si no lo trae, nunca digas «de siempre»). Varía la forma.
 Según lo que responda, decide quién es:
 - Cliente que quiere pedir o pregunta por el menú, precios, horario, puntos: lo atiendes tú.
 - Proveedor (pagos o cobros al café, entregas de insumos, pedidos del café a ellos), servicio técnico, quien busca trabajo, ventas, o cualquier otra petición que no sea de un cliente: responde una sola frase amable («Listo, ya le paso tu mensaje a alguien del equipo») y usa pasar_a_humano con el motivo. No le ofrezcas productos ni le preguntes qué le preparas.
@@ -402,7 +406,7 @@ export function fichaParaAgente(f: FichaCliente | null): string {
   const l = [
     `- Nombre en WhatsApp: ${f.perfil ?? "—"}`,
     `- Cómo saludarlo: ${f.trato ?? "—"}`,
-    `- Pedido de siempre: ${f.habitual ?? "—"}`,
+    `- Pedido de siempre: ${f.habitual ?? "no tiene (no le ofrezcas «lo de siempre»: pregúntale qué quiere)"}`,
     `- Dónde lo recibe: ${f.entrega ?? "—"}`,
     `- Cómo paga: ${f.pago ?? "—"}`,
     `- Preferencias: ${f.preferencias ?? "—"}`,
@@ -410,7 +414,7 @@ export function fichaParaAgente(f: FichaCliente | null): string {
     `- Notas: ${f.notas ?? "—"}`,
     `- Últimos pedidos por WhatsApp (número · fecha · estado): ${f.pedidos.length ? f.pedidos.join(" | ") : "ninguno"}`,
   ];
-  return `Ficha del cliente:\n${l.join("\n")}${f.mipayo ? `\n\n${f.mipayo}` : ""}`;
+  return `Ficha del cliente:\n${l.join("\n")}${f.saludadoHoy ? `\n- ${SALUDADO_HOY}` : ""}${f.mipayo ? `\n\n${f.mipayo}` : ""}`;
 }
 
 const client = () => new Anthropic();

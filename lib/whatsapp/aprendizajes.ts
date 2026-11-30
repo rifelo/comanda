@@ -6,7 +6,7 @@
  */
 
 /** Bumped by hand when the base instructions in lib/ai/whatsapp-agent.ts change. */
-export const PROMPT_BASE = "2026-11-26b";
+export const PROMPT_BASE = "2026-11-30a";
 
 export type Leccion = { id: string; texto: string };
 
@@ -95,6 +95,11 @@ const hora = (d: Date) => {
   return `${String(b.getUTCHours()).padStart(2, "0")}:${String(b.getUTCMinutes()).padStart(2, "0")}`;
 };
 const QUIEN = { cliente: "Cliente", agente: "Agente", equipo: "Equipo (persona)" } as const;
+/** Notices and reminders go out under the agent's name but aren't its decision. */
+const quien = (m: MensajeDia): string =>
+  m.autor === "agente" && m.promptVersion?.endsWith("·aviso") ? "Aviso del POS (lo disparó el equipo)"
+  : m.autor === "agente" && m.promptVersion?.endsWith("·recordatorio") ? "Recordatorio automático"
+  : QUIEN[m.autor];
 
 /**
  * The day's conversations as the reviewer reads them: each with its outcome
@@ -116,7 +121,7 @@ export function transcripcion(mensajes: MensajeDia[], convs: ConversacionDia[], 
     ]
       .filter(Boolean)
       .join("; ");
-    const lineas = ms.slice(-maxPorConv).map((m) => `${hora(m.at)} ${QUIEN[m.autor]}: ${m.texto.replace(/\s+/g, " ").slice(0, 400)}`);
+    const lineas = ms.slice(-maxPorConv).map((m) => `${hora(m.at)} ${quien(m)}: ${m.texto.replace(/\s+/g, " ").slice(0, 400)}`);
     bloques.push(`## Conversación ${++n}${c?.nombre ? ` · ${c.nombre}` : ""} · ${resultado}\n${lineas.join("\n")}`);
   }
   return bloques.join("\n\n");

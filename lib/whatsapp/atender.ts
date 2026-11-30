@@ -3,17 +3,17 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getPosCatalog } from "@/lib/pos/catalog";
 import type { PosCatalog } from "@/lib/pos/types";
 import { syncOrderConsumption } from "@/lib/pos/stock";
-import { datosDelDia, enBurbujas, fichaParaAgente, menuParaAgente, redactarAviso, responderWhatsapp, type CambiosFicha, type FichaCliente, type Respuesta, type Turno } from "@/lib/ai/whatsapp-agent";
+import { datosDelDia, enBurbujas, fichaParaAgente, menuParaAgente, redactarAviso, responderWhatsapp, SALUDADO_HOY, type CambiosFicha, type FichaCliente, type Respuesta, type Turno } from "@/lib/ai/whatsapp-agent";
 import { responderConConsola } from "@/lib/ai/whatsapp-consola";
 import { enlaceVincular, resumenMiPayoPorTelefono, textoMiPayoParaAgente } from "@/lib/clientes/mi-payo-whatsapp";
 import { descargarMedia, enviarReaccion, enviarTexto, marcarLeidoEscribiendo, type Eco, type Entrante, type EstadoEntrega } from "./cloud-api";
 import { guardarPedidoWhatsapp, modificarPedidoWhatsapp, validarPedido } from "./pedido";
 import { atiendeA, usaConsola } from "./probadores";
-import { ESPERA_LIMITE_MS, esLimitePorNumero, nuevoDesdeRespuesta, sesionVigente, ultimaSesion } from "./sesion";
+import { ESPERA_LIMITE_MS, esLimitePorNumero, inicioDiaBogota, nuevoDesdeRespuesta, sesionVigente, ultimaSesion } from "./sesion";
 import { versionPrompt, type Leccion } from "./aprendizajes";
 import { agradece, esPedidoDelMenu, esperaRafagaMs, ESTADO_WA_TEXTO, pagosEnConversacion, pesosCop, pideConfirmacion, pidePagos, textoDesdeRespuesta, textoRecordarConfirmacion } from "./flujo";
 import type { WaEstado } from "@/lib/pos/types";
-import { enlazarClaves, esTelefono, habitosDePedidos, telefonoDe, usuario, type ClavesCliente, type FilaClaves } from "./ficha";
+import { enlazarClaves, esTelefono, habitosDePedidos, pedidoDeSiempre, telefonoDe, usuario, type ClavesCliente, type FilaClaves } from "./ficha";
 
 /**
  * What happens to a webhook once Meta's signature checked out.
@@ -216,12 +216,14 @@ async function cargarFicha(
 ): Promise<{ ficha: FichaCliente; filaId: string | null }> {
   const f = await buscarFicha(orgId, c);
   const tel = telefonoDe(c, f);
-  const { data: ords } = tel
+  // An order is stored under the id the chat had: the phone, or WhatsApp's own id («CO.119…»).
+  const numeros = [...new Set([tel, c.waId].filter((x): x is string => !!x))];
+  const { data: ords } = numeros.length
     ? await db()
         .from("ordenes")
         .select("folio, status, wa_estado, total_cop, domicilio_cop, created_at, order_type, delivery_address, orden_items(name, qty, mods)")
         .eq("organization_id", orgId)
-        .eq("customer_phone", tel)
+        .in("customer_phone", numeros)
         .neq("status", "cancelada")
         .order("created_at", { ascending: false })
         .limit(10)
@@ -255,7 +257,8 @@ async function cargarFicha(
     ficha: {
       perfil,
       trato: f?.trato ?? null,
-      habitual: f?.habitual ?? null,
+      // From what they really order, not a note saved after one order.
+      habitual: pedidoDeSiempre(ordenes.map((o) => (o.orden_items ?? []).map((i) => i.name))),
       entrega: f?.entrega ?? null,
       pago: f?.pago ?? null,
       preferencias: f?.preferencias ?? null,
@@ -358,6 +361,19 @@ export async function responder(p: Pendiente): Promise<void> {
     } catch (e) {
       console.warn("[whatsapp] mi pa'yo:", e);
     }
+  }
+  // Greeted earlier today in a chat the agent no longer sees: not «cómo estás» again.
+  if (turnos.length) {
+    const { data: antesHoy } = await db()
+      .from("whatsapp_mensajes")
+      .select("id")
+      .eq("conversacion_id", p.conversacionId)
+      .eq("autor", "agente")
+      .not("prompt_version", "like", "%·aviso")
+      .gte("created_at", inicioDiaBogota(new Date()).toISOString())
+      .lt("created_at", turnos[0].at.toISOString())
+      .limit(1);
+    ficha.saludadoHoy = !!antesHoy?.length;
   }
   let filaId = cargada.filaId;
   let ordenId: string | null = null;
@@ -467,7 +483,10 @@ export async function responder(p: Pendiente): Promise<void> {
   // A thank-you always gets a heart, even when the model forgot to react.
   const reaccion = res.reaccion ?? (agradece(ultimoCliente.texto) ? "❤️" : null);
   if (reaccion) await enviarReaccion(p.phoneNumberId, p.waId, p.messageId, reaccion);
-  await enviarBurbujas({
+  // Payment details asked for, orders and handovers always go out whole; so does
+  // the Console's reply (its session already counts every bubble as said).
+  const interrumpible = !ordenId && !res.humano && !quierePagos && !usaConsola(p.waId);
+  const completo = await enviarBurbujas({
     phoneNumberId: p.phoneNumberId,
     waId: p.waId,
     organizationId: n.organization_id,
@@ -476,9 +495,10 @@ export async function responder(p: Pendiente): Promise<void> {
     ordenId,
     version,
     conReaccion: !!reaccion,
+    ...(interrumpible ? { seguir: async () => !(await hayMensajeNuevo(p.conversacionId, ultimoCliente.at, p.messageId)) } : {}),
   });
   // A summary waiting for «sí»: if nobody writes, ask once more before it's lost.
-  if (!ordenId && !res.humano && pideConfirmacion(res.texto)) {
+  if (completo && !ordenId && !res.humano && pideConfirmacion(res.texto)) {
     await recordarConfirmacion({ ...p, organizationId: n.organization_id, version, nombre: ficha.trato ?? ficha.perfil ?? null });
   }
 }
@@ -580,12 +600,20 @@ async function enviarBurbujas(a: {
   conReaccion?: boolean;
   /** Team notices go out as a single message. */
   maxBurbujas?: number;
-}): Promise<void> {
+  /** Asked before every bubble after the first: false = the customer wrote, leave the rest to that answer. */
+  seguir?: () => Promise<boolean>;
+}): Promise<boolean> {
   const cola = enBurbujas(a.texto, a.maxBurbujas);
   if (a.conReaccion && cola.length) await dormir(1_500);
   for (let i = 0; cola.length; i++) {
     const burbuja = cola.shift()!;
-    if (i > 0) await dormir(pausaEscribiendo(burbuja));
+    if (i > 0) {
+      await dormir(pausaEscribiendo(burbuja));
+      if (a.seguir && !(await a.seguir())) {
+        console.info("[whatsapp] burbujas restantes descartadas: el cliente escribió", a.waId);
+        return false;
+      }
+    }
     let waId: string | null = null;
     let fallo: string | null = null;
     let texto = burbuja;
@@ -615,8 +643,9 @@ async function enviarBurbujas(a: {
       prompt_version: a.version,
       ...(fallo ? { estado: "failed", error: fallo, estado_at: new Date().toISOString() } : {}),
     });
-    if (fallo) break;
+    if (fallo) return false;
   }
+  return true;
 }
 
 /**
@@ -645,6 +674,7 @@ async function responderPorConsola(
   );
   const contextoTurno = [
     `Hora en Yopal: ${entrada.ahora}.`,
+    ...(entrada.ficha?.saludadoHoy ? [SALUDADO_HOY] : []),
     ...(descartada ? ["Tu respuesta anterior NO le llegó al cliente (siguió escribiendo antes de que saliera): contesta ahora todo junto, sin repetir el saludo si ya lo habías saludado antes."] : []),
     ...(avisos.length ? [`Desde tu última respuesta ya le enviamos al cliente este aviso de su pedido: ${avisos.map((t) => `«${t.texto}»`).join(" ")}`] : []),
     ...(nuevo.equipo.length ? [`Una persona del equipo le escribió al cliente: ${nuevo.equipo.map((t) => `«${t}»`).join(" ")}`] : []),

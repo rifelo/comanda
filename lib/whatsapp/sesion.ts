@@ -38,3 +38,9 @@ export function nuevoDesdeRespuesta<T extends { autor: "cliente" | "agente" | "e
 export function sesionVigente(ultima: Date | null, ahora = new Date(), silencioMs = SILENCIO_NUEVA_SESION_MS): boolean {
   return !!ultima && ahora.getTime() - ultima.getTime() <= silencioMs;
 }
+
+/** Midnight in Yopal (UTC−5, no daylight saving) of the day `d` falls in. */
+export function inicioDiaBogota(d: Date): Date {
+  const local = new Date(d.getTime() - 5 * 3600_000);
+  return new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate(), 5));
+}

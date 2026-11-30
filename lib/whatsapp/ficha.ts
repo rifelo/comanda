@@ -61,3 +61,19 @@ export function habitosDePedidos(mods: Mods[], grupos: Record<string, { name: st
   }
   return out.sort();
 }
+
+/**
+ * The customer's real usual: the product in at least `minimo` of their last
+ * `ventana` orders (newest first), e.g. «Jugo de maracumango (3 de sus últimos
+ * 6 pedidos)». Ties go to the most recent; null when nothing repeats enough.
+ */
+export function pedidoDeSiempre(pedidos: string[][], minimo = 3, ventana = 6): string | null {
+  const recientes = pedidos.slice(0, ventana);
+  const veces = new Map<string, number>();
+  for (const items of recientes) {
+    for (const n of new Set(items.map((x) => x.trim()).filter((x) => x && !/^empaque\b/i.test(x)))) veces.set(n, (veces.get(n) ?? 0) + 1);
+  }
+  // Insertion order is newest first and the sort is stable.
+  const top = [...veces.entries()].sort((a, b) => b[1] - a[1])[0];
+  return top && top[1] >= minimo ? `${top[0]} (${top[1]} de sus últimos ${recientes.length} pedidos)` : null;
+}
