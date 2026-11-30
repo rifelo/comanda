@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { enlazarClaves, habitosDePedidos, pedidoDeSiempre, telefonoDe, usuario } from "./ficha";
+import { enlazarClaves, entregaDeSiempre, habitosDePedidos, lugarDeOrden, nombreDeSiempre, pedidoDeSiempre, telefonoDe, usuario } from "./ficha";
 
 const vacia = { wa_id: null, user_id: null, username: null };
 
@@ -66,5 +66,38 @@ describe("pedidoDeSiempre", () => {
     expect(pedidoDeSiempre([maracu, maracu])).toBeNull();
     expect(pedidoDeSiempre([["Empaque domicilio"], ["Empaque domicilio"], ["Empaque domicilio"]])).toBeNull();
     expect(pedidoDeSiempre([])).toBeNull();
+  });
+});
+
+describe("entregaDeSiempre", () => {
+  const cerca = (d: string, n = "Aleja") => ({ order_type: "llevar", se_lo_llevamos: true, delivery_address: d, customer_name: n });
+  const recoge = { order_type: "llevar", se_lo_llevamos: false, delivery_address: null, customer_name: "Aleja" };
+  const dom = { order_type: "domicilio", delivery_address: "Cra 20 #10-05", telefono_recibe: "3000000000", customer_name: "Ana" };
+  it("remembers the nearby point even when nobody saved it", () => {
+    expect(entregaDeSiempre([cerca("La droguería BARCO"), cerca("Droguería Barco"), cerca("La droguería BARCO")], null)).toBe("La droguería BARCO, punto cercano (3 de sus últimos 3 pedidos)");
+  });
+  it("keeps the usual place after a one-off somewhere else", () => {
+    expect(entregaDeSiempre([recoge, cerca("La droguería BARCO"), cerca("La droguería BARCO")], null)).toContain("La droguería BARCO");
+  });
+  it("offers the latest place when nothing repeats", () => {
+    expect(entregaDeSiempre([dom], null)).toBe("domicilio a Cra 20 #10-05, recibe Ana, teléfono 3000000000 (la última vez)");
+    expect(entregaDeSiempre([recoge, dom], null)).toBe("recoge en el café (la última vez)");
+  });
+  it("adds what the customer told us only if it is a different place", () => {
+    expect(entregaDeSiempre([cerca("Droguería BARCO")], "Droguería BARCO (entrega cercana)")).not.toContain("anotado");
+    expect(entregaDeSiempre([recoge], "portería")).toContain("también tenemos anotado: portería");
+    expect(entregaDeSiempre([], "portería")).toBe("portería");
+    expect(entregaDeSiempre([], null)).toBeNull();
+  });
+  it("ignores orders taken in the café", () => {
+    expect(lugarDeOrden({ order_type: "aqui", delivery_address: null })).toBeNull();
+  });
+});
+
+describe("nombreDeSiempre", () => {
+  const o = (n: string | null) => ({ order_type: "llevar", delivery_address: null, customer_name: n });
+  it("takes the most repeated name, not a one-off for someone else", () => {
+    expect(nombreDeSiempre([o("Leni"), o("Aleja"), o("aleja")])).toBe("Aleja");
+    expect(nombreDeSiempre([o("Clientes de WhatsApp"), o(null)])).toBeNull();
   });
 });

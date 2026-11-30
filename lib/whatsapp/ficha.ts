@@ -77,3 +77,76 @@ export function pedidoDeSiempre(pedidos: string[][], minimo = 3, ventana = 6): s
   const top = [...veces.entries()].sort((a, b) => b[1] - a[1])[0];
   return top && top[1] >= minimo ? `${top[0]} (${top[1]} de sus últimos ${recientes.length} pedidos)` : null;
 }
+
+/** The part of an order that says how the customer received it. */
+export type EntregaOrden = {
+  order_type: string;
+  se_lo_llevamos?: boolean | null;
+  delivery_address: string | null;
+  telefono_recibe?: string | null;
+  customer_name?: string | null;
+};
+
+/** Same place, however it was written: «La droguería BARCO» = «Droguería Barco». */
+const claveLugar = (t: string) =>
+  t
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/^(?:en )?(?:la|el) /, "");
+
+/** How one order was received, in words (null: in the café, or unknown). */
+export function lugarDeOrden(o: EntregaOrden): string | null {
+  const dir = o.delivery_address?.trim();
+  if (o.order_type === "domicilio") return dir ? `domicilio a ${dir}` : null;
+  if (o.order_type !== "llevar") return null;
+  return dir ? `${dir}, punto cercano` : "recoge en el café";
+}
+
+/**
+ * Where the customer receives their orders, read from the orders themselves so
+ * it never depends on the agent having saved it: the place repeated in their
+ * last `ventana` orders (newest first), or else the latest one. A place they
+ * told us about and isn't in their orders is added at the end.
+ */
+export function entregaDeSiempre(ordenes: EntregaOrden[], anotada: string | null, ventana = 6): string | null {
+  const recientes = ordenes
+    .map((o) => ({ o, lugar: lugarDeOrden(o) }))
+    .filter((x): x is { o: EntregaOrden; lugar: string } => !!x.lugar)
+    .slice(0, ventana);
+  if (!recientes.length) return anotada;
+  const grupos = new Map<string, { o: EntregaOrden; lugar: string; veces: number }>();
+  for (const x of recientes) {
+    const k = claveLugar(x.lugar);
+    const g = grupos.get(k);
+    if (g) g.veces += 1;
+    else grupos.set(k, { ...x, veces: 1 });
+  }
+  // Insertion order is newest first and the sort is stable.
+  const top = [...grupos.values()].sort((a, b) => b.veces - a.veces)[0];
+  const deSiempre = top.veces >= 2 && top.veces / recientes.length >= 0.5;
+  const g = deSiempre ? top : { ...recientes[0], veces: 1 };
+  const datos =
+    g.o.order_type === "domicilio"
+      ? `${g.o.customer_name ? `, recibe ${g.o.customer_name}` : ""}${g.o.telefono_recibe ? `, teléfono ${g.o.telefono_recibe}` : ""}`
+      : "";
+  const texto = deSiempre ? `${g.lugar}${datos} (${g.veces} de sus últimos ${recientes.length} pedidos)` : `${g.lugar}${datos} (la última vez)`;
+  const lugarSolo = claveLugar(g.o.delivery_address ?? g.lugar);
+  return anotada && !claveLugar(anotada).includes(lugarSolo) ? `${texto}; también tenemos anotado: ${anotada}` : texto;
+}
+
+/** The name they order with: the one repeated the most, newest on a tie. */
+export function nombreDeSiempre(ordenes: EntregaOrden[]): string | null {
+  const veces = new Map<string, { nombre: string; n: number }>();
+  for (const o of ordenes) {
+    const nombre = o.customer_name?.trim();
+    if (!nombre || /\bclientes?\b/i.test(nombre)) continue;
+    const k = claveLugar(nombre);
+    const v = veces.get(k);
+    if (v) v.n += 1;
+    else veces.set(k, { nombre, n: 1 });
+  }
+  return [...veces.values()].sort((a, b) => b.n - a.n)[0]?.nombre ?? null;
+}

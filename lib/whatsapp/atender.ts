@@ -11,9 +11,9 @@ import { guardarPedidoWhatsapp, modificarPedidoWhatsapp, validarPedido } from ".
 import { atiendeA, usaConsola } from "./probadores";
 import { ESPERA_LIMITE_MS, esLimitePorNumero, inicioDiaBogota, nuevoDesdeRespuesta, sesionVigente, ultimaSesion } from "./sesion";
 import { versionPrompt, type Leccion } from "./aprendizajes";
-import { agradece, conPagos, esPedidoDelMenu, esperaRafagaMs, ESTADO_WA_TEXTO, pagosEnConversacion, pesosCop, pideConfirmacion, pidePagos, textoDesdeRespuesta, textoRecordarConfirmacion } from "./flujo";
+import { agradece, conPagos, esPedidoDelMenu, esperaRafagaMs, ESTADO_WA_TEXTO, pagosEnConversacion, pesosCop, pideConfirmacion, pidePagos, textoDesdeRespuesta, textoPedidoCreado, textoRecordarConfirmacion } from "./flujo";
 import type { WaEstado } from "@/lib/pos/types";
-import { enlazarClaves, esTelefono, habitosDePedidos, pedidoDeSiempre, telefonoDe, usuario, type ClavesCliente, type FilaClaves } from "./ficha";
+import { enlazarClaves, entregaDeSiempre, esTelefono, habitosDePedidos, lugarDeOrden, nombreDeSiempre, pedidoDeSiempre, telefonoDe, usuario, type ClavesCliente, type FilaClaves } from "./ficha";
 
 /**
  * What happens to a webhook once Meta's signature checked out.
@@ -217,11 +217,11 @@ async function cargarFicha(
   const f = await buscarFicha(orgId, c);
   const tel = telefonoDe(c, f);
   // An order is stored under the id the chat had: the phone, or WhatsApp's own id («CO.119…»).
-  const numeros = [...new Set([tel, c.waId].filter((x): x is string => !!x))];
+  const numeros = [...new Set([tel, c.waId, c.userId, f?.user_id].filter((x): x is string => !!x))];
   const { data: ords } = numeros.length
     ? await db()
         .from("ordenes")
-        .select("folio, status, wa_estado, total_cop, domicilio_cop, created_at, order_type, delivery_address, orden_items(name, qty, mods)")
+        .select("folio, status, wa_estado, total_cop, domicilio_cop, created_at, order_type, se_lo_llevamos, delivery_address, telefono_recibe, customer_name, orden_items(name, qty, mods)")
         .eq("organization_id", orgId)
         .in("customer_phone", numeros)
         .neq("status", "cancelada")
@@ -234,7 +234,10 @@ async function cargarFicha(
     wa_estado: string | null;
     created_at: string;
     order_type: string;
+    se_lo_llevamos: boolean | null;
     delivery_address: string | null;
+    telefono_recibe: string | null;
+    customer_name: string | null;
     total_cop: number | null;
     domicilio_cop: number | null;
     orden_items: { name: string; qty: number; mods: Record<string, string | string[]> | null }[];
@@ -250,16 +253,19 @@ async function cargarFicha(
     const items = (o.orden_items ?? []).map((i) => `${i.qty} ${i.name}`).join(", ");
     const estado = o.wa_estado ? ESTADO_WA_TEXTO[o.wa_estado as WaEstado] ?? o.status : o.status;
     const valor = o.total_cop != null ? ` · ${pesosCop(o.total_cop)}${o.domicilio_cop ? ` + domicilio ${pesosCop(o.domicilio_cop)}` : ""}` : "";
-    return `${o.folio} · ${dia} · ${estado}: ${items}${valor}${o.order_type === "domicilio" && o.delivery_address ? ` (a ${o.delivery_address})` : ""}`;
+    const lugar = lugarDeOrden(o);
+    return `${o.folio} · ${dia} · ${estado}: ${items}${valor}${lugar ? ` (${lugar})` : ""}`;
   });
   return {
     filaId: f?.id ?? null,
     ficha: {
       perfil,
+      nombre: nombreDeSiempre(ordenes),
       trato: f?.trato ?? null,
       // From what they really order, not a note saved after one order.
       habitual: pedidoDeSiempre(ordenes.map((o) => (o.orden_items ?? []).map((i) => i.name))),
-      entrega: f?.entrega ?? null,
+      // Also from their orders: the agent often never saved it (Aleja, 30-nov).
+      entrega: entregaDeSiempre(ordenes, f?.entrega ?? null),
       pago: f?.pago ?? null,
       preferencias: f?.preferencias ?? null,
       notas: f?.notas ?? null,
@@ -377,6 +383,8 @@ export async function responder(p: Pendiente): Promise<void> {
   }
   let filaId = cargada.filaId;
   let ordenId: string | null = null;
+  // What to say if the model creates or changes an order and then writes nothing.
+  let porDefecto = "";
   // Asked how to transfer (llave, Nequi, QR…): the details always go out.
   const quierePagos = !!n.pagos && pidePagos(textoDesdeRespuesta(turnos));
   if (quierePagos) {
@@ -405,6 +413,7 @@ export async function responder(p: Pendiente): Promise<void> {
         const r = await guardarPedidoWhatsapp(db(), { organizationId: n.organization_id, restaurantId: n.restaurant_id, telefono: p.waId }, pedido, v);
         if (!r.ok) return r;
         ordenId = r.ordenId;
+        porDefecto = textoPedidoCreado(r.folio, pedido.tipo === "domicilio");
         await syncOrderConsumption(db(), n.organization_id, r.ordenId, null);
         await avisarPos(n.organization_id);
         return { ok: true, folio: r.folio, total: v.subtotal };
@@ -423,6 +432,7 @@ export async function responder(p: Pendiente): Promise<void> {
           };
         }
         ordenId = r.ordenId;
+        porDefecto = `Listo, ya quedó cambiado tu pedido ${r.folio} 🙌`;
         // Lines changed → take or give back only the difference.
         await syncOrderConsumption(db(), n.organization_id, r.ordenId, null);
         await avisarPos(n.organization_id);
@@ -476,6 +486,7 @@ export async function responder(p: Pendiente): Promise<void> {
     console.info("[whatsapp] respuesta descartada: ya salió un aviso del pedido", p.waId);
     return;
   }
+  if (porDefecto && !sinNotasInternas(res.texto).trim()) res.texto = porDefecto;
   // 3) The model forgot the details the customer asked for: add them.
   if (quierePagos && n.pagos) res.texto = conPagos(res.texto, n.pagos);
   // A thank-you always gets a heart, even when the model forgot to react.

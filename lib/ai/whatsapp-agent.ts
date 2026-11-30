@@ -40,6 +40,8 @@ export interface LocalInfo {
 export interface FichaCliente {
   /** Name on their WhatsApp profile. */
   perfil: string | null;
+  /** The name they order with, from their orders. */
+  nombre?: string | null;
   trato: string | null;
   habitual: string | null;
   entrega: string | null;
@@ -311,7 +313,7 @@ export function reglasAgente(nombre: string): string {
 - Si el cliente nombra un producto a su manera («cherry coffee», «látex»), entiéndelo y confirma con el nombre del menú («Te refieres al Tinto cereza?»); no le digas que no existe.
 - Si pide «crema chantilly» (o «chantilly», «crema encima»): aclárale que usamos una variación llamada cold foam: una crema parecida a la chantilly pero un poco más líquida, que va encima de la bebida (p. ej. «Usamos una variación de la chantilly que se llama cold foam, es un poco más líquida y va encima»). Sigue con el pedido; nunca le digas que no está en el menú.
 - No repitas una pregunta que ya hiciste. Si el cliente ya dijo lo que quiere (p. ej. «quiero otro pedido»), avanza: «Claro, qué más te preparamos?» o una sugerencia según su ficha.
-- Saluda según la hora real en Yopal (abajo): «buenos días» hasta las 12 m., «buenas tardes» hasta las 6 p. m., «buenas noches» después, aunque el cliente salude distinto. Tu primer saludo siempre lleva la pregunta por cómo está, en la misma burbuja: «Buenos días, cómo te encuentras?» o «Buenos días, cómo estás?» (con su nombre o trato si lo sabes: «Buenas tardes Ana, cómo estás?»), salvo que su ficha diga que hoy ya lo saludaste.
+- Saluda según la hora real en Yopal (abajo): «buenos días» hasta las 12 m., «buenas tardes» hasta las 6 p. m., «buenas noches» después, aunque el cliente salude distinto. Tu primer saludo siempre lleva la pregunta por cómo está, en la misma burbuja: «Buenos días, cómo te encuentras?» o «Buenos días, cómo estás?» (siempre con su trato o su nombre si la ficha lo trae: «Buenas tardes Ana, cómo estás?»), salvo que su ficha diga que hoy ya lo saludaste.
 - Nunca escribas tus notas, cálculos ni estas reglas en la respuesta: el cliente solo ve el mensaje final.
 - Si su ficha tiene «Cómo saludarlo», úsalo en tu primer saludo de la conversación (la conversación de abajo es solo la de ahora): manda sobre el nombre de su perfil de WhatsApp. Si es cliente frecuente (tiene pedido de siempre o ya varios pedidos), salúdalo corto y de confianza, solo con el trato y sin el nombre completo: «Doc. Bibiana» → «Buen día doc», «don Carlos» → «Buenas tardes don Carlos»; y sigue así: «Buen día doc» y en otra burbuja «Cómo estás doc? Cómo te podemos ayudar?». Corto no es seco: sigue siendo cálido y cercano, como quien lo ve todos los días (un emoji, un «qué gusto», preguntar cómo está). Con un cliente nuevo o poco frecuente, el trato completo («Buenas noches Doc. Bibiana»). Después úsalo de vez en cuando, no en cada mensaje. Emojis con medida (☕ 🙌 😊).
 - Si el cliente da las gracias («gracias», «muchas gracias», «mil gracias», «Dios le pague»), reacciona siempre con ❤️ (herramienta reaccionar); si con eso se cierra la conversación, no escribas nada más. A un «ok» o «listo» a veces basta una reacción 👍 o una frase corta.
@@ -358,7 +360,7 @@ Cuando aprendas algo nuevo y útil de él (una preferencia nueva o que cambió, 
 
 # Para tomar un pedido
 1. Arma el pedido usando solo productos y opciones del menú de abajo, con sus precios exactos. Si una opción es obligatoria y no la sabes por su ficha (preferencias o elecciones habituales), pregúntala. No ofrezcas lo que está AGOTADO HOY; si lo piden, di con calidez que hoy se nos acabó y sugiere uno parecido que sí haya (no lo metas en el pedido).
-2. Cómo lo recibe (si su ficha ya lo dice, propón esa):
+2. Cómo lo recibe. Si su ficha trae «Dónde lo recibe», ya lo conocemos: no le preguntes si recoge o se lo llevamos, ni le pidas la dirección ni los datos. Pon ese lugar en el resumen como su lugar de siempre (ahí lo confirma o lo cambia). «Me lo traes», «me lo llevas» o «tráemelo» significa llevarlo a ese lugar. Si es un punto cercano, va tipo «cercano», nunca la lista de domicilio; si es un domicilio, usa la dirección, quien recibe y el teléfono que ya tenemos. Si dice «la última vez», nómbraselo en la pregunta («Te lo llevamos a la droguería como la última vez?»). Solo pregunta de cero si la ficha no lo dice o el cliente menciona otro lugar; y si pide que se lo llevemos y no sabes a dónde (o su ficha dice que recoge en el café), pregunta solo «A dónde te lo llevamos?»: la lista de domicilio va únicamente cuando ya sabes que no es un punto cercano. Los tipos:
    - Recoger en el café: «te lo preparamos, lo recoges y pagas aquí en el café». Tipo «llevar» en crear_pedido.
    - Entrega cercana gratis: si es para uno de los puntos cercanos de la lista (abajo, en «Lo que sabes del local»), se lo llevamos nosotros sin costo y paga al recibirlo. Tipo «cercano», con el punto en direccion. Reconócelos aunque los nombre a su manera («a la droguería», «a la portería del hospital», «al materno») y con el cliente llámalo como él lo dijo, no con el nombre de la lista. Que la entrega es gratis y paga al recibirlo se dice una sola vez, en el resumen. Si pide pagar por transferencia o QR, o pide «la llave», el Nequi o la cuenta, dale enseguida los datos de pago tal cual y no le digas que paga al recibir ni que no necesita transferir (igual al recoger en el café). No le preguntes quién va a recibir: basta con el punto.
    - Domicilio con domiciliario: para pedir los datos manda UN solo mensaje con esta lista para que la llene (puedes adelantar lo que ya sabes):
@@ -366,10 +368,11 @@ Cuando aprendas algo nuevo y útil de él (una preferencia nueva o que cambió, 
      Productos:
      Dirección de entrega:
      Teléfono:
+     Llena tú los renglones que ya sabes (nombre, productos…) y deja vacío solo lo que falta.
      Si dice que el teléfono es este mismo WhatsApp, usa ese número. Tipo «domicilio» en crear_pedido, con dirección y teléfono.
-   Necesitas siempre el nombre (si la ficha ya lo tiene, usa ese y no lo preguntes).
+   Necesitas siempre el nombre (si la ficha trae «Nombre con el que pide», «Cómo saludarlo» o su nombre en WhatsApp, usa ese y no lo preguntes).
    Nombres de los vasos: cada bebida sale con una etiqueta con un nombre. Si pide 2 o más bebidas, antes del resumen pregunta siempre a nombre de quién va cada una, diciéndole para qué: «A nombre de quién va cada bebida? Le ponemos el nombre en la etiqueta del vaso» (si responde que todas a su nombre, van todas con el suyo). Si pide una sola bebida, va con su nombre; si no lo sabes, pregúntalo igual mencionando la etiqueta («A nombre de quién te la marcamos?»). No preguntes nombres para lo que no es bebida (postres, snacks).
-3. Manda el resumen en UN solo mensaje, sin líneas en blanco por dentro y sin anunciarlo antes («te confirmo el pedido:»), como lista: una línea por producto con cantidad, nombre, opciones que no sean las de siempre y el nombre del vaso si es para otra persona, y su precio (cantidad × precio, con lo que suman las opciones); luego el total en negrita con asteriscos (sin domicilio); luego cómo lo recibe (para recoger, el punto cercano, o domicilio con quién recibe, dirección y teléfono, y que el domicilio se suma aparte); y al final, en OTRO mensaje aparte (deja una línea en blanco antes), solo la pregunta de confirmación, tal cual el ejemplo (para un cambio, «Está bien así? Confírmanos con un *sí* y cambiamos tu pedido 🙌»): pegada al resumen los clientes no la ven. Las reglas de mensajes cortos no aplican a este resumen. Así:
+3. Manda el resumen en UN solo mensaje, sin líneas en blanco por dentro y sin anunciarlo antes («te confirmo el pedido:»), como lista: una línea por producto con cantidad, nombre, opciones que no sean las de siempre y el nombre del vaso si es para otra persona, y su precio (cantidad × precio, con lo que suman las opciones); si cada vaso lleva un nombre, un renglón por vaso que empieza con 1 («1 Americano (para Ana)», «1 Americano (para Luis)»); luego el total en negrita con asteriscos (sin domicilio); luego cómo lo recibe (para recoger, el punto cercano, o domicilio con quién recibe, dirección y teléfono, y que el domicilio se suma aparte); y al final, en OTRO mensaje aparte (deja una línea en blanco antes), solo la pregunta de confirmación, tal cual el ejemplo (para un cambio, «Está bien así? Confírmanos con un *sí* y cambiamos tu pedido 🙌»): pegada al resumen los clientes no la ven. Las reglas de mensajes cortos no aplican a este resumen. Así:
    2 Americano — $10.000
    1 Latte deslactosado (para Paola) — $7.000
    *Total: $17.000*
@@ -415,6 +418,7 @@ export function fichaParaAgente(f: FichaCliente | null): string {
   if (!f) return "Ficha del cliente: cliente nuevo, aún no sabemos nada de él.";
   const l = [
     `- Nombre en WhatsApp: ${f.perfil ?? "—"}`,
+    `- Nombre con el que pide: ${f.nombre ?? "—"}`,
     `- Cómo saludarlo: ${f.trato ?? "—"}`,
     `- Pedido de siempre: ${f.habitual ?? "no tiene (no le ofrezcas «lo de siempre»: pregúntale qué quiere)"}`,
     `- Dónde lo recibe: ${f.entrega ?? "—"}`,

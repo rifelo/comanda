@@ -250,6 +250,13 @@ export function separarPregunta(texto: string): { resto: string; pregunta: strin
   return null;
 }
 
+/** The reply after creating an order, when the model wrote none. */
+export function textoPedidoCreado(folio: string, domicilio: boolean): string {
+  return domicilio
+    ? `Listo, tu pedido es el ${folio}, en un momento te confirmamos el valor del domicilio y los datos de pago 🙌`
+    : `Listo, tu pedido es el ${folio}, ya te confirmamos que esté en preparación 🙌`;
+}
+
 /** The one reminder after an unanswered summary. */
 export function textoRecordarConfirmacion(nombre: string | null): string {
   // «Doc. Bibiana» stays whole; a profile name gives its first word if it is a name (not «❤️» or «[]»).
