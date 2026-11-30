@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
+import { PREGUNTA_CAMBIO, PREGUNTA_PEDIDO } from "@/lib/whatsapp/flujo";
 import { enBurbujas, esNotaInterna, fichaParaAgente, historialComoMensajes, pulirBurbuja } from "./whatsapp-agent";
 
 describe("enBurbujas", () => {
@@ -71,5 +72,29 @@ describe("esNotaInterna", () => {
     expect(enBurbujas('Buenos días 11:24 am, saludo según hora: "buenos días" hasta las 12 m\n\nBuenos días\n\nCómo te podemos ayudar?')).toEqual(["Buenos días", "Cómo te podemos ayudar?"]);
     expect(esNotaInterna("Buenos días Doc. Bibiana ☕")).toBe(false);
     expect(esNotaInterna("Abrimos a las 6:00 a. m.")).toBe(false);
+  });
+});
+
+describe("enBurbujas: the confirmation question goes out alone, last", () => {
+  const resumen = "1 Tinto (para Sonia) — $3.000\n*Total: $3.000*\nEntrega gratis en la droguería, pagas al recibir";
+  it("splits it from the summary", () => {
+    expect(enBurbujas(`${resumen}\nLo enviamos así?`)).toEqual([resumen, PREGUNTA_PEDIDO]);
+    expect(enBurbujas(`Listo doc\n\n${resumen}\n\n¿Te lo envío así?`)).toEqual(["Listo doc", resumen, PREGUNTA_PEDIDO]);
+  });
+  it("splits a sentence before it, keeps a short name with it", () => {
+    expect(enBurbujas("Perfecto, para recoger en el café. Lo enviamos así, con el jugo a nombre de Ana?")).toEqual(["Perfecto, para recoger en el café", "Lo enviamos así, con el jugo a nombre de Ana?"]);
+    expect(enBurbujas(`${resumen}\nDoc, lo dejamos así? 🙌`)).toEqual([resumen, "Doc, lo dejamos así? 🙌"]);
+  });
+  it("stays last after payment details and when bubbles fold", () => {
+    expect(enBurbujas(`${resumen}\nLo enviamos así?\n\nNequi: 310\nBold: @b`)).toEqual([resumen, "Nequi: 310\nBold: @b", PREGUNTA_PEDIDO]);
+    expect(enBurbujas("a\n\nb\n\nc\n\nd\n\nLo cambiamos así?", 4)).toEqual(["a", "b", "c\n\nd", PREGUNTA_CAMBIO]);
+  });
+  it("recognises the new question, glued or apart", () => {
+    expect(enBurbujas(`${resumen}\n${PREGUNTA_PEDIDO}`)).toEqual([resumen, PREGUNTA_PEDIDO]);
+    expect(enBurbujas(`${resumen}\n\n${PREGUNTA_PEDIDO}`)).toEqual([resumen, PREGUNTA_PEDIDO]);
+  });
+  it("leaves the reminder and other messages alone", () => {
+    expect(enBurbujas("Marielita, te lo enviamos así? 🙌", 1)).toEqual(["Marielita, te lo enviamos así? 🙌"]);
+    expect(enBurbujas("Lo enviamos así como pediste 🙌")).toEqual(["Lo enviamos así como pediste 🙌"]);
   });
 });

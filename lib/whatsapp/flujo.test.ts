@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { esPedidoDelMenu, listoParaPreparar, pasoWa, pideConfirmacion, pidePagos, siguienteEstado, textoDesdeRespuesta, textoRecordarConfirmacion, tipoWa, pagosEnConversacion, textoDomicilio } from "./flujo";
+import { esPedidoDelMenu, listoParaPreparar, pasoWa, pideConfirmacion, pidePagos, PREGUNTA_CAMBIO, PREGUNTA_PEDIDO, siguienteEstado, textoDesdeRespuesta, textoRecordarConfirmacion, tipoWa, pagosEnConversacion, textoDomicilio } from "./flujo";
 
 describe("siguienteEstado", () => {
   it("delivery waits for the payment, pick-up goes straight to preparation", () => {
@@ -110,13 +110,18 @@ describe("pideConfirmacion / recordatorio", () => {
   it("detects an order summary", () => {
     expect(pideConfirmacion("1 Tinto — $3.000\n*Total: $3.000*\nLo enviamos así?")).toBe(true);
     expect(pideConfirmacion("Lo cambiamos así?")).toBe(true);
+    expect(pideConfirmacion(PREGUNTA_PEDIDO) && pideConfirmacion(PREGUNTA_CAMBIO)).toBe(true);
     expect(pideConfirmacion("Qué te preparamos hoy?")).toBe(false);
+    expect(pideConfirmacion(`Buenas tardes\n\n1 Tinto — $3.000\n*Total: $3.000*\n\n${PREGUNTA_PEDIDO}`)).toBe(true);
+    expect(pideConfirmacion(`1 Tinto\n${PREGUNTA_CAMBIO}\n\nNequi: 310`)).toBe(true);
+    expect(pideConfirmacion("Me confirmas la dirección?")).toBe(false);
+    expect(pideConfirmacion("Listo, ya te confirmamos que esté en preparación")).toBe(false);
   });
   it("names the customer when it can", () => {
-    expect(textoRecordarConfirmacion("Marielita")).toBe("Marielita, te lo enviamos así? 🙌");
-    expect(textoRecordarConfirmacion("Doc. Bibiana")).toBe("Doc. Bibiana, te lo enviamos así? 🙌");
-    expect(textoRecordarConfirmacion("❤️")).toBe("Te lo enviamos así? 🙌");
-    expect(textoRecordarConfirmacion(null)).toBe("Te lo enviamos así? 🙌");
+    expect(textoRecordarConfirmacion("Marielita")).toBe("Marielita, solo nos falta tu *sí* para pasar el pedido 🙌");
+    expect(textoRecordarConfirmacion("Doc. Bibiana")).toBe("Doc. Bibiana, solo nos falta tu *sí* para pasar el pedido 🙌");
+    expect(textoRecordarConfirmacion("❤️")).toBe("Solo nos falta tu *sí* para pasar el pedido 🙌");
+    expect(textoRecordarConfirmacion(null)).toBe("Solo nos falta tu *sí* para pasar el pedido 🙌");
   });
   it("menu orders", () => {
     expect(esPedidoDelMenu("Hola, quiero hacer este pedido:\n• 2 × Milo")).toBe(true);

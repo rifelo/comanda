@@ -149,13 +149,46 @@ export function textoDesdeRespuesta(turnos: { autor: string; texto: string }[]):
   return turnos.slice(i + 1).filter((t) => t.autor === "cliente").map((t) => t.texto).join("\n");
 }
 
+/** The question that closes a summary: it says what to answer, and fits pick-up and deliveries alike. */
+export const PREGUNTA_PEDIDO = "Está todo bien? Confírmanos con un *sí* y pasamos tu pedido 🙌";
+export const PREGUNTA_CAMBIO = "Está bien así? Confírmanos con un *sí* y cambiamos tu pedido 🙌";
+
+/** That question, or the old «Lo enviamos así?», «Te lo envío así?», «Lo enviamos así, con el jugo a nombre de Ana?»… */
+const PREGUNTA_CONFIRMAR = /^.*\bconf[ií]rma(?:nos|me|s)? con un \*?s[ií](?![\p{L}]).*$|\b(?:te )?lo (?:env[ií]o|enviamos|mandamos|cambiamos|cambio|dejamos|dejo) as[ií](?![\p{L}])[^?\n]*\?[^\n]*/imu;
+
 /** Our reply is an order summary waiting for the customer's «sí». */
-export const pideConfirmacion = (texto: string) => /\blo (enviamos|cambiamos|dejamos) as[ií]\s*\?/i.test(texto);
+export const pideConfirmacion = (texto: string) => PREGUNTA_CONFIRMAR.test(texto);
+
+/** A bare «Lo enviamos así?» becomes the clear question; one with more in it stays as written. */
+function claraPregunta(p: string): string {
+  const m = /^(?:te )?lo (\S+) as[ií]\s*\?\s*[^\p{L}\d]*$/iu.exec(p);
+  return !m ? p : /^cambi/i.test(m[1]) ? PREGUNTA_CAMBIO : PREGUNTA_PEDIDO;
+}
+
+/**
+ * The confirmation question apart from the rest: customers skipped it at the
+ * end of the summary, so it goes out alone, as the last message. null when the
+ * reply doesn't ask, or is only the question.
+ */
+export function separarPregunta(texto: string): { resto: string; pregunta: string } | null {
+  const lineas = texto.split("\n");
+  for (let i = lineas.length - 1; i >= 0; i--) {
+    const m = PREGUNTA_CONFIRMAR.exec(lineas[i]);
+    if (!m) continue;
+    const antes = lineas[i].slice(0, m.index);
+    // «Marielita, » or «Listo, » stay with the question; a real sentence before it doesn't.
+    const junto = antes.trim().length <= 25 && !/[.!?:$\d]/.test(antes);
+    const pregunta = (junto ? lineas[i] : m[0]).replace(/[¡¿]/g, "").trim();
+    const resto = [...lineas.slice(0, i), ...(junto ? [] : [antes]), ...lineas.slice(i + 1)].join("\n").trim();
+    return resto ? { resto, pregunta: claraPregunta(pregunta[0].toUpperCase() + pregunta.slice(1)) } : null;
+  }
+  return null;
+}
 
 /** The one reminder after an unanswered summary. */
 export function textoRecordarConfirmacion(nombre: string | null): string {
   // «Doc. Bibiana» stays whole; a profile name gives its first word if it is a name (not «❤️» or «[]»).
   const t = (nombre ?? "").trim();
   const n = /^(doc|dr|dra|don|doña|profe|seño)\.?\s/i.test(t) ? t : (t.split(/\s+/)[0] ?? "");
-  return /^\p{L}/u.test(n) ? `${n}, te lo enviamos así? 🙌` : "Te lo enviamos así? 🙌";
+  return /^\p{L}/u.test(n) ? `${n}, solo nos falta tu *sí* para pasar el pedido 🙌` : "Solo nos falta tu *sí* para pasar el pedido 🙌";
 }

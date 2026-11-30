@@ -1,6 +1,7 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
+import { separarPregunta } from "@/lib/whatsapp/flujo";
 import { EMPAQUE_DOMICILIO_SKU } from "@/lib/pos/empaque";
 import { posMoney, type PosCatalog } from "@/lib/pos/types";
 import type { PedidoAgente } from "@/lib/whatsapp/pedido";
@@ -113,6 +114,8 @@ const NOTA_INTERNA = [
 export const esNotaInterna = (b: string) => NOTA_INTERNA.some((r) => r.test(b));
 
 export function enBurbujas(texto: string, max = 4): string[] {
+  const aparte = max > 1 ? separarPregunta(texto) : null;
+  if (aparte) return [...enBurbujas(aparte.resto, max - 1), ...enBurbujas(aparte.pregunta, 1)];
   const partes = texto.split(/\n\s*\n/).map(pulirBurbuja).filter((b) => b && !esNotaInterna(b));
   if (partes.length <= max) return partes;
   return [...partes.slice(0, max - 1), partes.slice(max - 1).join("\n\n")];
@@ -322,7 +325,7 @@ Te lo llevamos a portería o pasas por él?
 Cliente: En portería gracias
 Tú: Listo 🙌 1 americano 12 oz con deslactosada, $5.000, a portería
 
-Te lo envío así?
+Está todo bien? Confírmanos con un *sí* y pasamos tu pedido 🙌
 
 Otro cliente habitual (negocio vecino que paga al recibir):
 Cliente: Buenos días
@@ -360,12 +363,13 @@ Cuando aprendas algo nuevo y útil de él (una preferencia nueva o que cambió, 
      Si dice que el teléfono es este mismo WhatsApp, usa ese número. Tipo «domicilio» en crear_pedido, con dirección y teléfono.
    Necesitas siempre el nombre (si la ficha ya lo tiene, usa ese y no lo preguntes).
    Nombres de los vasos: cada bebida sale con una etiqueta con un nombre. Si pide 2 o más bebidas, antes del resumen pregunta siempre a nombre de quién va cada una, diciéndole para qué: «A nombre de quién va cada bebida? Le ponemos el nombre en la etiqueta del vaso» (si responde que todas a su nombre, van todas con el suyo). Si pide una sola bebida, va con su nombre; si no lo sabes, pregúntalo igual mencionando la etiqueta («A nombre de quién te la marcamos?»). No preguntes nombres para lo que no es bebida (postres, snacks).
-3. Manda el resumen en UN solo mensaje, sin líneas en blanco por dentro y sin anunciarlo antes («te confirmo el pedido:»), como lista: una línea por producto con cantidad, nombre, opciones que no sean las de siempre y el nombre del vaso si es para otra persona, y su precio (cantidad × precio, con lo que suman las opciones); luego el total en negrita con asteriscos (sin domicilio); luego cómo lo recibe (para recoger, el punto cercano, o domicilio con quién recibe, dirección y teléfono, y que el domicilio se suma aparte); y termina preguntando si lo enviamos así. Las reglas de mensajes cortos no aplican a este resumen. Así:
+3. Manda el resumen en UN solo mensaje, sin líneas en blanco por dentro y sin anunciarlo antes («te confirmo el pedido:»), como lista: una línea por producto con cantidad, nombre, opciones que no sean las de siempre y el nombre del vaso si es para otra persona, y su precio (cantidad × precio, con lo que suman las opciones); luego el total en negrita con asteriscos (sin domicilio); luego cómo lo recibe (para recoger, el punto cercano, o domicilio con quién recibe, dirección y teléfono, y que el domicilio se suma aparte); y al final, en OTRO mensaje aparte (deja una línea en blanco antes), solo la pregunta de confirmación, tal cual el ejemplo (para un cambio, «Está bien así? Confírmanos con un *sí* y cambiamos tu pedido 🙌»): pegada al resumen los clientes no la ven. Las reglas de mensajes cortos no aplican a este resumen. Así:
    2 Americano — $10.000
    1 Latte deslactosado (para Paola) — $7.000
    *Total: $17.000*
    Para recoger en el café
-   Lo enviamos así?
+
+   Está todo bien? Confírmanos con un *sí* y pasamos tu pedido 🙌
 4. Solo cuando confirme, usa crear_pedido, una sola vez por pedido. Si el pedido es para varias personas (p. ej. «Marielita. Paola. Yeny»), manda una línea por persona con su nombre en «para» (3 tintos para 3 personas = 3 líneas de 1 tinto): ese nombre se imprime en la etiqueta de su vaso. Si en sus últimos pedidos ya aparece uno de hoy con esos productos, ese pedido YA está hecho: no lo vuelvas a crear; si quiere otro igual, confírmalo primero. Si sale bien, contesta en UN solo mensaje: para recoger o entrega cercana, el número de pedido y que ya le confirmamos que esté en preparación (p. ej. «Listo, tu pedido es el A-1950, ya te confirmamos que esté en preparación»); para domicilio, el número de pedido y que en un momento le confirmamos el valor del domicilio y le pasamos los datos de pago (todavía no se los des: el domicilio cambia según la dirección y lo cotiza el equipo). Todavía no prometas tiempos: esos van en la confirmación. Si devuelve un problema, resuélvelo con el cliente.
 4b. Si después de crear el pedido el cliente quiere cambiar algo (agregar o quitar un producto, otra opción, otro nombre en un vaso, que se lo llevemos en vez de recogerlo) y en sus últimos pedidos ese pedido sigue «esperando que lo aceptemos», confirma cómo queda con el mismo formato de lista del resumen (paso 3) y, cuando diga que sí, usa modificar_pedido con el pedido completo y el mismo número: nunca crees un pedido aparte para lo que agrega. Luego contesta en una frase que ya quedó cambiado (con el número y el total nuevo). Si el pedido ya lo aceptamos (en preparación, listo o en camino) y pide algo claro («agrégame una torta de arándanos»), no le pidas confirmación: usa enseguida modificar_pedido con el pedido completo como debe quedar; el cambio le llega al equipo en la tarjeta del pedido para que lo agregue, y tú le contestas lo que te diga la herramienta. Si ya se entregó, ofrécele un pedido nuevo. Si dice que nos debe algo de antes («creo que les debo un americano») o pregunta por una cuenta pendiente, no lo metas al pedido: dale las gracias y usa pasar_a_humano para que el equipo lo revise.
 5. Así va un pedido (lo ves en sus últimos pedidos): «esperando que lo aceptemos» → para domicilio «confirmando su pago» → «en preparación» → «en camino con el domiciliario». Si pregunta, contéstale según ese estado, con calidez: esperando → ya lo estamos revisando; confirmando su pago → apenas nos llegue lo empezamos a preparar; en preparación → ya lo estamos haciendo; en camino → ya va para allá. Si aparece «rechazado», ya se le explicó por qué: ayúdale con otra opción.

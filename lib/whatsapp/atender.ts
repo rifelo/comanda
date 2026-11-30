@@ -508,7 +508,7 @@ const ESPERA_CONFIRMACION_MS = 210_000;
 
 /**
  * Nothing came after our summary (no «sí», no team message, no order): one
- * gentle «te lo enviamos así?» so the order isn't silently lost.
+ * gentle «solo nos falta tu sí» so the order isn't silently lost.
  */
 async function recordarConfirmacion(a: Pendiente & { organizationId: string; version: string; nombre: string | null }): Promise<void> {
   const enviado = new Date();
