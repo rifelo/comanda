@@ -96,9 +96,74 @@ export function pasoWa(o: {
 
 /** Did we already send the payment details in this session? (any line of them, from the agent or the team). */
 export function pagosEnConversacion(turnos: { autor: string; texto: string }[], pagos: string | null): boolean {
-  const lineas = (pagos ?? "").split("\n").map((l) => l.replace(/\s+/g, " ").trim()).filter((l) => l.length >= 6);
-  if (!lineas.length) return false;
-  return turnos.some((t) => t.autor !== "cliente" && lineas.some((l) => t.texto.replace(/\s+/g, " ").includes(l)));
+  const re = mencionPago(pagos);
+  return !!re && turnos.some((t) => t.autor !== "cliente" && new RegExp(re, "iu").test(t.texto));
+}
+
+/** «Nequi: 310…» lines of the settings as name + key (a line without «:» stays whole). */
+function llavesPago(pagos: string | null): { nombre: string | null; valor: string }[] {
+  return (pagos ?? "")
+    .split("\n")
+    .map((l) => l.replace(/\s+/g, " ").trim())
+    .filter((l) => l.length >= 6)
+    .map((l) => {
+      const m = /^([^:]{2,30}):\s*(.+)$/.exec(l);
+      return m ? { nombre: m[1].trim(), valor: m[2].trim() } : { nombre: null, valor: l };
+    });
+}
+
+/**
+ * How one of our keys shows up in a message: its name right before its value
+ * («Nequi: 310…», «*Bold:* @bold…», «Nequi 310…»). A key that is only digits never counts alone: the same number
+ * can be somebody's phone in an order. One like «@bold…» always does.
+ */
+function mencionPago(pagos: string | null): string | null {
+  const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\/-]/g, "\\$&").replace(/ /g, "\\s+");
+  const una = llavesPago(pagos).map((k) => (k.nombre && !/^[\d\s+-]+$/.test(k.valor) ? `(?:\\*?\\b${esc(k.nombre)}\\b[^\\n@.]{0,15}?)?\\*?${esc(k.valor)}\\*?` : k.nombre ? `\\*?${esc(k.nombre)}\\s*:?\\*?\\s*(?::|\\bes\\b:?)?\\s*\\*?${esc(k.valor)}\\*?` : esc(k.valor)));
+  return una.length ? `(?:${una.join("|")})` : null;
+}
+
+const EMOJI_LLAVE: [RegExp, string][] = [[/nequi/i, "📱"], [/bold/i, "🔑"], [/davi/i, "❤️"], [/banco|cuenta|ahorros/i, "🏦"]];
+
+/** The payment details as the customer gets them, always alone in their own message. */
+export function mensajePagos(pagos: string): string {
+  const lineas = llavesPago(pagos).map((k) => {
+    const emoji = EMOJI_LLAVE.find(([re]) => re.test(k.nombre ?? k.valor))?.[1] ?? "🔑";
+    return k.nombre ? `${emoji} *${k.nombre}:* ${k.valor}` : `${emoji} ${k.valor}`;
+  });
+  return `💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n${lineas.join("\n")}`;
+}
+
+/** The text with the payment details in it, added when it doesn't carry them. */
+export const conPagos = (texto: string, pagos: string) =>
+  pagosEnConversacion([{ autor: "agente", texto }], pagos) ? texto : `${texto.trim()}\n\n${pagos.trim()}`;
+
+/** The reply without the payment details it carries (they go out with mensajePagos); null when it has none. */
+export function separarPagos(texto: string, pagos: string | null): string | null {
+  const una = mencionPago(pagos);
+  if (!una || !new RegExp(una, "iu").test(texto)) return null;
+  const todas = new RegExp(`${una}(?:\\s*(?:,|;|·|\\||/|\\b[oyu]\\b)+\\s*${una})*\\.?`, "giu");
+  const out: string[] = [];
+  for (const linea of texto.split("\n")) {
+    if (!new RegExp(una, "iu").test(linea)) {
+      out.push(linea);
+      continue;
+    }
+    const queda = linea.replace(todas, " ").replace(/\s{2,}/g, " ").replace(/\s+([.,])/g, "$1").replace(/[\s:,;·–—-]+$/, "").trim();
+    // A few words around the key («También está la llave …») mean nothing without it.
+    if (/[\p{L}\d]/u.test(queda) && (queda.length > 60 || /[\d$.!?]/.test(queda))) {
+      out.push(queda);
+      continue;
+    }
+    // Only the details: their lead-in («Estos son los datos:») goes with them.
+    let k = out.length - 1;
+    while (k >= 0 && !out[k].trim()) k--;
+    if (k >= 0 && /:\s*$/.test(out[k])) {
+      if (out[k].length <= 80 && !/\d/.test(out[k])) out.splice(k);
+      else out[k] = out[k].replace(/:\s*$/, "");
+    }
+  }
+  return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 
 /** $7.000 — by hand so server and browser agree. */

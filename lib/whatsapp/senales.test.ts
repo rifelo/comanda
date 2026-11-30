@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-import { esSoloSenal, sinNotasInternas } from "./atender";
+import { avisoLlevaPagos, esSoloSenal, sinNotasInternas } from "./atender";
 
 describe("esSoloSenal", () => {
   it("reactions and stickers never get a reply", () => {
@@ -19,5 +19,15 @@ describe("sinNotasInternas", () => {
   it("keeps normal replies", () => {
     expect(sinNotasInternas("Listo, tu pedido es el A-2201\n\nTe lo llevamos a la droguería")).toBe("Listo, tu pedido es el A-2201\n\nTe lo llevamos a la droguería");
     expect(sinNotasInternas("No te preocupes, ya lo revisamos")).toBe("No te preocupes, ya lo revisamos");
+  });
+});
+
+describe("avisoLlevaPagos", () => {
+  it("only a delivery waiting for its transfer, once, and the reminder", () => {
+    expect(avisoLlevaPagos("esperando_pago", undefined, false)).toBe(true);
+    expect(avisoLlevaPagos("esperando_pago", undefined, true)).toBe(false);
+    expect(avisoLlevaPagos("esperando_pago", "recordar_pago", true)).toBe(true);
+    expect(avisoLlevaPagos("en_preparacion", undefined, false)).toBe(false);
+    expect(avisoLlevaPagos("esperando_pago", "cambio_aplicado", false)).toBe(false);
   });
 });

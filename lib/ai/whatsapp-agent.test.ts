@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-import { PREGUNTA_CAMBIO, PREGUNTA_PEDIDO } from "@/lib/whatsapp/flujo";
+import { conPagos, mensajePagos, pagosEnConversacion, PREGUNTA_CAMBIO, PREGUNTA_PEDIDO } from "@/lib/whatsapp/flujo";
 import { enBurbujas, esNotaInterna, fichaParaAgente, historialComoMensajes, pulirBurbuja } from "./whatsapp-agent";
 
 describe("enBurbujas", () => {
@@ -96,5 +96,44 @@ describe("enBurbujas: the confirmation question goes out alone, last", () => {
   it("leaves the reminder and other messages alone", () => {
     expect(enBurbujas("Marielita, te lo enviamos así? 🙌", 1)).toEqual(["Marielita, te lo enviamos así? 🙌"]);
     expect(enBurbujas("Lo enviamos así como pediste 🙌")).toEqual(["Lo enviamos así como pediste 🙌"]);
+  });
+});
+
+describe("enBurbujas: payment details in their own formatted message", () => {
+  const P = "Nequi: 3106059758\nBold: @bold3106059758";
+  const M = "💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n📱 *Nequi:* 3106059758\n🔑 *Bold:* @bold3106059758";
+  const resumen = "1 Jugo de guanábana (para Leni) — $8.000\n*Total: $8.000*\nEntrega gratis en la droguería BARCO";
+  it("has the owner's format", () => expect(mensajePagos(P)).toBe(M));
+  it("out of the summary, before the question", () => {
+    expect(enBurbujas(`${resumen}\nPago por transferencia: Nequi 3106059758 o Bold @bold3106059758\nLo enviamos así?`, 4, P)).toEqual([resumen, M, PREGUNTA_PEDIDO]);
+    expect(enBurbujas(`Listo, a Urgencias la entrega es gratis\n\nEstos son los datos para la transferencia: Nequi: 3106059758, o Bold: @bold3106059758\n\n${resumen}\n${PREGUNTA_PEDIDO}`, 4, P).slice(-3)).toEqual([resumen, M, PREGUNTA_PEDIDO]);
+  });
+  it("drops the lead-in left alone", () => {
+    expect(enBurbujas(`Con gusto 🙌\n\nEsta es la info para la transferencia:\n${P}`, 4, P)).toEqual(["Con gusto 🙌", M]);
+    expect(enBurbujas(P, 4, P)).toEqual([M]);
+    expect(enBurbujas(M, 4, P)).toEqual([M]);
+    expect(enBurbujas(`Va\n\n${M}`, 4, P)).toEqual(["Va", M]);
+  });
+  it("a POS notice stays one message plus the details", () => {
+    expect(enBurbujas("Listo Jesus 🙌 El domicilio vale $7.000, puedes sumarlo (total $42.000) o pagarlo al recibir. Nequi: 3106059758 o Bold: @bold3106059758. Apenas confirmemos tu pago lo preparamos", 1, P)).toEqual(["Listo Jesus 🙌 El domicilio vale $7.000, puedes sumarlo (total $42.000) o pagarlo al recibir. Apenas confirmemos tu pago lo preparamos", M]);
+  });
+  it("the same number as somebody's phone is not a payment key", () => {
+    const t = "Domicilio a Cl. 24 #16-48, recibe Esmer, teléfono 3106059758";
+    expect(enBurbujas(t, 4, P)).toEqual([t]);
+    expect(pagosEnConversacion([{ autor: "agente", texto: t }], P)).toBe(false);
+  });
+  it("leaves no loose words around a key, keeps what matters", () => {
+    expect(enBurbujas("El Nequi es 3106059758\n\nSi quieres, también está la llave Bold: @bold3106059758", 4, P)).toEqual([M]);
+    expect(enBurbujas("Bold también: @bold3106059758\n\n" + P, 4, P)).toEqual([M]);
+    expect(enBurbujas("Claro que sí! Nequi: 3106059758", 4, P)).toEqual(["Claro que sí!", M]);
+    expect(enBurbujas("Listo, tu pedido es el A-2401, Nequi: 3106059758", 4, P)).toEqual(["Listo, tu pedido es el A-2401", M]);
+  });
+  it("a notice without them gets them added once", () => {
+    expect(enBurbujas(conPagos("Apenas nos llegue la transferencia lo preparamos 🙌", P), 1, P)).toEqual(["Apenas nos llegue la transferencia lo preparamos 🙌", M]);
+    expect(conPagos(M, P)).toBe(M);
+  });
+  it("the new format counts as already sent", () => {
+    expect(pagosEnConversacion([{ autor: "agente", texto: M }], P)).toBe(true);
+    expect(pagosEnConversacion([{ autor: "equipo", texto: "Metodos de pago:\n*Llaves:*\n\nNequi: 3106059758" }], P)).toBe(true);
   });
 });

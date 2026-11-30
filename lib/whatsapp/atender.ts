@@ -11,7 +11,7 @@ import { guardarPedidoWhatsapp, modificarPedidoWhatsapp, validarPedido } from ".
 import { atiendeA, usaConsola } from "./probadores";
 import { ESPERA_LIMITE_MS, esLimitePorNumero, inicioDiaBogota, nuevoDesdeRespuesta, sesionVigente, ultimaSesion } from "./sesion";
 import { versionPrompt, type Leccion } from "./aprendizajes";
-import { agradece, esPedidoDelMenu, esperaRafagaMs, ESTADO_WA_TEXTO, pagosEnConversacion, pesosCop, pideConfirmacion, pidePagos, textoDesdeRespuesta, textoRecordarConfirmacion } from "./flujo";
+import { agradece, conPagos, esPedidoDelMenu, esperaRafagaMs, ESTADO_WA_TEXTO, pagosEnConversacion, pesosCop, pideConfirmacion, pidePagos, textoDesdeRespuesta, textoRecordarConfirmacion } from "./flujo";
 import type { WaEstado } from "@/lib/pos/types";
 import { enlazarClaves, esTelefono, habitosDePedidos, pedidoDeSiempre, telefonoDe, usuario, type ClavesCliente, type FilaClaves } from "./ficha";
 
@@ -477,9 +477,7 @@ export async function responder(p: Pendiente): Promise<void> {
     return;
   }
   // 3) The model forgot the details the customer asked for: add them.
-  if (quierePagos && n.pagos && !pagosEnConversacion([{ autor: "agente", texto: res.texto }], n.pagos)) {
-    res.texto = `${res.texto.trim()}\n\n${n.pagos.trim()}`;
-  }
+  if (quierePagos && n.pagos) res.texto = conPagos(res.texto, n.pagos);
   // A thank-you always gets a heart, even when the model forgot to react.
   const reaccion = res.reaccion ?? (agradece(ultimoCliente.texto) ? "❤️" : null);
   if (reaccion) await enviarReaccion(p.phoneNumberId, p.waId, p.messageId, reaccion);
@@ -492,6 +490,7 @@ export async function responder(p: Pendiente): Promise<void> {
     organizationId: n.organization_id,
     conversacionId: p.conversacionId,
     texto: sinNotasInternas(res.texto),
+    pagos: n.pagos,
     ordenId,
     version,
     conReaccion: !!reaccion,
@@ -598,12 +597,14 @@ async function enviarBurbujas(a: {
   ordenId: string | null;
   version: string;
   conReaccion?: boolean;
-  /** Team notices go out as a single message. */
+  /** Team notices go out as a single message (payment details still apart). */
   maxBurbujas?: number;
+  /** The café's payment keys: found in the text, they go out in their own formatted message. */
+  pagos?: string | null;
   /** Asked before every bubble after the first: false = the customer wrote, leave the rest to that answer. */
   seguir?: () => Promise<boolean>;
 }): Promise<boolean> {
-  const cola = enBurbujas(a.texto, a.maxBurbujas);
+  const cola = enBurbujas(a.texto, a.maxBurbujas, a.pagos ?? null);
   if (a.conReaccion && cola.length) await dormir(1_500);
   for (let i = 0; cola.length; i++) {
     const burbuja = cola.shift()!;
@@ -793,6 +794,7 @@ export async function avisarPedido(ordenId: string, extra?: AvisoExtra, cambio?:
 
   const items = ((o.orden_items ?? []) as { name: string; qty: number }[]).map((i) => `${i.qty} ${i.name}`).join(", ");
   const recoge = o.order_type !== "domicilio";
+  const pagosYaEnviados = pagosEnConversacion(turnos, n.pagos);
   const nota = notaAviso({
     estado: o.wa_estado as string,
     extra,
@@ -805,7 +807,7 @@ export async function avisarPedido(ordenId: string, extra?: AvisoExtra, cambio?:
     detalle: (o.wa_motivo_detalle as string | null) ?? null,
     pagos: n.pagos,
     cercano: Boolean(o.se_lo_llevamos) && !!o.delivery_address,
-    pagosYaEnviados: pagosEnConversacion(turnos, n.pagos),
+    pagosYaEnviados,
     total: Number(o.total_cop ?? 0),
     domicilioCop: (o.domicilio_cop as number | null) ?? null,
     domicilioTransferido: (o.domicilio_transferido as boolean | null) ?? null,
@@ -834,7 +836,9 @@ export async function avisarPedido(ordenId: string, extra?: AvisoExtra, cambio?:
     waId: o.customer_phone as string,
     organizationId: orgId,
     conversacionId: c.id as string,
-    texto,
+    // A delivery waiting for its transfer always gets the keys (once; again in the reminder).
+    texto: n.pagos && avisoLlevaPagos(o.wa_estado as string, extra, pagosYaEnviados) ? conPagos(texto, n.pagos) : texto,
+    pagos: n.pagos,
     ordenId: null,
     version: `${versionPrompt(lecciones)}·aviso`,
     maxBurbujas: 1,
@@ -843,6 +847,10 @@ export async function avisarPedido(ordenId: string, extra?: AvisoExtra, cambio?:
 
 /** A notice outside the normal steps: payment reminder, or the change the team just added. */
 export type AvisoExtra = "recordar_pago" | "cambio_aplicado";
+
+/** The notice goes with the payment keys: waiting for the transfer and not sent yet, or the payment reminder. */
+export const avisoLlevaPagos = (estado: string, extra: AvisoExtra | undefined, yaEnviados: boolean): boolean =>
+  extra === "recordar_pago" || (!extra && estado === "esperando_pago" && !yaEnviados);
 
 /** What the agent should tell the customer at each step (internal note for redactarAviso). */
 export function notaAviso(a: {
@@ -892,7 +900,7 @@ export function notaAviso(a: {
       }
       // Nothing new to say if the agent already gave the payment details.
       if (a.pagosYaEnviados) return null;
-      return `Aceptamos el pedido ${a.folio} (${a.items}, a domicilio). Dile algo como «Super, recibimos tu pedido, es el ${a.folio}, estamos confirmando tu pago para empezar a prepararlo».${a.pagos ? ` Compártele en ese mismo mensaje los datos de transferencia tal cual:\n${a.pagos}` : ""} ${tono}`;
+      return `Aceptamos el pedido ${a.folio} (${a.items}, a domicilio). Dile algo como «Super, recibimos tu pedido, es el ${a.folio}, estamos confirmando tu pago para empezar a prepararlo».${a.pagos ? ` Compártele al final los datos de transferencia tal cual (el sistema los manda en un mensaje aparte):\n${a.pagos}` : ""} ${tono}`;
     case "en_preparacion":
     case "aceptado":
       if (a.cercano) return `El pedido ${a.folio} (${a.items}) ya está en preparación y en unos minutos se lo llevamos a su punto (${a.direccion ?? "el que dijo"}; nómbralo como lo dijo el cliente), sin costo. ${pagoAlRecibir(a, "al recibirlo")} Este mensaje es la confirmación, no digas «te confirmamos». ${tono}`;

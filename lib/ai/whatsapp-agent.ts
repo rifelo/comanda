@@ -1,7 +1,7 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
-import { separarPregunta } from "@/lib/whatsapp/flujo";
+import { mensajePagos, separarPagos, separarPregunta } from "@/lib/whatsapp/flujo";
 import { EMPAQUE_DOMICILIO_SKU } from "@/lib/pos/empaque";
 import { posMoney, type PosCatalog } from "@/lib/pos/types";
 import type { PedidoAgente } from "@/lib/whatsapp/pedido";
@@ -113,7 +113,13 @@ const NOTA_INTERNA = [
 ];
 export const esNotaInterna = (b: string) => NOTA_INTERNA.some((r) => r.test(b));
 
-export function enBurbujas(texto: string, max = 4): string[] {
+export function enBurbujas(texto: string, max = 4, pagos: string | null = null): string[] {
+  // Payment details: always their own message, same format, before the question.
+  const sinPagos = separarPagos(texto, pagos);
+  if (sinPagos !== null) {
+    const q = separarPregunta(sinPagos);
+    return [...enBurbujas(q ? q.resto : sinPagos, max), mensajePagos(pagos!), ...(q ? enBurbujas(q.pregunta, 1) : [])];
+  }
   const aparte = max > 1 ? separarPregunta(texto) : null;
   if (aparte) return [...enBurbujas(aparte.resto, max - 1), ...enBurbujas(aparte.pregunta, 1)];
   const partes = texto.split(/\n\s*\n/).map(pulirBurbuja).filter((b) => b && !esNotaInterna(b));
@@ -384,7 +390,7 @@ Si el cliente queda insatisfecho o algo salió mal y no lo pudimos resolver, dis
 /** What changes by the day: the café's data, approved lessons and the menu. */
 export function datosDelDia(local: LocalInfo, menu: string, lecciones: Leccion[] = []): string {
   const pago = local.pagos
-    ? `Si recoge en el café, paga ahí al recogerlo (efectivo, tarjeta o transferencia); no le mandes datos de pago salvo que pida transferir antes. Si es domicilio, se paga por transferencia antes de prepararlo: después de crear el pedido le compartes los datos tal cual y le dices que apenas confirmemos su pago lo preparamos:\n${local.pagos}`
+    ? `Los datos de pago van siempre solos en un mensaje aparte (línea en blanco antes), sin frase de introducción ni metidos en el resumen: el sistema les pone el formato. Si recoge en el café, paga ahí al recogerlo (efectivo, tarjeta o transferencia); no le mandes datos de pago salvo que pida transferir antes. Si es domicilio, se paga por transferencia antes de prepararlo: después de crear el pedido le compartes los datos tal cual y le dices que apenas confirmemos su pago lo preparamos:\n${local.pagos}`
     : "Si recoge en el café, paga ahí al recogerlo. Si es domicilio, se paga por transferencia antes de prepararlo, pero no tienes los datos: si los piden, pasa a humano.";
   return `# Lo que sabes del local
 - Dirección: ${local.direccion ?? "no la tienes; si la piden, pasa a humano"}
