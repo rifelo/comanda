@@ -123,6 +123,7 @@ export const DUENO_TABS: NavItem[] = [
       { href: "/equipo/turnos", label: "Turnos", match: ["/equipo/turnos", "/turnos/resumen"] },
       { href: "/equipo/tareas", label: "Tareas", match: ["/equipo/tareas", "/turnos/tareas"] },
       { href: "/equipo/historial", label: "Historial", match: ["/equipo/historial", "/turnos/historial"] },
+      { href: "/equipo/pagos", label: "Pagos", match: ["/equipo/pagos"] },
       { href: "/equipo/reportes", label: "Reportes", match: ["/equipo/reportes", "/turnos/reportes"] },
     ],
   },

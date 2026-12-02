@@ -1,0 +1,34 @@
+import { requireAdmin } from "@/lib/auth";
+import { getActiveSede } from "@/lib/data/sede";
+import { listRoster } from "@/lib/db/roster";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { cuentasBaristas } from "@/lib/pagos/server";
+import { pesos } from "@/lib/pagos/barista";
+import { EmptyState, PageHeader } from "@/components/ui";
+import { todayInTz } from "@/lib/utils";
+import { PagosClient, type FilaPago } from "./pagos-client";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Pagos · Comanda" };
+
+/** Equipo › Pagos: what each barista has accumulated (closed turnos × hours × rate) and «Marcar pagado». */
+export default async function PagosPage() {
+  const [{ profile }, sede] = await Promise.all([requireAdmin(), getActiveSede()]);
+  if (!sede) return <EmptyState title="Sin sede todavía" text="Crea la sede en Ajustes para ver los pagos." />;
+  const roster = await listRoster(sede.id);
+  const cuentas = await cuentasBaristas(createSupabaseAdminClient(), profile.organization_id, roster.map((m) => m.id));
+  const filas: FilaPago[] = roster
+    .map((m) => ({ id: m.id, nombre: m.name, cuenta: cuentas.get(m.id)!, activo: m.active }))
+    .filter((f) => f.activo || f.cuenta.acumulado.lineas.length > 0 || f.cuenta.pagos.length > 0)
+    .sort((a, b) => b.cuenta.acumulado.monto - a.cuenta.acumulado.monto || a.nombre.localeCompare(b.nombre, "es"))
+    .map(({ id, nombre, cuenta }) => ({ id, nombre, cuenta }));
+  const tarifa = filas[0]?.cuenta.tarifa ?? 8750;
+  return (
+    <div className="mx-auto w-full max-w-[880px] pb-12">
+      <PageHeader title="Pagos" sub={`Turnos que cada persona cerró × horas del turno × ${pesos(tarifa)} la hora · cuenta desde el 2 de diciembre`} />
+      <div className="px-4 sm:px-7">
+        <PagosClient filas={filas} hoy={todayInTz(sede.tz)} />
+      </div>
+    </div>
+  );
+}
