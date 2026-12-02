@@ -1,0 +1,41 @@
+"use server";
+
+import { z } from "zod";
+import { requireTurnoContext } from "@/lib/turno/server";
+import { conversacionPropia, listarConversaciones, mensajesDe } from "@/lib/asistente/db";
+import type { ConversacionResumen, MensajeChat } from "@/lib/asistente/tipos";
+
+const uuid = z.string().uuid();
+
+export async function cargarConversacion(id: string): Promise<MensajeChat[]> {
+  if (!uuid.safeParse(id).success) return [];
+  const ctx = await requireTurnoContext();
+  return mensajesDe(ctx, id);
+}
+
+export async function refrescarConversaciones(): Promise<ConversacionResumen[]> {
+  const ctx = await requireTurnoContext();
+  return listarConversaciones(ctx);
+}
+
+export async function borrarConversacion(id: string): Promise<{ ok: boolean }> {
+  if (!uuid.safeParse(id).success) return { ok: false };
+  const ctx = await requireTurnoContext();
+  if (!(await conversacionPropia(ctx, id))) return { ok: false };
+  const { error } = await ctx.admin.from("asistente_conversaciones").delete().eq("id", id);
+  return { ok: !error };
+}
+
+/** Thumbs up / down on an answer (null clears it). Only on this person's chats. */
+export async function calificarRespuesta(conversacionId: string, mensajeId: string, util: 1 | -1 | null): Promise<{ ok: boolean }> {
+  if (!uuid.safeParse(conversacionId).success || !uuid.safeParse(mensajeId).success) return { ok: false };
+  const ctx = await requireTurnoContext();
+  if (!(await conversacionPropia(ctx, conversacionId))) return { ok: false };
+  const { error } = await ctx.admin
+    .from("asistente_mensajes")
+    .update({ util })
+    .eq("id", mensajeId)
+    .eq("conversacion_id", conversacionId)
+    .eq("rol", "assistant");
+  return { ok: !error };
+}

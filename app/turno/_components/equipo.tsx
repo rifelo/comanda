@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { MessageSquarePlus } from "lucide-react";
+import { MessageCircleQuestion, MessageSquarePlus } from "lucide-react";
 import { AppShell, Banner, Button, Chip, Chips, Sheet, TextArea, TopBar, toast } from "@/components/ui";
 import { EQUIPO_TABS, type NavItem } from "@/lib/nav/items";
 import { TIPOS_NOVEDAD, cuerpoNovedad, type TipoNovedad } from "@/lib/turno/hoy";
@@ -74,6 +74,9 @@ export function EquipoShell({
             actions={
               <>
                 {actions}
+                <Button variant="ghost" size="sm" href="/turno/ayuda" icon={<MessageCircleQuestion size={20} aria-hidden />} aria-label="Ayuda: pregunta cómo hacer algo">
+                  <span className="hidden sm:inline">Ayuda</span>
+                </Button>
                 {novedad ? (
                   <Button variant="ghost" size="sm" onClick={() => setNovOpen(true)} icon={<MessageSquarePlus size={20} aria-hidden />} aria-label="Nueva novedad">
                     <span className="hidden sm:inline">Novedad</span>
