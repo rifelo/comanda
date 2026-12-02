@@ -75,7 +75,7 @@ export function MisTurnosScreen({
             </ul>
           ) : (
             <div className="p-5">
-              <EmptyState title="Aún no hay turnos" text="Cada turno que cierras con «Cerrar turno» suma aquí sus horas." />
+              <EmptyState title="Aún no hay turnos" text="Cada turno que entregas con «Entregar el turno» suma aquí sus horas." />
             </div>
           )}
         </Card>
@@ -100,7 +100,7 @@ export function MisTurnosScreen({
         ) : null}
 
         <p className="text-xs text-muted text-center m-0">
-          Solo cuentan los turnos que cierras tú con «Cerrar turno». Cada uno paga las horas del turno en el horario.
+          Solo cuentan los turnos que entregas tú con «Entregar el turno». Cada uno paga las horas del turno en el horario.
         </p>
       </div>
     </EquipoShell>
