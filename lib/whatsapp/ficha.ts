@@ -35,29 +35,40 @@ export function telefonoDe(c: ClavesCliente, fila: FilaClaves | null): string | 
 
 type Mods = Record<string, string | string[]>;
 
+type Grupo = { name: string; options?: { delta?: number }[] };
+
 /**
  * Choices a customer repeats in their orders, e.g. «Leche: Deslactosada (3 de
  * 4 veces)»: an option picked at least twice and in at least 60 % of the
- * orders that had that group. `grupos` names the modifier groups by id.
+ * orders that had that group. `grupos` names the modifier groups by id. A group
+ * whose options change the price («Base: En leche» +$1.000) counts per product:
+ * guanábana en leche says nothing about the maracumango.
  */
-export function habitosDePedidos(mods: Mods[], grupos: Record<string, { name: string }>, minVeces = 2, minParte = 0.6): string[] {
-  const porGrupo = new Map<string, Map<string, number>>();
-  const vecesGrupo = new Map<string, number>();
-  for (const m of mods) {
-    for (const [gid, v] of Object.entries(m ?? {})) {
+export function habitosDePedidos(
+  items: (Mods | { producto: string; mods: Mods })[],
+  grupos: Record<string, Grupo>,
+  minVeces = 2,
+  minParte = 0.6,
+): string[] {
+  const porClave = new Map<string, { etiqueta: string; veces: number; opciones: Map<string, number> }>();
+  for (const it of items) {
+    const { producto, mods } = "mods" in it && typeof it.producto === "string" ? (it as { producto: string; mods: Mods }) : { producto: null, mods: it as Mods };
+    for (const [gid, v] of Object.entries(mods ?? {})) {
       const opciones = (Array.isArray(v) ? v : [v]).filter((o): o is string => typeof o === "string" && !!o.trim());
-      if (!opciones.length || !grupos[gid]) continue;
-      vecesGrupo.set(gid, (vecesGrupo.get(gid) ?? 0) + 1);
-      const c = porGrupo.get(gid) ?? new Map<string, number>();
-      for (const o of new Set(opciones)) c.set(o, (c.get(o) ?? 0) + 1);
-      porGrupo.set(gid, c);
+      const g = grupos[gid];
+      if (!opciones.length || !g) continue;
+      const porProducto = !!producto && (g.options ?? []).some((o) => (o.delta ?? 0) !== 0);
+      const clave = porProducto ? `${producto}\u0000${gid}` : gid;
+      const c = porClave.get(clave) ?? { etiqueta: porProducto ? `${producto} · ${g.name}` : g.name, veces: 0, opciones: new Map<string, number>() };
+      c.veces += 1;
+      for (const o of new Set(opciones)) c.opciones.set(o, (c.opciones.get(o) ?? 0) + 1);
+      porClave.set(clave, c);
     }
   }
   const out: string[] = [];
-  for (const [gid, c] of porGrupo) {
-    const total = vecesGrupo.get(gid) ?? 0;
-    const [opcion, veces] = [...c.entries()].sort((a, b) => b[1] - a[1])[0];
-    if (veces >= minVeces && veces / total >= minParte) out.push(`${grupos[gid].name}: ${opcion} (${veces} de ${total} veces)`);
+  for (const c of porClave.values()) {
+    const [opcion, veces] = [...c.opciones.entries()].sort((a, b) => b[1] - a[1])[0];
+    if (veces >= minVeces && veces / c.veces >= minParte) out.push(`${c.etiqueta}: ${opcion} (${veces} de ${c.veces} veces)`);
   }
   return out.sort();
 }

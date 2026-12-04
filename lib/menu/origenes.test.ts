@@ -19,7 +19,7 @@ describe("enlacePedido", () => {
   it("opens the café's WhatsApp with the place in the message", () => {
     const url = enlacePedido("ese-salud-yopal")!;
     expect(url.startsWith("https://wa.me/573001269607?text=")).toBe(true);
-    expect(decodeURIComponent(url.split("text=")[1])).toBe("Hola, quiero pedir para la portería de ESE Salud Yopal");
+    expect(decodeURIComponent(url.split("text=")[1])).toBe("Hola, quiero pedir para la portería de urgencias de ESE Salud Yopal");
   });
   it("gives nothing for a place without a printed piece", () => {
     expect(enlacePedido("otro-lugar")).toBeNull();

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { conPagos, mensajePagos, pagosEnConversacion, PREGUNTA_CAMBIO, PREGUNTA_PEDIDO } from "@/lib/whatsapp/flujo";
-import { enBurbujas, esNotaInterna, fichaParaAgente, historialComoMensajes, pulirBurbuja } from "./whatsapp-agent";
+import { enBurbujas, esNotaInterna, fichaParaAgente, historialComoMensajes, motivoValido, pulirBurbuja } from "./whatsapp-agent";
 
 describe("enBurbujas", () => {
   it("splits on blank lines and trims", () => {
@@ -40,6 +40,13 @@ describe("fichaParaAgente", () => {
     expect(t).toContain("Preferencias: leche deslactosada; 12 oz");
     expect(t).toContain("Tamaño: 12 oz (3 de 3 veces)");
     expect(t).toContain("14 nov: 1 Americano");
+  });
+});
+
+describe("motivoValido", () => {
+  it("refuses placeholders", () => {
+    for (const m of ["placeholder", "", "test", "Sin motivo"]) expect(motivoValido(m)).toBe(false);
+    expect(motivoValido("La clienta envió un audio que no podemos escuchar")).toBe(true);
   });
 });
 

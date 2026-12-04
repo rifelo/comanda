@@ -11,7 +11,7 @@ import { guardarPedidoWhatsapp, modificarPedidoWhatsapp, validarPedido } from ".
 import { atiendeA, usaConsola } from "./probadores";
 import { ESPERA_LIMITE_MS, esLimitePorNumero, inicioDiaBogota, nuevoDesdeRespuesta, sesionVigente, ultimaSesion } from "./sesion";
 import { versionPrompt, type Leccion } from "./aprendizajes";
-import { agradece, conPagos, esPedidoDelMenu, esperaRafagaMs, ESTADO_WA_TEXTO, pagosEnConversacion, pesosCop, pideConfirmacion, pidePagos, textoDesdeRespuesta, textoPedidoCreado, textoRecordarConfirmacion } from "./flujo";
+import { agradece, conPagos, esPedidoDelMenu, esperaRafagaMs, ESTADO_WA_TEXTO, pagosEnConversacion, pesosCop, pideConfirmacion, pidePagos, textoDesdeRespuesta, textoPedidoCreado, textoRecordarConfirmacion, esSoloAdjunto, PEDIDO_A_PROVEEDOR } from "./flujo";
 import type { WaEstado } from "@/lib/pos/types";
 import { enlazarClaves, entregaDeSiempre, esTelefono, habitosDePedidos, lugarDeOrden, nombreDeSiempre, pedidoDeSiempre, telefonoDe, usuario, type ClavesCliente, type FilaClaves } from "./ficha";
 
@@ -245,7 +245,7 @@ async function cargarFicha(
   const ordenes = (ords ?? []) as Orden[];
   // Last 10 orders feed the repeated choices; only the last 3 are listed.
   const habitos = habitosDePedidos(
-    ordenes.flatMap((o) => (o.orden_items ?? []).map((i) => i.mods ?? {})),
+    ordenes.flatMap((o) => (o.orden_items ?? []).map((i) => ({ producto: i.name, mods: i.mods ?? {} }))),
     grupos,
   );
   const pedidos = ordenes.slice(0, 3).map((o) => {
@@ -275,8 +275,22 @@ async function cargarFicha(
   };
 }
 
-/** A number on the café's Proveedores list (their WhatsApp). */
-async function esProveedor(orgId: string, waId: string): Promise<boolean> {
+/**
+ * A number on the café's Proveedores list (their WhatsApp), or a chat where we
+ * sent a purchase order (Compras › «Pedir por WhatsApp»): a supplier whose
+ * number isn't on the list yet (Acttua answered «Siii disponibles» on 30-nov
+ * and the agent told her we were closed).
+ */
+async function esProveedor(orgId: string, waId: string, conversacionId: string): Promise<boolean> {
+  const { data: compra } = await db()
+    .from("whatsapp_mensajes")
+    .select("id")
+    .eq("conversacion_id", conversacionId)
+    .eq("autor", "equipo")
+    .ilike("texto", `%${PEDIDO_A_PROVEEDOR}%`)
+    .gte("created_at", new Date(Date.now() - 45 * 24 * 60 * 60 * 1000).toISOString())
+    .limit(1);
+  if (compra?.length) return true;
   if (!esTelefono(waId)) return false;
   const { data, error } = await db()
     .from("proveedores")
@@ -302,7 +316,7 @@ export async function responder(p: Pendiente): Promise<void> {
   if (!antes || !atiendeA(antes.agente_activo, p.waId)) return;
   // Suppliers write to the same number: those on the Proveedores list are
   // left to the team (no read receipt, no reply).
-  if (await esProveedor(antes.organization_id, p.waId)) return;
+  if (await esProveedor(antes.organization_id, p.waId, p.conversacionId)) return;
   await marcarLeidoEscribiendo(p.phoneNumberId, p.messageId);
   // Wait for the customer to finish a burst («Hola» / «Buen día» / the order):
   // only the run of the last message answers, once, for all of them.
@@ -463,10 +477,13 @@ export async function responder(p: Pendiente): Promise<void> {
       },
       pasarAHumano: async (motivo) => {
         console.info("[whatsapp] a humano:", p.waId, motivo);
+        // Only an audio or image we can't see: the team is told, but the agent keeps
+        // answering what they write next (Doc. Bibiana's order waited 1 h on 3-dic).
+        const soloAdjuntos = esSoloAdjunto(textoDesdeRespuesta(turnos));
         await db()
           .from("whatsapp_conversaciones")
           .update({
-            agente_pausado_hasta: new Date(Date.now() + PAUSA_HUMANO_MS).toISOString(),
+            ...(soloAdjuntos ? {} : { agente_pausado_hasta: new Date(Date.now() + PAUSA_HUMANO_MS).toISOString() }),
             traspaso_at: new Date().toISOString(),
             traspaso_motivo: motivo.slice(0, 300),
           })

@@ -205,13 +205,17 @@ export const esPedidoDelMenu = (texto: string | null) => !!texto && /^hola, quie
 /** The customer asks how to pay by transfer (llave, Nequi, cuenta, QR…). */
 export function pidePagos(texto: string): boolean {
   const t = sinTildes(texto);
-  return /\bllaves?\b|\bnequi\b|\bdaviplata\b|\bbold\b|\bqr\b|numero de cuenta|\bcuenta\b.*\b(transfer|consign)|\b(transferir|transfiero|transferencia|consignar|consigno|consignacion)\b/.test(t);
+  return /\bllaves?\b|\bnequi\b|\bdaviplata\b|\bbold\b|\bqr\b|numero de cuenta|(#|\bnumero\b|\bdatos\b|\bcuenta\b)[^.?!\n]{0,20}\bpaga(rte|rles|r)?\b|\bcomo (te|les) pago\b|\bdonde (te|les) (pago|transfiero)\b|\bcuenta\b.*\b(transfer|consign)|\b(transferir|transfiero|transferencia|consignar|consigno|consignacion)\b/.test(t);
 }
 
 /** Everything the customer wrote since our last message (the burst being answered). */
 export function textoDesdeRespuesta(turnos: { autor: string; texto: string }[]): string {
-  const i = turnos.map((t) => t.autor).lastIndexOf("agente");
-  return turnos.slice(i + 1).filter((t) => t.autor === "cliente").map((t) => t.texto).join("\n");
+  // Up to their last message: a reply the run of an earlier message sent while
+  // they kept writing (the order number) doesn't count as answering them.
+  const ultimo = turnos.map((t) => t.autor).lastIndexOf("cliente");
+  const hasta = turnos.slice(0, ultimo + 1);
+  const i = hasta.map((t) => t.autor).lastIndexOf("agente");
+  return hasta.slice(i + 1).filter((t) => t.autor === "cliente").map((t) => t.texto).join("\n");
 }
 
 /** The question that closes a summary: it says what to answer, and fits pick-up and deliveries alike. */
@@ -263,4 +267,14 @@ export function textoRecordarConfirmacion(nombre: string | null): string {
   const t = (nombre ?? "").trim();
   const n = /^(doc|dr|dra|don|doña|profe|seño)\.?\s/i.test(t) ? t : (t.split(/\s+/)[0] ?? "");
   return /^\p{L}/u.test(n) ? `${n}, solo nos falta tu *sí* para pasar el pedido 🙌` : "Solo nos falta tu *sí* para pasar el pedido 🙌";
+}
+
+/** What every purchase order sent from Compras says (lib/compras/compras.ts). */
+export const PEDIDO_A_PROVEEDOR = "para hacer un nuevo pedido (n.º";
+
+/** The burst is only attachments the agent can't see (audio, image, file, sticker). */
+export function esSoloAdjunto(texto: string): boolean {
+  // A placeholder may run several lines; anything typed by the customer breaks it.
+  const bloques = texto.split(/\n(?=\[)/).map((b) => b.trim()).filter(Boolean);
+  return bloques.length > 0 && bloques.every((b) => /^\[(El cliente envió|Sticker|Reaccionó)/.test(b) && b.endsWith("]"));
 }

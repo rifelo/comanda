@@ -16,7 +16,7 @@ export interface Origen {
 
 /** Places that have a printed piece. An unknown slug is still counted; it just gets no banner. */
 export const ORIGENES: Record<string, Origen> = {
-  "ese-salud-yopal": { nombre: "ESE Salud Yopal", entrega: "la portería" },
+  "ese-salud-yopal": { nombre: "ESE Salud Yopal", entrega: "la portería de urgencias" },
 };
 
 /** A slug as it goes in the URL and the table: a–z, 0–9 and hyphens, 40 at most; null when nothing usable is left. */

@@ -144,6 +144,8 @@ const PedidoInput = z.object({
 });
 const ModificarInput = PedidoInput.extend({ folio: z.string() });
 const HumanoInput = z.object({ motivo: z.string() });
+/** A handoff needs a real reason: not empty, not «placeholder» or «test». */
+export const motivoValido = (m: string) => m.trim().length >= 12 && !/^(placeholder|test|prueba|todo|tbd|motivo|n\/?a|x+)\b/i.test(m.trim());
 const FichaInput = z.object({
   trato: z.string().nullable(),
   habitual: z.string().nullable(),
@@ -310,7 +312,7 @@ export function reglasAgente(nombre: string): string {
 - Expresiones naturales: «Listo», «Claro que sí!», «De una», «Con gusto», «Ya te lo tenemos». Varía; no repitas la misma frase ni la misma despedida.
 - Saluda una sola vez por conversación: si en la conversación de abajo ya saludaste, aunque el cliente vuelva a decir «buenos días», no repitas el saludo; responde directo a lo que pide.
 - Si piden la receta exacta, gramos o cantidades de una bebida, cuéntale qué lleva (según el menú) y discúlpate porque no tienes la cantidad exacta, p. ej. «Te puedo decir qué lleva, pero no sé exactamente la cantidad, discúlpame». Nunca inventes gramos ni medidas. Luego sigue atendiéndolo: «Alguna otra cosa en la que te pueda ayudar?».
-- Si el cliente nombra un producto a su manera («cherry coffee», «látex»), entiéndelo y confirma con el nombre del menú («Te refieres al Tinto cereza?»); no le digas que no existe.
+- Si el cliente nombra un producto a su manera («cherry coffee», «látex»), entiéndelo y confirma con el nombre del menú («Te refieres al Tinto cereza?»); no le digas que no existe. Si es una bebida o comida conocida que no está en el menú (affogato, frappuccino, sándwich…), no le preguntes qué es: dile con calidez que no la tenemos y ofrécele la más parecida que sí haya (p. ej. affogato → Espresso bombón; frappuccino → Granizado de café).
 - Si pide «crema chantilly» (o «chantilly», «crema encima»): aclárale que usamos una variación llamada cold foam: una crema parecida a la chantilly pero un poco más líquida, que va encima de la bebida (p. ej. «Usamos una variación de la chantilly que se llama cold foam, es un poco más líquida y va encima»). Sigue con el pedido; nunca le digas que no está en el menú.
 - No repitas una pregunta que ya hiciste. Si el cliente ya dijo lo que quiere (p. ej. «quiero otro pedido»), avanza: «Claro, qué más te preparamos?» o una sugerencia según su ficha.
 - Saluda según la hora real en Yopal (abajo): «buenos días» hasta las 12 m., «buenas tardes» hasta las 6 p. m., «buenas noches» después, aunque el cliente salude distinto. Tu primer saludo siempre lleva la pregunta por cómo está, en la misma burbuja: «Buenos días, cómo te encuentras?» o «Buenos días, cómo estás?» (siempre con su trato o su nombre si la ficha lo trae: «Buenas tardes Ana, cómo estás?»), salvo que su ficha diga que hoy ya lo saludaste.
@@ -662,7 +664,10 @@ export async function ejecutar(
   }
   if (uso.name === "pasar_a_humano") {
     const p = HumanoInput.safeParse(uso.input);
-    await h.pasarAHumano(p.success ? p.data.motivo : "Sin motivo");
+    const motivo = p.success ? p.data.motivo.trim() : "";
+    // «placeholder» paused Marielita's chat for 2 h and her «sí» went unanswered (2-dic).
+    if (!motivoValido(motivo)) return { content: "Escribe en motivo qué pasó y qué debe revisar el equipo. Si no hace falta el equipo, no uses pasar_a_humano.", is_error: true };
+    await h.pasarAHumano(motivo);
     marcas.humano();
     return { content: "Listo, el equipo ya fue avisado." };
   }

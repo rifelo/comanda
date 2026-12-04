@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { esPedidoDelMenu, listoParaPreparar, pasoWa, pideConfirmacion, pidePagos, PREGUNTA_CAMBIO, PREGUNTA_PEDIDO, siguienteEstado, textoDesdeRespuesta, textoRecordarConfirmacion, tipoWa, pagosEnConversacion, textoDomicilio } from "./flujo";
+import { esSoloAdjunto, esPedidoDelMenu, listoParaPreparar, pasoWa, pideConfirmacion, pidePagos, PREGUNTA_CAMBIO, PREGUNTA_PEDIDO, siguienteEstado, textoDesdeRespuesta, textoRecordarConfirmacion, tipoWa, pagosEnConversacion, textoDomicilio } from "./flujo";
 
 describe("siguienteEstado", () => {
   it("delivery waits for the payment, pick-up goes straight to preparation", () => {
@@ -98,10 +98,22 @@ describe("esperaRafagaMs", () => {
 });
 
 describe("pidePagos", () => {
-  it.each(["Me envía llave para transferir por favor", "Llave por favor", "me pasas el nequi?", "Me regalas código qr", "Voy a hacerlo por transferencia", "a qué cuenta transfiero"])("%s", (t) => expect(pidePagos(t)).toBe(true));
+  it.each(["Me envía llave para transferir por favor", "Llave por favor", "me pasas el nequi?", "Me regalas código qr", "Voy a hacerlo por transferencia", "a qué cuenta transfiero", "Me envías # para pagarte por favor", "me pasas el número para pagar", "cómo te pago?"])("%s", (t) => expect(pidePagos(t)).toBe(true));
   it.each(["Dos tintos", "Pero no voy a pagar en efectivo", "Gracias", "llévalo a la droguería"])("no: %s", (t) => expect(pidePagos(t)).toBe(false));
 });
+describe("esSoloAdjunto", () => {
+  it("audio and images only", () => {
+    expect(esSoloAdjunto("[El cliente envió un audio que no puedes ver: contesta «Ok».]\n[El cliente envió una imagen. El equipo la ve.]")).toBe(true);
+    expect(esSoloAdjunto("[El cliente envió una imagen.]\nSi no regálame un Milo frío")).toBe(false);
+    expect(esSoloAdjunto("Hola")).toBe(false);
+    expect(esSoloAdjunto("")).toBe(false);
+  });
+});
+
 describe("textoDesdeRespuesta", () => {
+  it("still counts a message answered only by the order number of an earlier run", () => {
+    expect(textoDesdeRespuesta([{ autor: "agente", texto: "Está todo bien?" }, { autor: "cliente", texto: "Si" }, { autor: "cliente", texto: "Me envías # para pagarte" }, { autor: "agente", texto: "Listo, tu pedido es el A-2472" }])).toBe("Si\nMe envías # para pagarte");
+  });
   it("only what the customer wrote after our last message", () => {
     expect(textoDesdeRespuesta([{ autor: "cliente", texto: "llave" }, { autor: "agente", texto: "x" }, { autor: "cliente", texto: "Si" }, { autor: "cliente", texto: "dos" }])).toBe("Si\ndos");
   });

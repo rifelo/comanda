@@ -51,6 +51,15 @@ describe("habitosDePedidos", () => {
     ];
     expect(habitosDePedidos(mods, grupos)).toEqual(["Leche: Deslactosada (3 de 4 veces)", "Tamaño: 16 oz (2 de 3 veces)"]);
   });
+  it("counts options that change the price per product", () => {
+    const g = { base: { name: "Base", options: [{ delta: 0 }, { delta: 1000 }] }, leche: { name: "Leche", options: [{ delta: 0 }] } };
+    const j = (producto: string, base: string) => ({ producto, mods: { base, leche: "Deslactosada" } });
+    expect(habitosDePedidos([j("Jugo de guanábana", "En leche"), j("Jugo de guanábana", "En leche"), j("Jugo de maracumango", "En agua"), j("Jugo de maracumango", "En agua")], g)).toEqual([
+      "Jugo de guanábana · Base: En leche (2 de 2 veces)",
+      "Jugo de maracumango · Base: En agua (2 de 2 veces)",
+      "Leche: Deslactosada (4 de 4 veces)",
+    ]);
+  });
   it("ignores one-offs, unknown groups and empty picks", () => {
     expect(habitosDePedidos([{ extra: ["Vainilla"] }, { otro: "x" }, { tam: "" }], grupos)).toEqual([]);
   });
