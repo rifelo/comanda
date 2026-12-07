@@ -77,7 +77,7 @@ export function EquipoShell({
                 <Button variant="ghost" size="sm" href="/turno/mis-turnos" icon={<Wallet size={20} aria-hidden />} aria-label="Mis turnos y pagos">
                   <span className="hidden sm:inline">Mis turnos</span>
                 </Button>
-                <Button variant="ghost" size="sm" href="/turno/ayuda" icon={<MessageCircleQuestion size={20} aria-hidden />} aria-label="Ayuda: pregunta cómo hacer algo">
+                <Button variant="ghost" size="sm" href="/turno/chat" icon={<MessageCircleQuestion size={20} aria-hidden />} aria-label="Ayuda: pregunta cómo hacer algo">
                   <span className="hidden sm:inline">Ayuda</span>
                 </Button>
                 {novedad ? (

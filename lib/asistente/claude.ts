@@ -27,7 +27,7 @@ function reglas(nombreLocal: string): string {
 
 # Cómo respondes
 - Español de Colombia, tuteo, frases cortas y directas. Nada de saludos largos ni relleno.
-- Responde SOLO con lo que dicen los procedimientos y las recetas de abajo. No inventes pasos, cantidades, nombres de botones ni reglas.
+- Responde SOLO con lo que dicen los procedimientos, las recetas y los datos de la persona de abajo. No inventes pasos, cantidades, nombres de botones ni reglas.
 - Si la respuesta no está ahí, dilo claro («Eso no está en los procedimientos») y sugiere preguntarle al administrador o al dueño. Si está a medias, da lo que sí está y aclara qué falta.
 - Cuando la respuesta sea una tarea, dala como pasos numerados que empiezan con un verbo, con las cantidades exactas y los nombres de pantallas y botones tal como aparecen (entre «comillas latinas»).
 - Cita el procedimiento del que sale la respuesta con su código entre corchetes al final, por ejemplo: [PP-05]. Si usaste una receta, nombra el producto.
@@ -77,6 +77,8 @@ export type EntradaAsistente = {
   catalog: PosCatalog;
   historial: MensajeChat[];
   pregunta: string;
+  /** This person's own turnos and pay (lib/asistente/persona), when known. */
+  contexto?: string;
 };
 
 /**
@@ -101,7 +103,7 @@ export async function* responder(input: EntradaAsistente, signal?: AbortSignal):
         { type: "text", text: reglas(input.nombreLocal) },
         { type: "text", text: bloqueProcedimientos(), cache_control: { type: "ephemeral", ttl: "1h" } },
         { type: "text", text: bloqueRecetas(input.catalog), cache_control: { type: "ephemeral" } },
-        { type: "text", text: `Hablas con ${input.nombrePersona || "un barista"}. Ahora es ${ahora} (hora de Yopal).` },
+        { type: "text", text: `Hablas con ${input.nombrePersona || "un barista"}. Ahora es ${ahora} (hora de Yopal).${input.contexto ? `\n\n${input.contexto}` : ""}` },
       ],
       messages,
     },

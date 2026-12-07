@@ -4,6 +4,7 @@ import { getPosCatalog } from "@/lib/pos/catalog";
 import { responder } from "@/lib/asistente/claude";
 import { conversacionPropia, crearConversacion, guardarMensaje, mensajesDe } from "@/lib/asistente/db";
 import { tituloDe } from "@/lib/asistente/tipos";
+import { contextoPersona } from "@/lib/asistente/persona";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -33,10 +34,14 @@ export async function POST(req: Request) {
   if (conversacionId && !(await conversacionPropia(ctx, conversacionId))) {
     return Response.json({ error: "Esa conversación no existe." }, { status: 404 });
   }
-  const [historial, catalog, org] = await Promise.all([
+  const [historial, catalog, org, contexto] = await Promise.all([
     conversacionId ? mensajesDe(ctx, conversacionId) : Promise.resolve([]),
     getPosCatalog({ organizationId: ctx.organizationId, userId: null, orgName: "", client: ctx.admin }),
     ctx.admin.from("organizations").select("name").eq("id", ctx.organizationId).maybeSingle(),
+    contextoPersona(ctx).catch((e) => {
+      console.error("[asistente] contexto", e);
+      return undefined;
+    }),
   ]);
   conversacionId ??= await crearConversacion(ctx, tituloDe(pregunta));
   await guardarMensaje(ctx, conversacionId, "user", pregunta);
@@ -54,6 +59,7 @@ export async function POST(req: Request) {
             catalog,
             historial,
             pregunta,
+            contexto,
           },
           req.signal,
         )) {

@@ -432,7 +432,7 @@ function AccionMini({ label, activo, onClick, children }: { label: string; activ
   );
 }
 
-function BloqueVista({ b }: { b: Bloque }) {
+export function BloqueVista({ b }: { b: Bloque }) {
   switch (b.t) {
     case "p":
       return <p className="my-2 first:mt-0 last:mb-0">{inlines(b.inl)}</p>;
