@@ -42,13 +42,14 @@ export function safeNext(next: string | null | undefined): string | null {
  * Where a person lands after signing in.
  *   · a valid `next` wins (deep link, e.g. /pos);
  *   · on a paired device everybody — the owner included — works as the team (/turno);
- *   · otherwise the owner gets the panel (/hoy) and the team the shift app (/turno).
+ *   · otherwise the owner gets the panel (/hoy) and the team, on their own phone,
+ *     the «Hoy» chat (/turno/chat) — the barista's app home.
  */
 export function landingFor(role: PersonRole, viaDevice: boolean, next?: string | null): string {
   const n = safeNext(next);
   if (n) return n;
   if (viaDevice) return "/turno";
-  return role === "admin" ? "/hoy" : "/turno";
+  return role === "admin" ? "/hoy" : "/turno/chat";
 }
 
 /** Same initials rule as lib/db/roster `makeInitials` (kept here so this module stays import-light). */

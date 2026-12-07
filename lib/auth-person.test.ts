@@ -32,16 +32,16 @@ describe("landingFor", () => {
   });
   it("ignores an unsafe next", () => {
     expect(landingFor("admin", false, "//evil.com")).toBe("/hoy");
-    expect(landingFor("staff", false, "https://x.y")).toBe("/turno");
+    expect(landingFor("staff", false, "https://x.y")).toBe("/turno/chat");
   });
   it("on a paired device everybody (owner included) lands on the shift app", () => {
     expect(landingFor("admin", true)).toBe("/turno");
     expect(landingFor("staff", true)).toBe("/turno");
   });
-  it("on a personal device: owner → panel, team → shift app", () => {
+  it("on a personal device: owner → panel, team → the «Hoy» chat", () => {
     expect(landingFor("admin", false)).toBe("/hoy");
-    expect(landingFor("staff", false)).toBe("/turno");
-    expect(landingFor("staff", false, null)).toBe("/turno");
+    expect(landingFor("staff", false)).toBe("/turno/chat");
+    expect(landingFor("staff", false, null)).toBe("/turno/chat");
   });
 });
 
