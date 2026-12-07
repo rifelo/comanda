@@ -77,6 +77,9 @@ async function gate(request: NextRequest, response: NextResponse, user: { id: st
     path.startsWith("/api/cron") ||
     // Meta's WhatsApp webhook: authenticated by its HMAC signature, not a session.
     path === "/api/whatsapp" ||
+    // «Ayuda» (the team app's chat): staff and the paired shift tablet call it;
+    // the handler gates itself with requireTurnoContext, like /turno/*.
+    path === "/api/asistente" ||
     path.startsWith("/_next") ||
     path.startsWith("/icons") ||
     path === "/manifest.json" ||
