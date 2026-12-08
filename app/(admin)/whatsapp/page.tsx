@@ -63,6 +63,7 @@ export default async function WhatsappPage() {
       .from("agente_lecciones")
       .select("id", { count: "exact", head: true })
       .eq("organization_id", profile.organization_id)
+      .eq("agente", "whatsapp")
       .eq("estado", "propuesta"),
   ]);
   const mensajes = (msgs ?? []) as Mensaje[];

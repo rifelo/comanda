@@ -19,6 +19,7 @@ export default async function AprendizajesPage() {
       .from("agente_lecciones")
       .select("id, texto, motivo, ejemplo, estado, fecha_origen, created_at")
       .eq("organization_id", profile.organization_id)
+      .eq("agente", "whatsapp")
       .in("estado", ["propuesta", "aprobada"])
       .order("created_at", { ascending: false })
       .limit(100),
@@ -26,6 +27,7 @@ export default async function AprendizajesPage() {
       .from("agente_revisiones")
       .select("fecha, resumen, metricas")
       .eq("organization_id", profile.organization_id)
+      .eq("agente", "whatsapp")
       .order("fecha", { ascending: false })
       .limit(14),
   ]);

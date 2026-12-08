@@ -2,6 +2,8 @@ import "server-only";
 import type { TurnoContext } from "@/lib/turno/server";
 import { diaLabel, horaCorta } from "@/lib/pagos/barista";
 import { cuentasBaristas } from "@/lib/pagos/server";
+import { listarComprobantes, type Comprobante } from "@/lib/pagos/comprobantes";
+import { semanaTxt } from "@/lib/pagos/comprobante";
 import { celdas, hoyDe, solicitudes, type Solicitud } from "@/lib/turnos-agente/server";
 import { diaCorto, yaEmpezo } from "@/lib/turnos-agente/reglas";
 
@@ -9,15 +11,39 @@ export type FilaTurno = { fecha: string; dia: string; corto: string; templateId:
 export type TarjetaSolicitud = Pick<Solicitud, "id" | "solicitante" | "motivo" | "estado" | "cubiertoPor" | "noPuede"> & { dia: string; turno: string; horario: string; mia: boolean };
 /** What the barista has earned and not been paid yet (lib/pagos, AC-10). */
 export type DineroPayo = { monto: number; horas: number; turnos: number; tarifa: number; ultimo: { turno: string; dia: string; monto: number } | null };
-export type PanelPayo = { saludo: string; semana: FilaTurno[]; solicitudes: TarjetaSolicitud[]; dinero: DineroPayo };
+/** A weekly pay receipt as Payo shows it (card with the total and «Ver PDF»). */
+export type TarjetaComprobante = { id: string; persona: string; semana: string; turnos: number; horas: number; bruto: number; adelantos: number; neto: number; mio: boolean; nuevo: boolean };
+export type PanelPayo = { saludo: string; semana: FilaTurno[]; solicitudes: TarjetaSolicitud[]; dinero: DineroPayo; comprobantes: TarjetaComprobante[]; esAdmin: boolean };
+
+export const tarjetaComprobante = (c: Comprobante, yo: string): TarjetaComprobante => ({
+  id: c.id,
+  persona: c.persona,
+  semana: semanaTxt(c.semanaInicio),
+  turnos: c.turnos,
+  horas: c.horas,
+  bruto: c.bruto,
+  adelantos: c.adelantos,
+  neto: c.neto,
+  mio: c.profileId === yo,
+  nuevo: c.profileId === yo && !c.visto,
+});
+
+/** Barista: their last receipts. Admin: everyone's receipts of the latest week. */
+export async function comprobantesPayo(ctx: TurnoContext): Promise<TarjetaComprobante[]> {
+  const esAdmin = ctx.actor.role === "admin";
+  const cs = await listarComprobantes(ctx.admin, ctx.organizationId, esAdmin ? { limite: 30 } : { profileId: ctx.actor.profileId, limite: 3 });
+  const lista = esAdmin ? cs.filter((c) => c.semanaInicio === cs[0]?.semanaInicio) : cs;
+  return lista.map((c) => tarjetaComprobante(c, ctx.actor.profileId));
+}
 
 /** What the Payo home shows: the next 7 days of the schedule and the cover requests. */
 export async function panelPayo(ctx: TurnoContext): Promise<PanelPayo> {
   const { hoy, ahora } = hoyDe(ctx);
-  const [cs, sols, cuentas] = await Promise.all([
+  const [cs, sols, cuentas, comprobantes] = await Promise.all([
     celdas(ctx, hoy, 7),
     solicitudes(ctx, 3),
     cuentasBaristas(ctx.admin, ctx.organizationId, [ctx.actor.profileId]),
+    comprobantesPayo(ctx),
   ]);
   const cuenta = cuentas.get(ctx.actor.profileId);
   const ult = cuenta?.acumulado.lineas[0];
@@ -32,6 +58,8 @@ export async function panelPayo(ctx: TurnoContext): Promise<PanelPayo> {
   return {
     saludo: h < 12 ? "Buenos días" : h < 18 ? "Buenas tardes" : "Buenas noches",
     dinero,
+    comprobantes,
+    esAdmin: ctx.actor.role === "admin",
     semana: cs.map((c) => ({
       fecha: c.fecha,
       dia: diaLabel(c.fecha, hoy),

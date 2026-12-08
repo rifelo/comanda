@@ -1,11 +1,12 @@
 import { z } from "zod";
 import { requireTurnoContext } from "@/lib/turno/server";
-import { conversacionPropia, crearConversacion, guardarMensaje, mensajesDe } from "@/lib/asistente/db";
+import { conversacionPropia, crearConversacion, guardarMensaje, guardarSesionAgente, mensajesDe, sesionAgente } from "@/lib/asistente/db";
 import { tituloDe } from "@/lib/asistente/tipos";
 import { responderPayo } from "@/lib/turnos-agente/agente";
+import { consolaActiva, responderConsola, SESION_MAX_MS } from "@/lib/turnos-agente/consola";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 120;
+export const maxDuration = 180;
 
 const Body = z.object({
   conversacionId: z.string().uuid().nullable(),
@@ -14,8 +15,10 @@ const Body = z.object({
 
 /**
  * Payo (shift agent) question → streamed answer as plain text, like
- * /api/asistente. Tools run server-side between rounds; the chat id comes
- * back in `x-conversacion-id`.
+ * /api/asistente. With PAYO_AGENT_ID set it runs on the Console agent
+ * «PA'YO · Turnos» (one session per conversation); if that fails before any
+ * text, the in-app loop answers instead. Tools run here either way; the chat
+ * id comes back in `x-conversacion-id`.
  */
 export async function POST(req: Request) {
   let ctx;
@@ -29,30 +32,48 @@ export async function POST(req: Request) {
   const { pregunta } = parsed.data;
 
   let conversacionId = parsed.data.conversacionId;
-  if (conversacionId && !(await conversacionPropia(ctx, conversacionId))) {
-    return Response.json({ error: "Esa conversación no existe." }, { status: 404 });
-  }
+  const propia = conversacionId ? await conversacionPropia(ctx, conversacionId) : null;
+  if (conversacionId && !propia) return Response.json({ error: "Esa conversación no existe." }, { status: 404 });
   const historial = conversacionId ? await mensajesDe(ctx, conversacionId) : [];
-  conversacionId ??= await crearConversacion(ctx, tituloDe(pregunta), "payo");
+  const titulo = propia?.titulo ?? tituloDe(pregunta);
+  conversacionId ??= await crearConversacion(ctx, titulo, "payo");
   await guardarMensaje(ctx, conversacionId, "user", pregunta);
 
   const id = conversacionId;
+  const c = ctx;
   const enc = new TextEncoder();
   const body = new ReadableStream<Uint8Array>({
     async start(controller) {
       let texto = "";
+      let version: string | null = null;
+      const emitir = (t: string) => {
+        texto += t;
+        controller.enqueue(enc.encode(t));
+      };
       try {
-        for await (const delta of responderPayo(ctx, historial, pregunta, req.signal)) {
-          texto += delta;
-          controller.enqueue(enc.encode(delta));
+        let hecho = false;
+        if (consolaActiva()) {
+          // A new session has no history: only continue one that is recent; else
+          // start over with the last turns as part of the question.
+          const sesion = await sesionAgente(c, id, SESION_MAX_MS);
+          const previo = !sesion && historial.length ? `(Conversación hasta ahora:\n${historial.slice(-8).map((m) => `${m.rol === "user" ? "Barista" : "Payo"}: ${m.contenido}`).join("\n")})\n\n` : "";
+          try {
+            for await (const t of responderConsola(c, sesion, `${previo}${pregunta}`, titulo, (s) => void guardarSesionAgente(c, id, s), (v) => (version = `consola·${v}`), req.signal)) emitir(t);
+            hecho = !!texto.trim();
+          } catch (e) {
+            console.error("[payo] consola falló, sigo en la app:", e);
+            await guardarSesionAgente(c, id, null).catch(() => {});
+            if (texto.trim()) hecho = true; // already answered part of it; don't repeat
+          }
+        }
+        if (!hecho) {
+          for await (const t of responderPayo(c, historial, pregunta, req.signal, (v) => (version = `app·${v}`))) emitir(t);
         }
       } catch (e) {
         console.error("[payo]", e);
-        const aviso = texto ? "\n\n…(se cortó la respuesta, pregunta otra vez)" : "No pude responder ahora. Intenta otra vez en un momento.";
-        texto += aviso;
-        controller.enqueue(enc.encode(aviso));
+        emitir(texto ? "\n\n…(se cortó la respuesta, pregunta otra vez)" : "No pude responder ahora. Intenta otra vez en un momento.");
       } finally {
-        if (texto.trim()) await guardarMensaje(ctx, id, "assistant", texto).catch((e) => console.error("[payo] guardar", e));
+        if (texto.trim()) await guardarMensaje(c, id, "assistant", texto, version).catch((e) => console.error("[payo] guardar", e));
         controller.close();
       }
     },

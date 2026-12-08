@@ -99,7 +99,7 @@ export async function loadPorAtender(
       return fallback;
     }
   };
-  const [faltantes, conteos, costos, cierres, arqueos, sugerencias, descuentos, pagosWhatsapp, segundaRevision, reemplazos] = await Promise.all([
+  const [faltantes, conteos, costos, cierres, arqueos, sugerencias, descuentos, pagosWhatsapp, segundaRevision, reemplazos, comprobantes] = await Promise.all([
     safe(countFaltantesAbiertos(db, scope.orgId), { agotado: 0, bajo: 0 }),
     safe(loadConteosPanel(db, scope.orgId, scope.tz), null),
     safe(getCostosPendientes(db, scope.orgId), null),
@@ -139,6 +139,19 @@ export async function loadPorAtender(
       0,
     ),
     safe(loadReemplazos(db, scope), undefined),
+    safe(
+      Promise.resolve(
+        db
+          .from("barista_comprobantes")
+          .select("neto_cop")
+          .eq("organization_id", scope.orgId)
+          .gte("created_at", new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString()),
+      ).then((r) => {
+        const filas = (r.data ?? []) as Array<{ neto_cop: number }>;
+        return { personas: filas.length, total: filas.reduce((t, f) => t + f.neto_cop, 0) };
+      }),
+      undefined,
+    ),
   ]);
   const last = cierres[0] ?? null;
   return {
@@ -153,6 +166,7 @@ export async function loadPorAtender(
     pagosWhatsappPorAprobar: pagosWhatsapp,
     segundaRevision,
     reemplazos,
+    comprobantes,
   };
 }
 
