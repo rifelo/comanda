@@ -828,7 +828,7 @@ function Dinero({ d }: { d: PanelPayo["dinero"] }) {
   return (
     <section className="rounded-[24px] border-2 border-[#502b1c] p-4 flex flex-col gap-1" style={{ background: AMARILLO }}>
       <p className="m-0 font-slab text-[13px] leading-[17px] uppercase">Tu dinero acumulado</p>
-      <p className="m-0 text-[38px] leading-[40px] tabular-nums" style={DISPLAY}>
+      <p className="m-0 font-slab text-[34px] leading-[40px] tabular-nums">
         {cop(d.monto)}
       </p>
       <p className="m-0 text-[15px] leading-[21px]">
