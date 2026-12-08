@@ -8,7 +8,7 @@ import { countFaltantesAbiertos } from "@/lib/inventario/faltantes-db";
 import { loadConteosPanel } from "@/lib/inventario/conteos";
 import { listCierresSede } from "@/lib/caja/cierres";
 import { diaIdx, tareasDelDia } from "@/lib/turno/dias-tarea";
-import { nowInTz } from "@/lib/utils";
+import { fechaCorta, nowInTz } from "@/lib/utils";
 import { atrasadas, estadoBase, estadoTurno, type EstadoTurno, type PorAtenderInput } from "./hoy";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -99,7 +99,7 @@ export async function loadPorAtender(
       return fallback;
     }
   };
-  const [faltantes, conteos, costos, cierres, arqueos, sugerencias, descuentos, pagosWhatsapp, segundaRevision] = await Promise.all([
+  const [faltantes, conteos, costos, cierres, arqueos, sugerencias, descuentos, pagosWhatsapp, segundaRevision, reemplazos] = await Promise.all([
     safe(countFaltantesAbiertos(db, scope.orgId), { agotado: 0, bajo: 0 }),
     safe(loadConteosPanel(db, scope.orgId, scope.tz), null),
     safe(getCostosPendientes(db, scope.orgId), null),
@@ -138,6 +138,7 @@ export async function loadPorAtender(
       ).then((r) => r.count ?? 0),
       0,
     ),
+    safe(loadReemplazos(db, scope), undefined),
   ]);
   const last = cierres[0] ?? null;
   return {
@@ -151,5 +152,38 @@ export async function loadPorAtender(
     descuentosPorAprobar: descuentos,
     pagosWhatsappPorAprobar: pagosWhatsapp,
     segundaRevision,
+    reemplazos,
+  };
+}
+
+/** Payo cover requests of the sede: accepted in the last 24 h (with the latest as text) and still open. */
+async function loadReemplazos(db: Db, scope: { sedeId: string; tz: string }): Promise<PorAtenderInput["reemplazos"]> {
+  const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: scope.tz }).format(new Date());
+  const desde = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const [{ data: cubiertos }, { count: abiertos }] = await Promise.all([
+    db
+      .from("turno_reemplazos")
+      .select("fecha, template_id, solicitante_id, cubierto_por")
+      .eq("restaurant_id", scope.sedeId)
+      .eq("estado", "aceptada")
+      .gte("resuelta_at", desde)
+      .order("resuelta_at", { ascending: false }),
+    db.from("turno_reemplazos").select("id", { count: "exact", head: true }).eq("restaurant_id", scope.sedeId).eq("estado", "abierta").gte("fecha", hoy),
+  ]);
+  const filas = (cubiertos ?? []) as Array<{ fecha: string; template_id: string; solicitante_id: string; cubierto_por: string | null }>;
+  const u = filas[0];
+  let ultimo: string | null = null;
+  if (u) {
+    const [{ data: gente }, { data: tpl }] = await Promise.all([
+      db.from("profiles").select("id, full_name").in("id", [u.solicitante_id, u.cubierto_por].filter(Boolean)),
+      db.from("checklist_templates").select("name").eq("id", u.template_id).maybeSingle(),
+    ]);
+    const nombre = (id: string | null) => ((gente ?? []) as Array<{ id: string; full_name: string | null }>).find((p) => p.id === id)?.full_name?.trim().split(/\s+/)[0] ?? "—";
+    ultimo = `${nombre(u.cubierto_por)} cubre a ${nombre(u.solicitante_id)} · ${(tpl as { name?: string } | null)?.name ?? "turno"} ${fechaCorta(String(u.fecha).slice(0, 10))}`;
+  }
+  return {
+    cubiertos: filas.length,
+    ultimo,
+    abiertos: abiertos ?? 0,
   };
 }

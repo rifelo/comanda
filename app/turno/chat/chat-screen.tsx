@@ -18,6 +18,7 @@ import {
   ThumbsDown,
   ThumbsUp,
   Trash2,
+  Users,
   Wallet,
   Wallet2,
   X,
@@ -380,6 +381,9 @@ export function ChatScreen({
               </MenuLink>
               <MenuLink href="/turno/mis-turnos" icon={<Wallet2 size={20} />} extra={pesos(r.acumulado.monto)}>
                 Mis turnos y pagos
+              </MenuLink>
+              <MenuLink href="/payo" icon={<Users size={20} />}>
+                Horario y reemplazos
               </MenuLink>
               <MenuLink href={`/turno${q}`} icon={<CalendarClock size={20} />}>
                 Turno de hoy
