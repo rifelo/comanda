@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { esSoloAdjunto, esPedidoDelMenu, listoParaPreparar, pasoWa, pideConfirmacion, pidePagos, PREGUNTA_CAMBIO, PREGUNTA_PEDIDO, siguienteEstado, textoDesdeRespuesta, textoRecordarConfirmacion, tipoWa, pagosEnConversacion, textoDomicilio } from "./flujo";
+import { conPreguntaFinal, esSoloAdjunto, esPedidoDelMenu, listoParaPreparar, pasoWa, pideConfirmacion, pidePagos, PREGUNTA_CAMBIO, PREGUNTA_PEDIDO, siguienteEstado, textoDesdeRespuesta, textoRecordarConfirmacion, tipoWa, pagosEnConversacion, textoDomicilio } from "./flujo";
 
 describe("siguienteEstado", () => {
   it("delivery waits for the payment, pick-up goes straight to preparation", () => {
@@ -98,8 +98,8 @@ describe("esperaRafagaMs", () => {
 });
 
 describe("pidePagos", () => {
-  it.each(["Me envía llave para transferir por favor", "Llave por favor", "me pasas el nequi?", "Me regalas código qr", "Voy a hacerlo por transferencia", "a qué cuenta transfiero", "Me envías # para pagarte por favor", "me pasas el número para pagar", "cómo te pago?"])("%s", (t) => expect(pidePagos(t)).toBe(true));
-  it.each(["Dos tintos", "Pero no voy a pagar en efectivo", "Gracias", "llévalo a la droguería"])("no: %s", (t) => expect(pidePagos(t)).toBe(false));
+  it.each(["Me envía llave para transferir por favor", "Llave por favor", "me pasas el nequi?", "Me regalas código qr", "Voy a hacerlo por transferencia", "a qué cuenta transfiero", "Me envías # para pagarte por favor", "me pasas el número para pagar", "cómo te pago?", "Para cancelar", "cómo te cancelo?"])("%s", (t) => expect(pidePagos(t)).toBe(true));
+  it.each(["Dos tintos", "Pero no voy a pagar en efectivo", "Gracias", "llévalo a la droguería", "cancela el pedido por favor"])("no: %s", (t) => expect(pidePagos(t)).toBe(false));
 });
 describe("esSoloAdjunto", () => {
   it("audio and images only", () => {
@@ -138,5 +138,14 @@ describe("pideConfirmacion / recordatorio", () => {
   it("menu orders", () => {
     expect(esPedidoDelMenu("Hola, quiero hacer este pedido:\n• 2 × Milo")).toBe(true);
     expect(esPedidoDelMenu("Hola")).toBe(false);
+  });
+});
+
+describe("conPreguntaFinal", () => {
+  it("closes a summary that came without the question", () => {
+    expect(conPreguntaFinal("1 Latte frío — $8.500\n*Total: $8.500*\nEntrega gratis")).toBe(`1 Latte frío — $8.500\n*Total: $8.500*\nEntrega gratis\n\n${PREGUNTA_PEDIDO}`);
+    const con = `1 Latte — $8.500\n*Total: $8.500*\n\n${PREGUNTA_PEDIDO}`;
+    expect(conPreguntaFinal(con)).toBe(con);
+    expect(conPreguntaFinal("Hola, qué te preparamos?")).toBe("Hola, qué te preparamos?");
   });
 });

@@ -11,7 +11,7 @@ import { guardarPedidoWhatsapp, modificarPedidoWhatsapp, validarPedido } from ".
 import { atiendeA, usaConsola } from "./probadores";
 import { ESPERA_LIMITE_MS, esLimitePorNumero, inicioDiaBogota, nuevoDesdeRespuesta, sesionVigente, ultimaSesion } from "./sesion";
 import { versionPrompt, type Leccion } from "./aprendizajes";
-import { agradece, conPagos, esPedidoDelMenu, esperaRafagaMs, ESTADO_WA_TEXTO, pagosEnConversacion, pesosCop, pideConfirmacion, pidePagos, textoDesdeRespuesta, textoPedidoCreado, textoRecordarConfirmacion, esSoloAdjunto, PEDIDO_A_PROVEEDOR } from "./flujo";
+import { agradece, conPagos, esPedidoDelMenu, esperaRafagaMs, ESTADO_WA_TEXTO, pagosEnConversacion, pesosCop, pideConfirmacion, pidePagos, textoDesdeRespuesta, textoPedidoCreado, textoRecordarConfirmacion, conPreguntaFinal, esSoloAdjunto, PEDIDO_A_PROVEEDOR } from "./flujo";
 import type { WaEstado } from "@/lib/pos/types";
 import { enlazarClaves, entregaDeSiempre, esTelefono, habitosDePedidos, lugarDeOrden, nombreDeSiempre, pedidoDeSiempre, telefonoDe, usuario, type ClavesCliente, type FilaClaves } from "./ficha";
 
@@ -504,6 +504,7 @@ export async function responder(p: Pendiente): Promise<void> {
     return;
   }
   if (porDefecto && !sinNotasInternas(res.texto).trim()) res.texto = porDefecto;
+  if (!ordenId && !res.humano) res.texto = conPreguntaFinal(res.texto);
   // 3) The model forgot the details the customer asked for: add them.
   if (quierePagos && n.pagos) res.texto = conPagos(res.texto, n.pagos);
   // A thank-you always gets a heart, even when the model forgot to react.
@@ -944,7 +945,7 @@ export function notaAviso(a: {
       if (a.cercano) return `El pedido ${a.folio} ya va en camino a su punto (${a.direccion ?? "el que dijo"}; nómbralo como lo dijo el cliente): uno de nosotros se lo lleva ahora mismo. Cuéntaselo con alegría y cercanía, sin volver a decir que es sin costo ni que paga al recibir. ${tono}`;
       return `El pedido ${a.folio} ya salió con nuestro domiciliario hacia ${a.direccion ?? "su dirección"}. Cuéntale que ya va en camino, con alegría y cercanía (p. ej. «Tu pedido ya va en camino 🛵 nuestro domiciliario va para allá, que lo disfrutes mucho»).${a.domicilioCop && a.domicilioTransferido === false ? ` Recuérdale en la misma frase que el domicilio (${pesosCop(a.domicilioCop)}) se lo paga al domiciliario.` : ""} ${tono}`;
     case "rechazado":
-      return `No podemos preparar el pedido ${a.folio} (${a.items}). Motivo que dejó el barista: ${a.motivo ?? "otro"}${a.detalle ? ` — ${a.detalle}` : ""}. Escríbele, como parte del equipo: discúlpate con calidez, explícale el motivo con tus palabras y sin tecnicismos, dile que vamos a mejorar el servicio, y recomiéndale una alternativa del menú que sí esté disponible y se parezca a lo que pidió (si el motivo es mucha demanda, ofrece prepararlo un poco más tarde). Pregúntale si quiere que se la preparemos. Dos o tres mensajes cortos.`;
+      return `No podemos preparar el pedido ${a.folio} (${a.items}). Motivo que dejó el barista: ${a.motivo ?? "otro"}${a.detalle ? ` — ${a.detalle}` : ""}. Escríbele, como parte del equipo: discúlpate con calidez, explícale el motivo con tus palabras y sin tecnicismos, dile que vamos a mejorar el servicio, y recomiéndale una alternativa del menú que sí esté disponible y se parezca a lo que pidió (si el motivo es mucha demanda, ofrece prepararlo un poco más tarde). Pregúntale si quiere que se la preparemos. Dos o tres mensajes cortos. Si en la conversación alguien del equipo ya le explicó y el cliente ya contestó (p. ej. «entonces no traiga nada»), no le ofrezcas nada más: solo una disculpa corta y cálida.`;
     default:
       return null;
   }

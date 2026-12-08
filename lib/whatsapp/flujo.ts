@@ -205,7 +205,7 @@ export const esPedidoDelMenu = (texto: string | null) => !!texto && /^hola, quie
 /** The customer asks how to pay by transfer (llave, Nequi, cuenta, QR…). */
 export function pidePagos(texto: string): boolean {
   const t = sinTildes(texto);
-  return /\bllaves?\b|\bnequi\b|\bdaviplata\b|\bbold\b|\bqr\b|numero de cuenta|(#|\bnumero\b|\bdatos\b|\bcuenta\b)[^.?!\n]{0,20}\bpaga(rte|rles|r)?\b|\bcomo (te|les) pago\b|\bdonde (te|les) (pago|transfiero)\b|\bcuenta\b.*\b(transfer|consign)|\b(transferir|transfiero|transferencia|consignar|consigno|consignacion)\b/.test(t);
+  return /\bllaves?\b|\bnequi\b|\bdaviplata\b|\bbold\b|\bqr\b|numero de cuenta|(#|\bnumero\b|\bdatos\b|\bcuenta\b)[^.?!\n]{0,20}\bpaga(rte|rles|r)?\b|\bcomo (te|les) pago\b|^\W*para cancelar\b|\bcomo (te|les) cancelo\b|\bcancel(o|ar) (por|con) (transferencia|nequi|bold)\b|\bdonde (te|les) (pago|transfiero)\b|\bcuenta\b.*\b(transfer|consign)|\b(transferir|transfiero|transferencia|consignar|consigno|consignacion)\b/.test(t);
 }
 
 /** Everything the customer wrote since our last message (the burst being answered). */
@@ -227,6 +227,16 @@ const PREGUNTA_CONFIRMAR = /^.*\bconf[ií]rma(?:nos|me|s)? con un \*?s[ií](?![\
 
 /** Our reply is an order summary waiting for the customer's «sí». */
 export const pideConfirmacion = (texto: string) => PREGUNTA_CONFIRMAR.test(texto);
+
+/**
+ * A summary («*Total: …*») the model sent without the closing question: add it.
+ * Without it Andrea and Paula answered anything («Gachas») and the order was
+ * created anyway (4 and 6-dic).
+ */
+export function conPreguntaFinal(texto: string): string {
+  if (!/^\s*\*Total:/im.test(texto) || pideConfirmacion(texto)) return texto;
+  return `${texto.trimEnd()}\n\n${PREGUNTA_PEDIDO}`;
+}
 
 /** A bare «Lo enviamos así?» becomes the clear question; one with more in it stays as written. */
 function claraPregunta(p: string): string {
