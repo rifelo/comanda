@@ -829,6 +829,8 @@ const RechazoWaSchema = z.object({
   ordenId: z.string().uuid(),
   motivo: z.enum(MOTIVOS_RECHAZO_WA),
   detalle: z.string().trim().max(160).optional(),
+  /** Products of the order that ran out: marked agotado so nobody sells them again (agent included). */
+  agotados: z.array(z.string().uuid()).max(20).optional(),
 });
 
 /**
@@ -1084,7 +1086,7 @@ async function pasoWhatsapp(input: unknown, evento: "listo" | "salio"): Promise<
 export async function rechazarPedidoWhatsapp(input: unknown): Promise<SimpleResult> {
   const parsed = RechazoWaSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Escoge un motivo para rechazar el pedido." };
-  const { ordenId, motivo, detalle } = parsed.data;
+  const { ordenId, motivo, agotados } = parsed.data;
   const { supabase, organizationId: orgId } = await requirePosAuth();
   const { data: cur } = await supabase
     .from("ordenes")
@@ -1093,6 +1095,24 @@ export async function rechazarPedidoWhatsapp(input: unknown): Promise<SimpleResu
     .eq("organization_id", orgId)
     .maybeSingle();
   if (cur?.wa_estado !== "por_aceptar") return { ok: false, error: "Este pedido ya se aceptó o se rechazó." };
+  // What ran out goes agotado right away: the WhatsApp agent stopped offering
+  // guanábana and rollos de canela only when someone remembered to mark them (5–6 dic).
+  let detalle = parsed.data.detalle;
+  if (motivo === "Faltan insumos" && agotados?.length) {
+    const { data: marcados, error: e } = await createSupabaseAdminClient()
+      .from("productos")
+      .update({ stock_status: "sin" })
+      .in("id", agotados)
+      .eq("organization_id", orgId)
+      .select("name");
+    if (e) console.error("[rechazarPedidoWhatsapp] agotados:", e);
+    const nombres = (marcados ?? []).map((p) => p.name as string);
+    if (nombres.length) {
+      detalle = [`Se acabó: ${nombres.join(", ")}`, detalle].filter(Boolean).join(". ").slice(0, 160);
+      revalidatePath("/pos");
+      revalidatePath("/productos");
+    }
+  }
   const cancelado = await cancelarPendiente({ ordenId, motivo: `WhatsApp · ${motivo}${detalle ? `: ${detalle}` : ""}` });
   if (!cancelado.ok) return cancelado;
   const { error } = await supabase

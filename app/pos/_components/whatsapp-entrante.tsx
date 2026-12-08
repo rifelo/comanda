@@ -8,10 +8,12 @@
  * it into a floating button until the next order arrives.
  */
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { MOTIVOS_RECHAZO_WA, type MotivoRechazoWa, type PosOrder } from "@/lib/pos/types";
 import { folioTag } from "@/lib/pos/pending";
 import { aceptarPedidoWhatsapp, rechazarPedidoWhatsapp } from "../actions";
-import { refreshPendientes, usePos } from "../pos-store";
+import { posStore, refreshPendientes, usePos } from "../pos-store";
+import { EMPAQUE_DOMICILIO_SKU } from "@/lib/pos/empaque";
 import { recordatoriosVencidos, sonarAlerta } from "@/lib/pos/alerta";
 import { money, orderName } from "./ordenes";
 import { ConversacionWa } from "./conversacion-wa";
@@ -80,6 +82,19 @@ function Tarjeta({ o, ahora, quedan, onLuego }: { o: PosOrder; ahora: number; qu
   const [verChat, setVerChat] = React.useState(false);
   const [motivo, setMotivo] = React.useState<MotivoRechazoWa | null>(null);
   const [detalle, setDetalle] = React.useState("");
+  // «Faltan insumos»: which of its products ran out (they get marked agotado).
+  const [agotados, setAgotados] = React.useState<string[]>([]);
+  const router = useRouter();
+  const productos = React.useMemo(() => {
+    const catalog = posStore.get().catalog;
+    const vistos = new Map<string, string>();
+    for (const it of o.items) {
+      if (it.kind !== "item" || !it.productoId) continue;
+      const prod = catalog.byId[it.productoId];
+      if (prod && prod.sku !== EMPAQUE_DOMICILIO_SKU) vistos.set(prod.id, prod.name);
+    }
+    return [...vistos].map(([id, name]) => ({ id, name }));
+  }, [o.items]);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   // The courier's fee varies by where it goes: the barista sets it here.
@@ -211,6 +226,24 @@ function Tarjeta({ o, ahora, quedan, onLuego }: { o: PosOrder; ahora: number; qu
                 </button>
               ))}
             </div>
+            {motivo === "Faltan insumos" && productos.length > 0 && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                <span className="label">¿Qué se acabó? Lo marcamos agotado para no venderlo más hoy</span>
+                <div className="chips" role="group" aria-label="Productos agotados">
+                  {productos.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className="chip reason"
+                      aria-pressed={agotados.includes(p.id)}
+                      onClick={() => setAgotados((x) => (x.includes(p.id) ? x.filter((y) => y !== p.id) : [...x, p.id]))}
+                    >
+                      {p.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <span className="label">Detalle {motivo === "Otro" ? "" : "(opcional, ayuda a explicarle)"}</span>
               <input
@@ -233,7 +266,12 @@ function Tarjeta({ o, ahora, quedan, onLuego }: { o: PosOrder; ahora: number; qu
                 className="btn danger lg"
                 style={{ flex: 1 }}
                 disabled={busy || !puedeRechazar}
-                onClick={() => correr(() => rechazarPedidoWhatsapp({ ordenId: o.id, motivo, detalle: detalle.trim() || undefined }))}
+                onClick={() => correr(() => (async () => {
+                  const r = await rechazarPedidoWhatsapp({ ordenId: o.id, motivo, detalle: detalle.trim() || undefined, agotados: motivo === "Faltan insumos" ? agotados : [] });
+                  // The tiles grey out as with «Se acabó».
+                  if (r.ok && motivo === "Faltan insumos" && agotados.length) router.refresh();
+                  return r;
+                })())}
               >
                 Rechazar pedido
               </button>
