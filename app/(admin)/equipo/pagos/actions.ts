@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { cuentasBaristas } from "@/lib/pagos/server";
+import { borrarAdelanto, generarComprobantes, registrarAdelanto } from "@/lib/pagos/comprobantes";
 
 /**
  * «Marcar pagado»: settles everything the person has accumulated right now
@@ -33,4 +34,45 @@ export async function marcarPagado(input: unknown): Promise<{ ok: true } | { ok:
   if (error) return { ok: false, error: "No se pudo guardar el pago." };
   revalidatePath("/equipo/pagos");
   return { ok: true };
+}
+
+const Fecha = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+/** Money already given to a barista; deducted from their next weekly receipt. */
+export async function guardarAdelanto(input: unknown): Promise<{ ok: true } | { ok: false; error: string }> {
+  const p = z
+    .object({ profileId: z.string().uuid(), monto: z.number().int().positive().max(5_000_000), concepto: z.string().max(80), fecha: Fecha })
+    .safeParse(input);
+  if (!p.success) return { ok: false, error: "Revisa la persona, el monto y la fecha." };
+  const { profile } = await requireAdmin();
+  try {
+    await registrarAdelanto(createSupabaseAdminClient(), profile.organization_id, { ...p.data, creadoPor: profile.id });
+  } catch {
+    return { ok: false, error: "No se pudo guardar el adelanto." };
+  }
+  revalidatePath("/equipo/pagos");
+  return { ok: true };
+}
+
+export async function quitarAdelanto(id: string): Promise<{ ok: boolean }> {
+  if (!z.string().uuid().safeParse(id).success) return { ok: false };
+  const { profile } = await requireAdmin();
+  const ok = await borrarAdelanto(createSupabaseAdminClient(), profile.organization_id, id);
+  revalidatePath("/equipo/pagos");
+  return { ok };
+}
+
+/** Builds (or rebuilds) the receipts of a week now, instead of waiting for Monday. */
+export async function generarSemana(input: unknown): Promise<{ ok: true; generados: number; omitidos: number } | { ok: false; error: string }> {
+  const p = z.object({ semana: Fecha, rehacer: z.boolean() }).safeParse(input);
+  if (!p.success) return { ok: false, error: "Semana inválida." };
+  const { profile } = await requireAdmin();
+  try {
+    const r = await generarComprobantes(createSupabaseAdminClient(), profile.organization_id, p.data.semana, { rehacer: p.data.rehacer });
+    revalidatePath("/equipo/pagos");
+    return { ok: true, generados: r.generados.length, omitidos: r.omitidos.length };
+  } catch (e) {
+    console.error("[pagos] generarSemana", e);
+    return { ok: false, error: "No se pudieron generar los comprobantes." };
+  }
 }

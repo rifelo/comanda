@@ -1,15 +1,15 @@
 "use client";
 
 import * as React from "react";
-import { ArrowUp, CalendarDays, Check, ChevronLeft, ChevronRight, Loader2, Mic, HandHelping, Menu, MessageCircle, Plus, Square, ThumbsDown, ThumbsUp, Trash2, UserRoundCheck, Users, X } from "lucide-react";
+import { ArrowUp, CalendarDays, FileText, Wallet, Check, ChevronLeft, ChevronRight, Loader2, Mic, HandHelping, Menu, MessageCircle, Plus, Square, ThumbsDown, ThumbsUp, Trash2, UserRoundCheck, Users, X } from "lucide-react";
 import { toast } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { parseMarkdown } from "@/lib/asistente/markdown";
 import type { ConversacionResumen, MensajeChat } from "@/lib/asistente/tipos";
 import { borrarConversacion, calificarRespuesta, cargarConversacion } from "@/app/turno/ayuda/actions";
 import { BloqueVista } from "@/app/turno/ayuda/ayuda-screen";
-import { calendarioPayo, cancelarSolicitud, conversacionesPayo, cubrirTurno, refrescarPanel, transcribirVoz } from "./actions";
-import type { CalendarioPayo, FilaTurno, PanelPayo, TarjetaSolicitud } from "./panel";
+import { calendarioPayo, cancelarSolicitud, comprobantePayo, conversacionesPayo, cubrirTurno, refrescarPanel, transcribirVoz } from "./actions";
+import type { CalendarioPayo, FilaTurno, PanelPayo, TarjetaComprobante, TarjetaSolicitud } from "./panel";
 
 // Café Pa' Yo design system (same as «Hoy», /turno/chat).
 const CREMA = "#f9f7e8";
@@ -213,11 +213,30 @@ export function PayoScreen({
               </h1>
               <SiguienteTurno fila={mios[0] ?? null} onPedir={(f) => void enviar(`Necesito que me cubran el turno ${f.turno} del ${f.dia.toLowerCase()} (${f.fecha}).`)} />
               <Dinero d={panel.dinero} />
+              {panel.comprobantes.length > 0 && (
+                <Seccion titulo={panel.esAdmin ? `Pagos de la semana del ${panel.comprobantes[0].semana}` : "Mis comprobantes de pago"}>
+                  {panel.esAdmin && panel.comprobantes.length > 1 && (
+                    <p className="m-0 text-[15px] leading-[21px]">
+                      Total a pagar: <b>{cop(panel.comprobantes.reduce((s, c) => s + c.neto, 0))}</b> entre {panel.comprobantes.length} personas
+                    </p>
+                  )}
+                  {panel.comprobantes.map((c) => (
+                    <ComprobanteCard key={c.id} c={c} admin={panel.esAdmin} />
+                  ))}
+                </Seccion>
+              )}
 
               <Seccion titulo="¿Qué necesitas?">
                 <div className="grid grid-cols-2 gap-2.5">
                   <Accion icono={<CalendarDays size={22} />} titulo="Mi calendario" sub="Tus turnos del mes" onClick={() => void enviar("Muéstrame mi calendario")} disabled={enviando} />
                   <Accion icono={<Users size={22} />} titulo="¿Quién trabaja?" sub="Hoy y mañana" onClick={() => void enviar("¿Quién trabaja hoy y mañana?")} disabled={enviando} />
+                  <Accion
+                    icono={<Wallet size={22} />}
+                    titulo={panel.esAdmin ? "Pagos" : "Mis pagos"}
+                    sub={panel.esAdmin ? "Comprobantes y adelantos" : "Tus comprobantes"}
+                    onClick={() => void enviar(panel.esAdmin ? "Muéstrame los pagos de la semana" : "Muéstrame mis comprobantes de pago")}
+                    disabled={enviando}
+                  />
                   <Accion icono={<HandHelping size={22} />} titulo="Que me cubran" sub="Pedir reemplazo" onClick={() => void enviar("Necesito que alguien me cubra un turno.")} disabled={enviando} />
                   <Accion
                     icono={<UserRoundCheck size={22} />}
@@ -442,19 +461,28 @@ function inicialesDe(n: string): string {
 const MARCA_CAL = /^\s*\[\[calendario(?::(\d{4}-\d{2}))?\]\]\s*$/;
 
 /** Text and `[[calendario]]` lines in order; a half-streamed `[[…` at the end is hidden. */
-function trozos(contenido: string): ({ t: "texto"; v: string } | { t: "cal"; mes?: string })[] {
+type Trozo = { t: "texto"; v: string } | { t: "cal"; mes?: string } | { t: "comp"; id: string };
+const MARCA_HECHO = /^\s*\[\[hecho:.*\]\]\s*$/;
+const MARCA_COMP = /^\s*\[\[comprobante:([0-9a-f-]{36})\]\]\s*$/i;
+
+function trozos(contenido: string): Trozo[] {
   const limpio = contenido.replace(/\[\[[^\]\n]*\]?$/, "");
-  const out: ({ t: "texto"; v: string } | { t: "cal"; mes?: string })[] = [];
+  const out: Trozo[] = [];
   let buf: string[] = [];
   const vaciar = () => {
     if (buf.join("").trim()) out.push({ t: "texto", v: buf.join("\n") });
     buf = [];
   };
   for (const linea of limpio.split("\n")) {
+    if (MARCA_HECHO.test(linea)) continue; // what Payo did, kept for its own memory (lib/turnos-agente marcaHecho)
     const m = linea.match(MARCA_CAL);
+    const c = linea.match(MARCA_COMP);
     if (m) {
       vaciar();
       out.push({ t: "cal", mes: m[1] });
+    } else if (c) {
+      vaciar();
+      out.push({ t: "comp", id: c[1].toLowerCase() });
     } else buf.push(linea);
   }
   vaciar();
@@ -473,7 +501,9 @@ function Respuesta({ m, conversacion, escribiendo }: { m: MensajeChat; conversac
       <img src="/brand/cafe-payo-icono.svg" alt="" width={30} height={22} className="w-[30px] h-[22px] object-contain shrink-0 mt-1" />
       <div className="flex-1 min-w-0 text-[17px] leading-[25px] break-words">
         {m.contenido ? (
-          trozos(m.contenido).map((p, i) => (p.t === "cal" ? <Calendario key={`c${i}`} mesInicial={p.mes} /> : <Texto key={i} v={p.v} />))
+          trozos(m.contenido).map((p, i) =>
+            p.t === "cal" ? <Calendario key={`c${i}`} mesInicial={p.mes} /> : p.t === "comp" ? <ComprobanteChat key={`p${i}`} id={p.id} /> : <Texto key={i} v={p.v} />,
+          )
         ) : escribiendo ? (
           <span className="inline-flex gap-1 py-2" aria-label="Pensando">
             {[0, 1, 2].map((i) => (
@@ -812,6 +842,46 @@ function Dinero({ d }: { d: PanelPayo["dinero"] }) {
       <p className="m-0 mt-1 text-[13px] leading-[18px]">Cada turno que entregas suma sus horas × {cop(d.tarifa)}.</p>
     </section>
   );
+}
+
+/** A weekly pay receipt: who, which week, the total and «Ver PDF» (the PDF opens in a new tab). */
+function ComprobanteCard({ c, admin }: { c: TarjetaComprobante; admin?: boolean }) {
+  return (
+    <div className="rounded-[21px] border-2 border-[#502b1c] p-3.5 flex items-center gap-3 my-1" style={{ background: c.nuevo ? AMARILLO : PAPEL }}>
+      <FileText size={22} className="shrink-0" />
+      <div className="flex-1 min-w-0">
+        <p className="m-0 font-slab text-[16px] leading-[21px]">{admin || !c.mio ? c.persona : `Semana del ${c.semana}`}</p>
+        <p className="m-0 text-[14px] leading-5">
+          {admin || !c.mio ? `Semana del ${c.semana} · ` : ""}
+          {c.turnos} {c.turnos === 1 ? "turno" : "turnos"} · {horasTxt(c.horas)}
+          {c.adelantos ? ` · −${cop(c.adelantos)} adelanto` : ""}
+        </p>
+        <p className="m-0 text-[20px] leading-7 tabular-nums" style={DISPLAY}>
+          {cop(c.neto)}
+        </p>
+      </div>
+      <a href={`/api/pagos/comprobante/${c.id}`} target="_blank" rel="noopener" className="shrink-0 inline-flex items-center rounded-full px-4 min-h-11 text-[15px] font-bold" style={{ background: CAFE, color: CREMA }}>
+        Ver PDF
+      </a>
+    </div>
+  );
+}
+
+/** [[comprobante:<id>]] in a reply → the card, if this person may see it. */
+function ComprobanteChat({ id }: { id: string }) {
+  const [c, setC] = React.useState<TarjetaComprobante | null | undefined>(undefined);
+  React.useEffect(() => {
+    let vivo = true;
+    comprobantePayo(id)
+      .then((r) => vivo && setC(r))
+      .catch(() => vivo && setC(null));
+    return () => {
+      vivo = false;
+    };
+  }, [id]);
+  if (c === undefined) return <div className="h-[92px] rounded-[21px] border-2 border-[#502b1c]/20 my-1 animate-pulse" />;
+  if (!c) return null;
+  return <ComprobanteCard c={c} />;
 }
 
 function Accion({ icono, titulo, sub, onClick, disabled }: { icono: React.ReactNode; titulo: string; sub: string; onClick: () => void; disabled?: boolean }) {

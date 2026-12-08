@@ -6,7 +6,8 @@ import { listarConversaciones } from "@/lib/asistente/db";
 import type { ConversacionResumen } from "@/lib/asistente/tipos";
 import { aceptar, cancelar } from "@/lib/turnos-agente/server";
 import { MissingSttKeyError, RateLimitError, transcribeSegment } from "@/lib/ai/transcribe";
-import { calendarioMes, panelPayo, type CalendarioPayo, type PanelPayo } from "./panel";
+import { calendarioMes, panelPayo, tarjetaComprobante, type CalendarioPayo, type PanelPayo, type TarjetaComprobante } from "./panel";
+import { listarComprobantes } from "@/lib/pagos/comprobantes";
 
 const uuid = z.string().uuid();
 
@@ -50,4 +51,12 @@ export async function transcribirVoz(form: FormData): Promise<{ ok: true; texto:
     if (e instanceof MissingSttKeyError) return { ok: false, error: "El micrófono no está configurado." };
     return { ok: false, error: "No pude entender el audio." };
   }
+}
+
+/** One receipt card for a [[comprobante:<id>]] marker: only the admin or its own barista. */
+export async function comprobantePayo(id: string): Promise<TarjetaComprobante | null> {
+  if (!z.string().uuid().safeParse(id).success) return null;
+  const ctx = await requireTurnoContext();
+  const [c] = await listarComprobantes(ctx.admin, ctx.organizationId, { id, limite: 1, ...(ctx.actor.role === "admin" ? {} : { profileId: ctx.actor.profileId }) });
+  return c ? tarjetaComprobante(c, ctx.actor.profileId) : null;
 }

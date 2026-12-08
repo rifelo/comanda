@@ -8,9 +8,9 @@ import { seccionLecciones, type Leccion } from "@/lib/whatsapp/aprendizajes";
  */
 
 /** Bumped by hand when Payo's fixed rules (reglasPayo in agente.ts) change. */
-export const PROMPT_BASE_TURNOS = "turnos-2026-12-08a";
+export const PROMPT_BASE_TURNOS = "turnos-2026-12-08c";
 
-/** Base version plus the approved set, e.g. «turnos-2026-12-08a·L3-a1f0». */
+/** Base version plus the approved set, e.g. «turnos-2026-12-08c·L3-a1f0». */
 export function versionTurnos(aprobadas: Leccion[]): string {
   if (!aprobadas.length) return `${PROMPT_BASE_TURNOS}·L0`;
   const ids = aprobadas.map((l) => l.id).sort().join(",");

@@ -150,6 +150,8 @@ function isStaffPath(path: string): boolean {
     path === "/today" ||
     path.startsWith("/today/") ||
     path === "/shift" ||
-    path.startsWith("/shift/")
+    path.startsWith("/shift/") ||
+    // Weekly pay receipts: a barista opens their own (the handler checks whose it is).
+    path.startsWith("/api/pagos/comprobante/")
   );
 }

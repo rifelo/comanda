@@ -1,7 +1,7 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import type { TurnoContext } from "@/lib/turno/server";
-import { contextoPayo, ejecutar, reglasPayo, TOOLS } from "./agente";
+import { contextoPayo, ejecutar, marcaHecho, reglasPayo, TOOLS } from "./agente";
 
 /**
  * Payo as a Claude Console agent («PA'YO · Turnos», Managed Agents). The
@@ -68,6 +68,7 @@ export async function* responderConsola(
   const cortar = () => abort.abort();
   signal?.addEventListener("abort", cortar);
   let escribio = false;
+  const hechos: string[] = [];
   try {
     // Stream first, then send: events before the stream opens would arrive late.
     const stream = await client.beta.sessions.events.stream(sesionId, {}, { signal: abort.signal });
@@ -89,6 +90,8 @@ export async function* responderConsola(
         }
       } else if (ev.type === "agent.custom_tool_use") {
         const r = await ejecutar(ctx, ev.name, ev.input);
+        const h = marcaHecho(ev.name, r);
+        if (h) hechos.push(h);
         await client.beta.sessions.events.send(sesionId, {
           events: [{ type: "user.custom_tool_result", custom_tool_use_id: ev.id, content: [texto(r.content)], is_error: r.is_error ?? false }],
         });
@@ -100,6 +103,7 @@ export async function* responderConsola(
         console.error("[payo consola] session.error:", JSON.stringify(ev).slice(0, 500));
       }
     }
+    if (hechos.length) yield `\n\n${hechos.join("\n")}`;
   } finally {
     clearTimeout(reloj);
     signal?.removeEventListener("abort", cortar);

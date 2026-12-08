@@ -83,6 +83,8 @@ export interface PorAtenderInput {
   segundaRevision?: number;
   /** Payo (mig 0109): covers accepted in the last 24 h and requests nobody took yet. */
   reemplazos?: { cubiertos: number; ultimo: string | null; abiertos: number };
+  /** Weekly pay receipts made in the last 3 days (mig 0111): how many and the total to pay. */
+  comprobantes?: { personas: number; total: number };
 }
 
 export interface PorAtenderItem {
@@ -145,6 +147,9 @@ export function porAtender(c: PorAtenderInput, fmt: (cop: number) => string): Po
   }
   if (c.sugerencias > 0) {
     rest.push({ id: "sugerencias", title: n(c.sugerencias, "sugerencia del equipo", "sugerencias del equipo"), sub: "Ítems que faltan o van en otra zona", href: "/inventario/sugerencias", tone: "neutral" });
+  }
+  if (c.comprobantes && c.comprobantes.personas > 0) {
+    rest.push({ id: "comprobantes", title: `Pagos de la semana: ${fmt(c.comprobantes.total)}`, sub: `${n(c.comprobantes.personas, "comprobante listo", "comprobantes listos")} en PDF (también en Payo)`, href: "/equipo/pagos", tone: "neutral" });
   }
   if (c.reemplazos && c.reemplazos.abiertos > 0) {
     rest.push({ id: "reemplazos-abiertos", title: n(c.reemplazos.abiertos, "turno pide reemplazo", "turnos piden reemplazo"), sub: "Nadie del equipo lo ha cubierto todavía (Payo)", href: "/equipo/horario", tone: "neutral" });
