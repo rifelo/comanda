@@ -5,10 +5,10 @@ import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getPosDeviceFromCookie } from "@/lib/pos/devices";
-import { landingFor, listRosterForSede, safeNext, type PersonRole } from "@/lib/auth-person";
+import { landingFor, listRosterForSede, resolveSedeId, safeNext, type PersonRole } from "@/lib/auth-person";
 import { headers } from "next/headers";
 import { getAuth } from "@/lib/neon/auth";
-import { secretoCodigos, verificarCodigo } from "@/lib/payo/codigo";
+import { abrirAlLlegar, sedeRef, validarCodigo } from "@/lib/turno/llegada";
 
 /**
  * The single login (/login). Two ways in, both through the auth provider's
@@ -102,16 +102,12 @@ const CodigoSchema = z.object({
   next: z.string().max(300).optional(),
 });
 
-/** Wrong codes allowed per person (and per tablet) in `VENTANA_INTENTOS_MIN` minutes. */
-const MAX_FALLOS_PERSONA = 5;
-const MAX_FALLOS_TABLETA = 15;
-const VENTANA_INTENTOS_MIN = 10;
-
 /**
  * «Llegué»: tile + the 4-digit code Payo shows on the person's own phone
  * (lib/payo/codigo.ts). Only on a paired device (the shop tablet / register)
- * and only for this sede's roster. Each try is logged in `turno_accesos`: the
- * good ones are arrivals, the wrong ones count toward the lock.
+ * and only for this sede's roster. The good code is the arrival: auxiliar
+ * turnos open right away, and someone with a main turno still closed lands on
+ * «Abrir el turno» (lib/turno/llegada.ts).
  */
 export async function entrarConCodigo(_prev: LoginState, formData: FormData): Promise<LoginState> {
   const parsed = CodigoSchema.safeParse({
@@ -128,30 +124,13 @@ export async function entrarConCodigo(_prev: LoginState, formData: FormData): Pr
   const roster = await listRosterForSede(admin, device.organizationId, device.restaurantId);
   const member = roster.find((p) => p.id === profileId);
   if (!member) return { error: MSG.notOnTeam };
+  const sedeId = await resolveSedeId(admin, device.organizationId, device.restaurantId);
+  if (!sedeId) return { error: MSG.unpaired };
+  const sede = await sedeRef(admin, device.organizationId, sedeId);
 
-  const desde = new Date(Date.now() - VENTANA_INTENTOS_MIN * 60_000).toISOString();
-  const [{ count: fallosPersona }, { count: fallosTableta }] = await Promise.all([
-    admin.from("turno_accesos").select("id", { count: "exact", head: true }).eq("profile_id", profileId).eq("ok", false).gte("created_at", desde),
-    admin.from("turno_accesos").select("id", { count: "exact", head: true }).eq("device_id", device.id).eq("ok", false).gte("created_at", desde),
-  ]);
-  if ((fallosPersona ?? 0) >= MAX_FALLOS_PERSONA || (fallosTableta ?? 0) >= MAX_FALLOS_TABLETA) {
-    return { error: `Demasiados códigos equivocados. Espera ${VENTANA_INTENTOS_MIN} minutos o entra con tu contraseña.` };
-  }
-
-  const fila = { organization_id: device.organizationId, restaurant_id: device.restaurantId ?? null, profile_id: profileId, device_id: device.id };
-  const ventana = verificarCodigo(secretoCodigos(), profileId, codigo, Date.now());
-  if (ventana === null) {
-    await admin.from("turno_accesos").insert({ ...fila, ok: false });
-    return { error: "Ese código no es. Mira el que te muestra Payo ahora (cambia cada minuto)." };
-  }
-  const { error: usado } = await admin.from("turno_accesos").insert({ ...fila, ok: true, ventana });
-  if (usado) {
-    if (/duplicate|unique|23505/i.test(`${(usado as { code?: string }).code ?? ""} ${usado.message}`)) {
-      return { error: "Ese código ya se usó. Espera el siguiente en Payo." };
-    }
-    console.error("[entrarConCodigo] registrar", usado.message);
-    return { error: MSG.generic };
-  }
+  const v = await validarCodigo(admin, sede, device.id, profileId, codigo);
+  if (!v.ok) return { error: v.error };
+  const llegada = await abrirAlLlegar(admin, sede, profileId);
 
   try {
     await getAuth().api.entrarComoMiembro({ body: { userId: profileId }, headers: await headers() });
@@ -159,7 +138,7 @@ export async function entrarConCodigo(_prev: LoginState, formData: FormData): Pr
     console.error("[entrarConCodigo] sesión", e);
     return { error: MSG.generic };
   }
-  redirect(landingFor(member.role, true, next));
+  redirect(llegada.principal ? `/turno/abrir?turno=${llegada.principal.instanceId}` : landingFor(member.role, true, next));
 }
 
 /**
