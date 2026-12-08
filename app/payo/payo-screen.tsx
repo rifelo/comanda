@@ -17,7 +17,7 @@ const PAPEL = "#fffdf2";
 const CAFE = "#502b1c";
 const AMARILLO = "#f1a900";
 const DISPLAY: React.CSSProperties = { fontFamily: "var(--pym-display), 'Arial Black', sans-serif" };
-const pill = "inline-flex items-center gap-1.5 shrink-0 rounded-full border-2 border-[#502b1c] px-3 min-h-10 text-[13px] font-bold text-[#502b1c] disabled:opacity-40";
+const pill = "inline-flex items-center gap-1.5 shrink-0 rounded-full border-2 border-[#502b1c] px-3 min-h-10 text-[15px] font-bold text-[#502b1c] disabled:opacity-40";
 
 export function PayoScreen({
   nombre,
@@ -195,8 +195,8 @@ export function PayoScreen({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/brand/cafe-payo-icono.svg" alt="Café Pa' Yo" width={44} height={32} className="h-8 w-11 shrink-0 object-contain" />
         <div className="flex-1 min-w-0">
-          <p className="m-0 font-slab text-[15px] leading-[18px] truncate">{tituloChat ?? "Payo"}</p>
-          <p className="m-0 text-xs leading-4 text-[#606060] truncate">Turnos · {sede}</p>
+          <p className="m-0 font-slab text-[17px] leading-[21px] truncate">{tituloChat ?? "Payo"}</p>
+          <p className="m-0 text-sm leading-5 text-[#606060] truncate">Turnos · {sede}</p>
         </div>
         <button type="button" onClick={nuevoChat} aria-label="Inicio" className="size-11 shrink-0 grid place-items-center rounded-full border-2 border-[#502b1c]" style={{ background: AMARILLO }}>
           <Plus size={20} strokeWidth={2.4} />
@@ -207,7 +207,7 @@ export function PayoScreen({
         <div className="max-w-2xl mx-auto px-4 pt-1.5 pb-6 flex flex-col gap-3">
           {!actual ? (
             <>
-              <h1 className="m-0 mt-1 uppercase text-[34px] leading-[32px] font-normal" style={DISPLAY}>
+              <h1 className="m-0 mt-1 uppercase text-[38px] leading-[36px] font-normal" style={DISPLAY}>
                 {panel.saludo}
                 {nombre ? `, ${nombre}` : ""}
               </h1>
@@ -231,20 +231,20 @@ export function PayoScreen({
 
               <Seccion titulo={abiertas.length ? `Necesitan reemplazo · ${abiertas.length}` : "Reemplazos"}>
                 {abiertas.length === 0 ? (
-                  <p className="m-0 text-sm text-[#606060]">Nadie está pidiendo que le cubran un turno.</p>
+                  <p className="m-0 text-base text-[#606060]">Nadie está pidiendo que le cubran un turno.</p>
                 ) : (
                   abiertas.map((s) => (
                     <div key={s.id} className="rounded-[21px] border-2 border-[#502b1c] p-3.5 flex flex-col gap-2" style={{ background: s.mia ? PAPEL : AMARILLO }}>
                       <div className="flex items-start gap-2">
                         <HandHelping size={20} className="shrink-0 mt-0.5" />
                         <div className="flex-1 min-w-0">
-                          <p className="m-0 font-slab text-[15px] leading-5">
+                          <p className="m-0 font-slab text-[17px] leading-6">
                             {s.dia} · {s.turno}
                           </p>
-                          <p className="m-0 text-[13px] leading-[18px]">
+                          <p className="m-0 text-[15px] leading-[21px]">
                             {s.horario} · {s.mia ? "tú pediste reemplazo" : `pide ${s.solicitante}`}
                           </p>
-                          {s.motivo ? <p className="m-0 text-[13px] leading-[18px] italic">«{s.motivo}»</p> : null}
+                          {s.motivo ? <p className="m-0 text-[15px] leading-[21px] italic">«{s.motivo}»</p> : null}
                         </div>
                       </div>
                       {s.mia ? (
@@ -252,11 +252,11 @@ export function PayoScreen({
                           <X size={16} /> Ya no lo necesito
                         </button>
                       ) : s.noPuede ? (
-                        <p className="m-0 text-xs leading-4">{s.noPuede}</p>
+                        <p className="m-0 text-sm leading-5">{s.noPuede}</p>
                       ) : (
                         <button
                           type="button"
-                          className="self-start inline-flex items-center gap-1.5 rounded-full px-4 min-h-11 text-sm font-bold disabled:opacity-40"
+                          className="self-start inline-flex items-center gap-1.5 rounded-full px-4 min-h-11 text-base font-bold disabled:opacity-40"
                           style={{ background: CAFE, color: CREMA }}
                           disabled={ocupado === s.id}
                           onClick={() => void cubrir(s)}
@@ -268,14 +268,14 @@ export function PayoScreen({
                   ))
                 )}
                 {resueltas.slice(-3).map((s) => (
-                  <p key={s.id} className="m-0 text-xs leading-4 text-[#606060] flex items-center gap-1.5">
+                  <p key={s.id} className="m-0 text-sm leading-5 text-[#606060] flex items-center gap-1.5">
                     <Check size={14} /> {s.cubiertoPor} cubre a {s.solicitante} · {s.dia.toLowerCase()} {s.turno}
                   </p>
                 ))}
               </Seccion>
 
               {mensajes.length === 0 ? (
-                <p className="m-0 mt-1 text-[15px] leading-[21px] font-light">
+                <p className="m-0 mt-1 text-[17px] leading-[24px] font-light">
                   O escríbeme o háblame: «¿quién abre el sábado?», «necesito que me cubran el jueves».
                 </p>
               ) : null}
@@ -284,7 +284,7 @@ export function PayoScreen({
 
           {mensajes.map((m, i) =>
             m.rol === "user" ? (
-              <div key={m.id} className="self-end max-w-[80%] whitespace-pre-wrap break-words px-3.5 py-2.5 text-[15px] leading-[21px] rounded-[21px] rounded-br-md" style={{ background: CAFE, color: CREMA }}>
+              <div key={m.id} className={cn("self-end max-w-[80%] whitespace-pre-wrap break-words px-3.5 py-2.5 text-[17px] leading-[24px] rounded-[21px] rounded-br-md", m.id.startsWith("u-") && "payo-send")} style={{ background: CAFE, color: CREMA }}>
                 {m.contenido}
               </div>
             ) : (
@@ -333,7 +333,7 @@ export function PayoScreen({
             readOnly={voz.estado !== "quieto"}
             aria-label="Tu mensaje"
             style={{ outline: "none" }}
-            className="flex-1 resize-none bg-transparent py-2 text-base max-h-40 placeholder:text-[#606060]"
+            className="flex-1 resize-none bg-transparent py-2 text-lg max-h-40 placeholder:text-[#606060]"
           />
           {voz.estado !== "quieto" ? (
             <button
@@ -341,7 +341,7 @@ export function PayoScreen({
               onClick={voz.detener}
               disabled={voz.estado === "transcribiendo"}
               aria-label={voz.estado === "grabando" ? "Terminar y enviar" : "Transcribiendo"}
-              className="h-10 shrink-0 flex items-center gap-1.5 rounded-full pl-3 pr-3.5 text-sm font-bold"
+              className="h-10 shrink-0 flex items-center gap-1.5 rounded-full pl-3 pr-3.5 text-base font-bold"
               style={{ background: voz.estado === "grabando" ? "#c0392b" : CAFE, color: CREMA }}
             >
               {voz.estado === "grabando" ? (
@@ -362,7 +362,7 @@ export function PayoScreen({
               <Mic size={20} strokeWidth={2.4} />
             </button>
           ) : (
-            <button type="submit" disabled={!texto.trim()} aria-label="Enviar" className="size-10 shrink-0 grid place-items-center rounded-full disabled:opacity-35" style={{ background: CAFE, color: CREMA }}>
+            <button type="submit" disabled={!texto.trim()} aria-label="Enviar" className="size-10 shrink-0 grid place-items-center rounded-full transition-transform active:scale-90 disabled:opacity-35" style={{ background: CAFE, color: CREMA }}>
               <ArrowUp size={20} strokeWidth={2.6} />
             </button>
           )}
@@ -383,31 +383,36 @@ export function PayoScreen({
           style={{ background: CAFE, color: CREMA }}
         >
             <div className="flex items-center gap-3">
-              <div className="size-12 shrink-0 rounded-full grid place-items-center font-slab text-base" style={{ background: AMARILLO, color: CAFE }}>
+              <div className="size-12 shrink-0 rounded-full grid place-items-center font-slab text-lg" style={{ background: AMARILLO, color: CAFE }}>
                 {inicialesDe(nombreCompleto)}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="m-0 font-slab text-base leading-5 truncate">{nombreCompleto}</p>
-                <p className="m-0 text-[13px] leading-[18px] text-[#cabeaf]">Payo · {sede}</p>
+                <p className="m-0 font-slab text-lg leading-6 truncate">{nombreCompleto}</p>
+                <p className="m-0 text-[15px] leading-[21px] text-[#cabeaf]">Payo · {sede}</p>
               </div>
               <button type="button" onClick={() => setMenu(false)} aria-label="Cerrar menú" className="size-10 grid place-items-center rounded-full">
                 <X size={20} />
               </button>
             </div>
-            <button type="button" onClick={nuevoChat} className="flex items-center gap-3 px-3 py-3 rounded-[14px] font-bold text-[15px] text-left" style={{ background: AMARILLO, color: CAFE }}>
+            <button type="button" onClick={nuevoChat} className="flex items-center gap-3 px-3 py-3 rounded-[14px] border-2 border-[#f9f7e8] font-bold text-[17px] text-left active:bg-[#f9f7e8]/10">
               <MessageCircle size={20} /> Inicio
             </button>
             <div className="h-0.5 bg-[#f9f7e8]/20" />
             <div className="flex-1 min-h-0 flex flex-col">
-              <p className="m-0 mb-1.5 ml-3 font-slab text-[11px] leading-[14px] uppercase text-[#cabeaf]">Conversaciones</p>
+              <p className="m-0 mb-1.5 ml-3 font-slab text-[13px] leading-[17px] uppercase text-[#cabeaf]">Conversaciones</p>
               <div className="flex-1 min-h-0 overflow-y-auto">
-                {convs.length === 0 ? <p className="m-0 px-3 py-2 text-sm text-[#cabeaf]">Aquí quedan tus conversaciones con Payo.</p> : null}
+                {convs.length === 0 ? <p className="m-0 px-3 py-2 text-base text-[#cabeaf]">Aquí quedan tus conversaciones con Payo.</p> : null}
                 {convs.map((c) => (
-                  <div key={c.id} className={cn("flex items-center rounded-xl", c.id === actual && "bg-[#f9f7e8]/12")}>
-                    <button type="button" onClick={() => void abrir(c.id)} className="flex-1 min-w-0 text-left px-3 py-2.5 text-sm truncate">
+                  <div key={c.id} className="flex items-center rounded-xl transition-colors" style={c.id === actual ? { background: AMARILLO, color: CAFE } : undefined}>
+                    <button
+                      type="button"
+                      onClick={() => void abrir(c.id)}
+                      aria-current={c.id === actual ? "page" : undefined}
+                      className={cn("flex-1 min-w-0 text-left px-3 py-2.5 text-base truncate", c.id === actual && "font-bold")}
+                    >
                       {c.titulo}
                     </button>
-                    <button type="button" onClick={() => void borrar(c.id)} aria-label={`Borrar «${c.titulo}»`} className="size-10 grid place-items-center text-[#cabeaf]">
+                    <button type="button" onClick={() => void borrar(c.id)} aria-label={`Borrar «${c.titulo}»`} className={cn("size-10 grid place-items-center", c.id === actual ? "text-[#502b1c]" : "text-[#cabeaf]")}>
                       <Trash2 size={16} />
                     </button>
                   </div>
@@ -423,7 +428,7 @@ export function PayoScreen({
 function Seccion({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-2 mt-1">
-      <h2 className="m-0 font-slab text-[11px] leading-[14px] uppercase font-normal">{titulo}</h2>
+      <h2 className="m-0 font-slab text-[13px] leading-[17px] uppercase font-normal">{titulo}</h2>
       {children}
     </section>
   );
@@ -463,10 +468,10 @@ function Texto({ v }: { v: string }) {
 
 function Respuesta({ m, escribiendo }: { m: MensajeChat; escribiendo: boolean }) {
   return (
-    <div className="flex gap-2.5 items-start">
+    <div className={cn("flex gap-2.5 items-start", m.id.startsWith("a-") && "payo-reply")}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/brand/cafe-payo-icono.svg" alt="" width={30} height={22} className="w-[30px] h-[22px] object-contain shrink-0 mt-1" />
-      <div className="flex-1 min-w-0 text-[15px] leading-[22px] break-words">
+      <div className="flex-1 min-w-0 text-[17px] leading-[25px] break-words">
         {m.contenido ? (
           trozos(m.contenido).map((p, i) => (p.t === "cal" ? <Calendario key={`c${i}`} mesInicial={p.mes} /> : <Texto key={i} v={p.v} />))
         ) : escribiendo ? (
@@ -516,7 +521,7 @@ function Calendario({ mesInicial }: { mesInicial?: string }) {
     };
   }, [mes]);
 
-  if (error) return <p className="m-0 my-2 text-sm text-[#606060]">No pude cargar el calendario.</p>;
+  if (error) return <p className="m-0 my-2 text-base text-[#606060]">No pude cargar el calendario.</p>;
   if (!cal) return <div className="my-2 h-[300px] rounded-[21px] border-2 border-[#502b1c]/20 animate-pulse" style={{ background: PAPEL }} />;
 
   const [y, m] = cal.mes.split("-").map(Number);
@@ -531,10 +536,10 @@ function Calendario({ mesInicial }: { mesInicial?: string }) {
           <ChevronLeft size={20} />
         </button>
         <div className="flex-1 text-center">
-          <p className="m-0 font-slab text-[15px] leading-5 capitalize">
+          <p className="m-0 font-slab text-[17px] leading-6 capitalize">
             {MESES[m - 1]} {y}
           </p>
-          <p className="m-0 text-[11px] leading-4 text-[#606060]">{mios ? `${mios} ${mios === 1 ? "turno tuyo" : "turnos tuyos"}` : "Sin turnos tuyos"}</p>
+          <p className="m-0 text-[13px] leading-5 text-[#606060]">{mios ? `${mios} ${mios === 1 ? "turno tuyo" : "turnos tuyos"}` : "Sin turnos tuyos"}</p>
         </div>
         <button type="button" onClick={() => setMes(moverMes(cal.mes, 1))} aria-label="Mes siguiente" className="size-10 grid place-items-center rounded-full">
           <ChevronRight size={20} />
@@ -542,7 +547,7 @@ function Calendario({ mesInicial }: { mesInicial?: string }) {
       </div>
       <div className="grid grid-cols-7 gap-1 px-2.5 pt-1 pb-2.5">
         {SEMANA.map((d, i) => (
-          <span key={i} className="text-center font-slab text-[10px] leading-5 text-[#606060]">
+          <span key={i} className="text-center font-slab text-[12px] leading-6 text-[#606060]">
             {d}
           </span>
         ))}
@@ -561,7 +566,7 @@ function Calendario({ mesInicial }: { mesInicial?: string }) {
               aria-label={`${Number(d.fecha.slice(8))} de ${MESES[m - 1]}${mio ? ", tienes turno" : ""}`}
               aria-pressed={sel === d.fecha}
               className={cn(
-                "relative aspect-square !min-h-0 rounded-xl grid place-items-center text-[13px] font-bold transition-colors",
+                "relative aspect-square !min-h-0 rounded-xl grid place-items-center text-[15px] font-bold transition-colors",
                 mio ? "text-[#f9f7e8]" : "text-[#502b1c]",
                 pasado && "opacity-45",
                 esHoy && "ring-2 ring-[#f1a900] ring-offset-1 ring-offset-[#fffdf2]",
@@ -577,16 +582,20 @@ function Calendario({ mesInicial }: { mesInicial?: string }) {
       </div>
       {dia ? (
         <div className="border-t-2 border-[#502b1c] px-3.5 py-2.5 flex flex-col gap-1" style={{ background: CREMA }}>
-          <p className="m-0 font-slab text-[12px] leading-4 uppercase">{diaLargo(dia.fecha, cal.hoy)}</p>
+          <p className="m-0 font-slab text-[14px] leading-5 uppercase">{diaLargo(dia.fecha, cal.hoy)}</p>
           {dia.turnos.length === 0 ? (
-            <p className="m-0 text-[13px] leading-[18px] text-[#606060]">No hay turnos publicados.</p>
+            <p className="m-0 text-[15px] leading-[21px] text-[#606060]">No hay turnos publicados.</p>
           ) : (
             dia.turnos.map((t) => (
-              <div key={t.turno} className="flex items-center gap-2 text-[13px] leading-[18px]">
-                <span className="size-2 shrink-0 rounded-full" style={{ background: t.mio ? CAFE : "transparent", border: `2px solid ${CAFE}` }} />
-                <span className="w-[68px] shrink-0 text-[#606060]">{t.turno}</span>
-                <span className="text-[#606060] shrink-0">{t.horario}</span>
-                <span className={cn("flex-1 min-w-0 truncate text-right", t.mio && "font-bold")}>{t.mio ? "Tú" : (t.persona ?? "Sin asignar")}</span>
+              <div key={t.turno} className="flex items-start gap-2.5 text-[15px] leading-[21px]">
+                <span className="size-2.5 shrink-0 rounded-full mt-1.5" style={{ background: t.mio ? CAFE : "transparent", border: `2px solid ${CAFE}` }} />
+                <div className="flex-1 min-w-0">
+                  <p className="m-0 flex justify-between gap-2">
+                    <span>{t.turno}</span>
+                    <span className={cn("min-w-0 truncate", t.mio && "font-bold")}>{t.mio ? "Tú" : (t.persona ?? "Sin asignar")}</span>
+                  </p>
+                  <p className="m-0 text-[14px] leading-5 text-[#606060]">{t.horario}</p>
+                </div>
               </div>
             ))
           )}
@@ -684,32 +693,32 @@ function horasTxt(h: number): string {
 function SiguienteTurno({ fila, onPedir }: { fila: FilaTurno | null; onPedir: (f: FilaTurno) => void }) {
   return (
     <section className="rounded-[24px] p-4 flex flex-col gap-2" style={{ background: CAFE, color: CREMA }}>
-      <p className="m-0 font-slab text-[11px] leading-[14px] uppercase text-[#cabeaf]">Tu siguiente turno</p>
+      <p className="m-0 font-slab text-[13px] leading-[17px] uppercase text-[#cabeaf]">Tu siguiente turno</p>
       {fila ? (
         <>
           <div className="flex items-end justify-between gap-3">
             <div className="min-w-0">
-              <p className="m-0 uppercase text-[28px] leading-[28px]" style={DISPLAY}>
+              <p className="m-0 uppercase text-[32px] leading-[32px]" style={DISPLAY}>
                 {fila.dia === "Hoy" || fila.dia === "Mañana" ? fila.dia : fila.corto}
               </p>
-              <p className="m-0 mt-1 text-[15px] leading-5">
+              <p className="m-0 mt-1 text-[17px] leading-6">
                 <strong className="font-bold">{fila.turno}</strong> · {fila.horario}
               </p>
             </div>
             {fila.empezo ? (
-              <span className="shrink-0 rounded-full px-3 py-1 text-xs font-bold" style={{ background: AMARILLO, color: CAFE }}>
+              <span className="shrink-0 rounded-full px-3 py-1 text-sm font-bold" style={{ background: AMARILLO, color: CAFE }}>
                 En curso
               </span>
             ) : null}
           </div>
           {!fila.empezo ? (
-            <button type="button" onClick={() => onPedir(fila)} className="self-start mt-1 inline-flex items-center gap-1.5 rounded-full border-2 border-[#f9f7e8]/60 px-3.5 min-h-10 text-[13px] font-bold">
+            <button type="button" onClick={() => onPedir(fila)} className="self-start mt-1 inline-flex items-center gap-1.5 rounded-full border-2 border-[#f9f7e8]/60 px-3.5 min-h-10 text-[15px] font-bold">
               <HandHelping size={16} /> Que me cubran
             </button>
           ) : null}
         </>
       ) : (
-        <p className="m-0 text-[15px] leading-5">No tienes turnos en los próximos 7 días.</p>
+        <p className="m-0 text-[17px] leading-6">No tienes turnos en los próximos 7 días.</p>
       )}
     </section>
   );
@@ -719,19 +728,19 @@ function SiguienteTurno({ fila, onPedir }: { fila: FilaTurno | null; onPedir: (f
 function Dinero({ d }: { d: PanelPayo["dinero"] }) {
   return (
     <section className="rounded-[24px] border-2 border-[#502b1c] p-4 flex flex-col gap-1" style={{ background: AMARILLO }}>
-      <p className="m-0 font-slab text-[11px] leading-[14px] uppercase">Tu dinero acumulado</p>
-      <p className="m-0 text-[34px] leading-[36px] tabular-nums" style={DISPLAY}>
+      <p className="m-0 font-slab text-[13px] leading-[17px] uppercase">Tu dinero acumulado</p>
+      <p className="m-0 text-[38px] leading-[40px] tabular-nums" style={DISPLAY}>
         {cop(d.monto)}
       </p>
-      <p className="m-0 text-[13px] leading-[18px]">
+      <p className="m-0 text-[15px] leading-[21px]">
         {d.turnos ? `${d.turnos} ${d.turnos === 1 ? "turno" : "turnos"} · ${horasTxt(d.horas)} sin pagar` : "Aún no tienes turnos por pagar."}
       </p>
       {d.ultimo ? (
-        <p className="m-0 text-[13px] leading-[18px] font-bold">
+        <p className="m-0 text-[15px] leading-[21px] font-bold">
           +{cop(d.ultimo.monto)} · {d.ultimo.turno} {d.ultimo.dia.toLowerCase()}
         </p>
       ) : null}
-      <p className="m-0 mt-1 text-[11px] leading-[15px]">Cada turno que entregas suma sus horas × {cop(d.tarifa)}.</p>
+      <p className="m-0 mt-1 text-[13px] leading-[18px]">Cada turno que entregas suma sus horas × {cop(d.tarifa)}.</p>
     </section>
   );
 }
@@ -746,8 +755,8 @@ function Accion({ icono, titulo, sub, onClick, disabled }: { icono: React.ReactN
       style={{ background: PAPEL }}
     >
       {icono}
-      <span className="font-slab text-[14px] leading-[18px]">{titulo}</span>
-      <span className="text-[12px] leading-4 text-[#606060]">{sub}</span>
+      <span className="font-slab text-[16px] leading-[21px]">{titulo}</span>
+      <span className="text-[14px] leading-5 text-[#606060]">{sub}</span>
     </button>
   );
 }

@@ -206,6 +206,12 @@ button, [role="button"], a { min-height: 44px; }
 
 @keyframes ui-sheet-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes ui-fade { from { opacity: 0; } to { opacity: 1; } }
+/* Payo: a sent message rises from the composer; the reply fades up after it. */
+@keyframes payo-send { 0% { transform: translateY(28px) scale(0.92); opacity: 0; } 70% { transform: translateY(-3px) scale(1.01); opacity: 1; } 100% { transform: none; opacity: 1; } }
+@keyframes payo-reply { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
+.payo-send { transform-origin: bottom right; animation: payo-send 0.38s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.payo-reply { animation: payo-reply 0.35s ease-out 0.18s both; }
+@media (prefers-reduced-motion: reduce) { .payo-send, .payo-reply { animation: none; } }
 .ui-anim-sheet { animation: ui-sheet-up 0.18s ease-out; }
 .ui-anim-fade { animation: ui-fade 0.15s ease-out; }
 @media (prefers-reduced-motion: reduce) {
