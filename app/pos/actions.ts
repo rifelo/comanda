@@ -43,6 +43,7 @@ import { codigoValido } from "@/lib/clientes/premios-codigo";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { resumirVentas, ventanaVentas, type ResumenVentas, type VentaOrden } from "@/lib/pos/ventas";
 import { tareasAtrasadas } from "@/lib/turno/reads";
+import { cerrarVencidos, turnosPorEntregar } from "@/lib/turno/entrega";
 
 // ── payloads (lines are re-priced in lib/pos/lineas.ts, never trusted) ──────
 const PaymentSchema = z.object({
@@ -2116,6 +2117,9 @@ export async function tareasAtrasadasPos(): Promise<{ ok: true; tareas: { id: st
   if (propio) q = q.eq("id", propio);
   const { data: sede } = await q.order("created_at").limit(1).maybeSingle();
   if (!sede) return { ok: false };
-  const tareas = await tareasAtrasadas(admin, sede.id as string, (sede.timezone as string | null) ?? "America/Bogota");
-  return { ok: true, tareas };
+  const tz = (sede.timezone as string | null) ?? "America/Bogota";
+  // The register's poll also runs the backup close (an hour after a turno ends).
+  await cerrarVencidos(admin, sede.id as string, tz).catch((e) => console.error("[tareasAtrasadasPos] cierre auto", e));
+  const [tareas, entregas] = await Promise.all([tareasAtrasadas(admin, sede.id as string, tz), turnosPorEntregar(admin, sede.id as string, tz)]);
+  return { ok: true, tareas: [...entregas, ...tareas] };
 }

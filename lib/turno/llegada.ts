@@ -4,6 +4,7 @@ import { esAuxiliar } from "@/lib/pagos/comprobante";
 import { secretoCodigos, verificarCodigo } from "@/lib/payo/codigo";
 import { todayIdxOf } from "@/lib/turno/state";
 import { nowInTz, todayInTz } from "@/lib/utils";
+import { esRelevo } from "@/lib/caja/turno";
 
 /**
  * «Llegué» with the Payo code (lib/payo/codigo.ts) on the shop tablet: check
@@ -129,6 +130,8 @@ export function enVentana(t: Pick<TurnoDeHoy, "inicio" | "fin">, ahoraHHMM: stri
 export type ResultadoLlegada = {
   /** Auxiliar turnos opened just now. */
   abiertos: string[];
+  /** The turno before still holds the drawer: the tablet stays with it until the relevo. */
+  esperaRelevo: { turno: string; siguiente: string } | null;
   /** The main turno this person still has to open through «Abrir el turno». */
   principal: { instanceId: string; nombre: string } | null;
 };
@@ -148,7 +151,17 @@ export async function abrirAlLlegar(admin: SupabaseClient, sede: Sede, profileId
     else abiertos.push(t.nombre);
   }
   const p = mios.find((x) => !x.auxiliar && !x.abiertoPor);
-  return { abiertos, principal: p ? { instanceId: p.instanceId, nombre: p.nombre } : null };
+  // Relevo: while the turno before (Matutino) still holds the drawer, the tablet
+  // stays with it; this person takes it once that turno hands the caja over.
+  const hoy = await turnosDeHoy(admin, sede);
+  const antes = p
+    ? hoy.find((t) => t.instanceId !== p.instanceId && !t.auxiliar && !t.cerrado && !!t.abiertoPor && t.abiertoPor !== profileId && minutos(t.inicio) < minutos(p.inicio) && esRelevo(hoy, t.instanceId))
+    : undefined;
+  return {
+    abiertos,
+    principal: p && !antes ? { instanceId: p.instanceId, nombre: p.nombre } : null,
+    esperaRelevo: p && antes ? { turno: antes.nombre, siguiente: p.nombre } : null,
+  };
 }
 
 /** «Me voy»: hand over an auxiliar turno (pay counts it under this person). */

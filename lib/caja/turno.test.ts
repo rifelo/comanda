@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { elegirTurnoCaja, esTurnoCorto } from "./turno";
+import { elegirTurnoCaja, esRelevo, esTurnoCorto } from "./turno";
 
 // Earliest start first, as listInstancesForCaja returns them.
 const matutino = { id: "mat", status: "open" as const };
@@ -51,5 +51,26 @@ describe("short task turnos don't hold the drawer", () => {
     expect(elegirTurnoCaja([mat, basura, noche], {}, "mat")).toBe("mat");
     // A day with only task turnos still has somewhere to count.
     expect(elegirTurnoCaja([basura], {}, "bas")).toBe("bas");
+  });
+});
+
+describe("esRelevo", () => {
+  const hoy = [
+    { id: "mat", inicio: "06:00:00", fin: "13:30:00" },
+    { id: "aux", inicio: "07:00:00", fin: "08:00:00" },
+    { id: "noc", inicio: "13:30:00", fin: "20:00:00" },
+  ];
+  it("the Matutino hands the drawer to the Noche", () => {
+    expect(esRelevo(hoy, "mat")).toBe(true);
+  });
+  it("the Noche closes the day; short task turnos never hold the drawer", () => {
+    expect(esRelevo(hoy, "noc")).toBe(false);
+    expect(esRelevo(hoy, "aux")).toBe(false);
+  });
+  it("an auxiliar turno later in the day is not a relevo", () => {
+    expect(esRelevo([hoy[0], { id: "auxt", nombre: "Barista auxiliar tarde", inicio: "12:00:00", fin: "18:00:00" }], "mat")).toBe(false);
+  });
+  it("a day with one turno has no relevo", () => {
+    expect(esRelevo([hoy[0]], "mat")).toBe(false);
   });
 });

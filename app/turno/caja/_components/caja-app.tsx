@@ -4,6 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { BASE_CAJA_COP } from "@/lib/caja/base";
 import { esperadoCaja } from "@/lib/caja/arqueo";
+import { esRelevo } from "@/lib/caja/turno";
 import { MOTIVO_CAJA, porConfirmar } from "@/lib/caja/movimientos";
 import type { CierreInput } from "@/lib/caja/cierres";
 import type { CajaEstado } from "@/lib/caja/estado";
@@ -345,13 +346,14 @@ export function CajaApp({ estado, tz, actor, inicial, flow }: {
           baseInicial={estado.baseInicial}
           baseInicialHint={baseHint}
           baseDejadaSugerida={BASE_CAJA_COP}
+          relevo={inst ? esRelevo(estado.instances, inst.id) : false}
           movimientos={rows}
           resultado={resultado}
           pendiente={!!cierrePend}
           enviar={enviarCierre}
           guardarNota={(cierreId, nota) => notaCierreCaja({ cierreId, nota }).catch(() => ({ ok: false as const, error: "Sin conexión. Intenta otra vez." }))}
           confirmar={(cierreId) =>
-            confirmarBaseCaja({ cierreId })
+            confirmarBaseCaja({ cierreId, entregar: !flow })
               .then((r) => {
                 if (r.ok) router.refresh();
                 return r;

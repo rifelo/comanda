@@ -135,6 +135,8 @@ export interface ShiftInstance {
   opened_at: string | null;
   closed_by: string | null;
   closed_at: string | null;
+  /** Closed by the app an hour after its end, nobody pressed «Entregar» (0114). */
+  cierre_auto?: boolean;
   /** Admin review of a closed turno (0032). */
   reviewed_by?: string | null;
   reviewed_at?: string | null;

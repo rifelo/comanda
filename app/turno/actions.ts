@@ -1,13 +1,13 @@
 "use server";
 
-import { faltaJustificar } from "@/lib/caja/arqueo";
+import { entregarTurno } from "@/lib/turno/entrega";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { headers } from "next/headers";
 import { listTurnoRoster, requireTurnoContext, type TurnoContext } from "@/lib/turno/server";
 import { getPosDeviceFromCookie } from "@/lib/pos/devices";
 import { getAuth } from "@/lib/neon/auth";
-import { abrirAlLlegar, cerrarAuxiliar, validarCodigo, type Sede } from "@/lib/turno/llegada";
+import { abrirAlLlegar, cerrarAuxiliar, turnosDeHoy, validarCodigo, type Sede } from "@/lib/turno/llegada";
 import { tareasPendientes } from "@/lib/inventario/agente/db";
 import { todayInTz } from "@/lib/utils";
 
@@ -252,29 +252,8 @@ export async function closeTurnoAs(input: unknown): Promise<Simple> {
     const ctx = await requireTurnoContext();
     const inst = await ownInstance(ctx, parsed.data.shift_instance_id);
     if (!inst) return { ok: false, error: "Turno no encontrado." };
-    // An arqueo with an unexplained difference keeps the turno open.
-    const { data: cierres } = await ctx.admin
-      .from("caja_cierres")
-      .select("status, diferencia_cop, note, pagos_count, esperado_cop, base_inicial_cop")
-      .eq("shift_instance_id", inst.id)
-      .neq("status", "rechazado");
-    if ((cierres ?? []).some((c) => faltaJustificar(c as Parameters<typeof faltaJustificar>[0]))) {
-      return { ok: false, error: "El arqueo tiene una diferencia sin justificar: explica qué pasó en Caja antes de cerrar el turno." };
-    }
-    const now = new Date().toISOString();
-    const { error } = await ctx.admin
-      .from("shift_instances")
-      .update({
-        status: "closed",
-        closed_by: ctx.actor.profileId,
-        closed_at: now,
-        // A turno closed without a single tick still gets an opener, so the
-        // summary can show who ran it and for how long.
-        ...(inst.opened_by ? {} : { opened_by: ctx.actor.profileId, opened_at: now }),
-      })
-      .eq("id", inst.id)
-      .eq("status", "open");
-    if (error) return { ok: false, error: error.message };
+    const r = await entregarTurno(ctx.admin, { restaurantId: ctx.restaurantId, instanceId: inst.id as string, by: ctx.actor.profileId });
+    if (!r.ok) return r;
     revalidate(inst.date as string);
     return { ok: true };
   } catch (err) {
@@ -319,6 +298,12 @@ export async function llegadaEnTablet(input: unknown): Promise<Llegada> {
       }
       return { ok: true, mensaje: `Hola, ${t.nombre}. Abre el turno ${r.principal.nombre}.`, ir: `/turno/abrir?turno=${r.principal.instanceId}` };
     }
+    if (r.esperaRelevo) {
+      return {
+        ok: true,
+        mensaje: `Llegó ${t.nombre}. Primero el ${r.esperaRelevo.turno} hace el arqueo de entrega en Caja; después toca «Abrir turno» en Equipo de hoy.`,
+      };
+    }
     return {
       ok: true,
       mensaje: r.abiertos.length ? `Llegó ${t.nombre}: ${r.abiertos.join(" y ")} abierto.` : `Llegó ${t.nombre}.`,
@@ -328,7 +313,10 @@ export async function llegadaEnTablet(input: unknown): Promise<Llegada> {
   }
 }
 
-/** «Me voy»: the auxiliar hands over their turno with their Payo code (counts for their pay). */
+/**
+ * «Me voy» with the Payo code: the auxiliar hands over right here (counts for
+ * their pay); the main barista takes the tablet into «Cerrar el turno».
+ */
 export async function salidaEnTablet(input: unknown): Promise<Llegada> {
   const parsed = SalidaSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Escribe los 4 números de Payo." };
@@ -337,6 +325,16 @@ export async function salidaEnTablet(input: unknown): Promise<Llegada> {
     if ("error" in t) return { ok: false, error: t.error };
     const v = await validarCodigo(t.ctx.admin, t.sede, t.deviceId, parsed.data.profile_id, parsed.data.codigo);
     if (!v.ok) return v;
+    const turno = (await turnosDeHoy(t.ctx.admin, t.sede)).find((x) => x.instanceId === parsed.data.shift_instance_id);
+    if (turno && !turno.auxiliar) {
+      // The main turno closes through «Cerrar el turno» (tareas, arqueo, entrega), as this person.
+      if (turno.cerrado) return { ok: false, error: "Ese turno ya se entregó." };
+      if (turno.personaId !== parsed.data.profile_id && turno.abiertoPor !== parsed.data.profile_id) return { ok: false, error: "Ese turno no es tuyo." };
+      if (parsed.data.profile_id !== t.ctx.actor.profileId) {
+        await getAuth().api.entrarComoMiembro({ body: { userId: parsed.data.profile_id }, headers: await headers() });
+      }
+      return { ok: true, mensaje: `${t.nombre}, cierra el ${turno.nombre}.`, ir: `/turno/cerrar?turno=${turno.instanceId}` };
+    }
     const r = await cerrarAuxiliar(t.ctx.admin, t.sede, parsed.data.profile_id, parsed.data.shift_instance_id);
     if (!r.ok) return r;
     revalidatePath("/turno");

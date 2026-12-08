@@ -99,6 +99,8 @@ export function ArqueoFlow(props: {
   onSalir: () => void;
   /** Label of the button that leaves once the base is confirmed (inside the close flow: «Siguiente: entregar»). */
   salirLabel?: string;
+  /** Mini-arqueo de entrega (lib/caja/turno esRelevo): the whole drawer stays for the next turno. */
+  relevo?: boolean;
 }) {
   const { resultado, cierre } = props;
   const [paso, setPaso] = React.useState<"contar" | "resultado" | "base">(resultado ? "resultado" : cierre ? "base" : "contar");
@@ -109,7 +111,7 @@ export function ArqueoFlow(props: {
   const steps = (p: "contar" | "resultado" | "base"): Array<{ label: string; s: StepState }> => {
     const order = ["contar", "resultado", "base"];
     const at = order.indexOf(p);
-    return ["Contar", "Resultado", "Base"].map((label, i) => ({ label, s: i < at ? "done" : i === at ? "on" : "todo" }));
+    return ["Contar", "Resultado", props.relevo ? "Entregar" : "Base"].map((label, i) => ({ label, s: i < at ? "done" : i === at ? "on" : "todo" }));
   };
 
   // A difference nobody explained yet: the explanation comes before the base, always.
@@ -123,7 +125,7 @@ export function ArqueoFlow(props: {
   return <Base {...props} data={data} steps={steps("base")} onBack={resultado ? () => setPaso("resultado") : props.onSalir} />;
 }
 
-function Conteo({ today, tz, actorName, online, instanceId, instanceName, baseInicial, baseInicialHint, baseDejadaSugerida, movimientos, pendiente, enviar, onSalir, steps }: Parameters<typeof ArqueoFlow>[0] & { steps: Array<{ label: string; s: StepState }> }) {
+function Conteo({ today, tz, actorName, online, instanceId, instanceName, baseInicial, baseInicialHint, baseDejadaSugerida, movimientos, pendiente, enviar, onSalir, steps, relevo }: Parameters<typeof ArqueoFlow>[0] & { steps: Array<{ label: string; s: StepState }> }) {
   const [cant, setCant] = React.useState<Record<string, number>>({});
   const [baseIni, setBaseIni] = React.useState<number>(baseInicial);
   const [editBase, setEditBase] = React.useState(false);
@@ -158,14 +160,14 @@ function Conteo({ today, tz, actorName, online, instanceId, instanceName, baseIn
     if (contado === 0 && !window.confirm("No contaste nada: la caja quedaría en $ 0. ¿Enviar de todos modos?")) return;
     setSending(true);
     setError(null);
-    const r = await enviar({ shiftInstanceId: instanceId, denominaciones: lines.filter((l) => l.cantidad > 0).map((l) => ({ valor: l.valor, cantidad: Math.round(Number(l.cantidad)) })), baseInicial: Math.max(0, Math.round(Number(baseIni) || 0)), baseDejada: Math.max(0, Math.round(Number(baseDejadaSugerida) || 0)) });
+    const r = await enviar({ shiftInstanceId: instanceId, denominaciones: lines.filter((l) => l.cantidad > 0).map((l) => ({ valor: l.valor, cantidad: Math.round(Number(l.cantidad)) })), baseInicial: Math.max(0, Math.round(Number(baseIni) || 0)), baseDejada: relevo ? contado : Math.max(0, Math.round(Number(baseDejadaSugerida) || 0)) });
     setSending(false);
     if (!r.ok) setError(r.error);
   }
 
   return (
     <>
-      <FlowBar back="Cancelar" onBack={onSalir} title="Arqueo de cierre" tone="ink" pick={instanceName ?? undefined} steps={steps} />
+      <FlowBar back="Cancelar" onBack={onSalir} title={relevo ? "Arqueo de entrega" : "Arqueo de cierre"} tone="ink" pick={instanceName ?? undefined} steps={steps} />
       <div className="cj-split">
         <section className="cj-col">
           <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
@@ -279,7 +281,7 @@ export function EntradasHoy({ movimientos, tz }: { movimientos: MovVista[]; tz: 
   );
 }
 
-function Resultado({ tz, online, r, movimientos, baseInicialHint, guardarNota, onSalir, steps, onNext }: Parameters<typeof ArqueoFlow>[0] & { r: ResultadoCierre; steps: Array<{ label: string; s: StepState }>; onNext: () => void }) {
+function Resultado({ tz, online, r, movimientos, baseInicialHint, guardarNota, onSalir, steps, onNext, relevo }: Parameters<typeof ArqueoFlow>[0] & { r: ResultadoCierre; steps: Array<{ label: string; s: StepState }>; onNext: () => void }) {
   const comparable = r.pagos.count > 0 || r.ingresos > 0 || r.salidas > 0;
   const hayDif = comparable && r.diferencia !== 0;
   const [nota, setNota] = React.useState("");
@@ -340,7 +342,7 @@ function Resultado({ tz, online, r, movimientos, baseInicialHint, guardarNota, o
           {error && <div role="alert" className="cj-warn red"><IcoAlerta />{error}</div>}
           {hayDif && !online && <div className="cj-warn amber"><IcoNube size={20} />Sin internet: la nota se guarda cuando vuelva.</div>}
           <button type="button" className="cj-btn dark tall" disabled={busy || (hayDif && (nota.trim().length < NOTA_DIFERENCIA_MIN || !online))} onClick={() => void siguiente()}>
-            {busy ? "Guardando…" : "Siguiente: armar la base"} <IcoSigue />
+            {busy ? "Guardando…" : relevo ? "Siguiente: entregar la caja" : "Siguiente: armar la base"} <IcoSigue />
           </button>
         </section>
         <aside className="cj-aside">
@@ -429,7 +431,75 @@ function Justificar({ online, cierre, guardarNota, steps, onNext }: Parameters<t
   );
 }
 
-function Base({ actorName, tz, online, data, confirmar, ajustar, onSalir, salirLabel, steps, onBack }: Parameters<typeof ArqueoFlow>[0] & { data: BaseData; steps: Array<{ label: string; s: StepState }>; onBack: () => void }) {
+function Base(props: Parameters<typeof ArqueoFlow>[0] & { data: BaseData; steps: Array<{ label: string; s: StepState }>; onBack: () => void }) {
+  if (props.relevo) return <Relevo {...props} />;
+  return <BaseCierre {...props} />;
+}
+
+/**
+ * Mini-arqueo de entrega: what was counted stays in the drawer for the next
+ * turno (it validates it when it opens) and confirming hands the turno over.
+ */
+function Relevo({ actorName, tz, online, data, confirmar, onSalir, salirLabel, steps, onBack }: Parameters<typeof ArqueoFlow>[0] & { data: BaseData; steps: Array<{ label: string; s: StepState }>; onBack: () => void }) {
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [hecho, setHecho] = React.useState<string | null>(data.confirmadaAt);
+  const contadas = data.denominaciones.filter((d) => d.cantidad > 0).sort((a, b) => b.valor - a.valor);
+  async function doConfirm() {
+    setBusy(true);
+    setError(null);
+    const r = await confirmar(data.cierreId);
+    setBusy(false);
+    if (!r.ok) {
+      setError(r.error);
+      return;
+    }
+    setHecho(new Date().toISOString());
+  }
+  return (
+    <>
+      <FlowBar back="Atrás" onBack={onBack} title="Arqueo de entrega" tone="ink" pick={hecho ? "Turno entregado ✓" : "Todo queda en el cajón"} steps={steps} />
+      <div className="cj-split">
+        <section className="cj-col">
+          <div className="cj-card soft" style={{ borderColor: "var(--ink)" }}>
+            <span className="cj-lab">Todo queda en el cajón para el siguiente turno</span>
+            <span className="cj-slab cj-total">{plata(data.contado)}</span>
+            <span className="cj-mute" style={{ fontSize: 13 }}>No saques plata. Quien sigue cuenta lo mismo al abrir y lo valida.</span>
+          </div>
+          {contadas.length > 0 && (
+            <div className="cj-card soft">
+              <span className="cj-lab">Lo que contaste</span>
+              <span className="cj-mute" style={{ fontSize: 13 }}>{describirLineas(contadas, plata)}</span>
+            </div>
+          )}
+          <div className="cj-grow" />
+          {error && <div role="alert" className="cj-warn red"><IcoAlerta />{error}</div>}
+          {hecho ? (
+            <>
+              <div className="cj-warn green"><IcoCheck />Caja y turno entregados{data.confirmadaBy ? ` por ${data.confirmadaBy}` : ` por ${actorName}`} a las {hora(hecho, tz)}.</div>
+              <button type="button" className="cj-btn dark tall" onClick={onSalir}>{salirLabel ?? "Volver a Caja"}</button>
+            </>
+          ) : (
+            <button type="button" className="cj-btn green tall" disabled={busy || !online} onClick={() => void doConfirm()}>
+              <IcoCheck size={24} w={3} />{busy ? "Guardando…" : online ? "Entregar la caja y el turno" : "Sin internet: entrega cuando vuelva"}
+            </button>
+          )}
+        </section>
+        <aside className="cj-aside">
+          <div className="cj-card soft">
+            <span className="cj-lab">Resumen de la entrega</span>
+            <span className="cj-kv"><span>Contado</span><b>{plata(data.contado)}</b></span>
+            <span className="cj-kv"><span>Diferencia</span><b style={{ color: data.diferencia == null ? undefined : data.diferencia < 0 ? "var(--red)" : data.diferencia > 0 ? "var(--amber)" : "var(--green)" }}>{data.diferencia == null ? "—" : plataSigno(data.diferencia)}</b></span>
+            <span className="cj-kv"><span>Queda en el cajón</span><b>{plata(data.contado)}</b></span>
+            <span className="cj-kv"><span>Sale para el dueño</span><b>{plata(0)}</b></span>
+          </div>
+        </aside>
+      </div>
+    </>
+  );
+}
+
+function BaseCierre({ actorName, tz, online, data, confirmar, ajustar, onSalir, salirLabel, steps, onBack }: Parameters<typeof ArqueoFlow>[0] & { data: BaseData; steps: Array<{ label: string; s: StepState }>; onBack: () => void }) {
   const [plan, setPlan] = React.useState<PlanBase>(data.plan);
   const [baseDejada, setBaseDejada] = React.useState(data.baseDejada);
   const [ajuste, setAjuste] = React.useState<string | null>(null);

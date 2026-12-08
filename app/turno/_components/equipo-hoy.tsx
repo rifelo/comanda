@@ -74,12 +74,17 @@ export function EquipoHoy({ filas }: { filas: FilaEquipo[] }) {
             {f.cerrado ? (
               <Pill tone="ok">Entregó</Pill>
             ) : f.llego ? (
-              f.auxiliar && f.abierto ? (
+              f.abierto ? (
                 <Button variant="ghost" size="sm" onClick={() => abrir({ fila: f, tipo: "salida" })}>
                   Me voy
                 </Button>
-              ) : (
+              ) : f.auxiliar ? (
                 <Pill tone="ok">Llegó {f.llego}</Pill>
+              ) : (
+                // Arrived while the turno before still held the drawer (relevo).
+                <Button variant="primary" size="sm" onClick={() => abrir({ fila: f, tipo: "llegada" })}>
+                  Abrir turno
+                </Button>
               )
             ) : (
               <Button variant="primary" size="sm" onClick={() => abrir({ fila: f, tipo: "llegada" })}>

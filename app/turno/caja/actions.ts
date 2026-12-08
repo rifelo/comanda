@@ -9,6 +9,7 @@ import { DENOMINACIONES_COP } from "@/lib/caja/arqueo";
 import { errorMovimiento, MOTIVOS_CAJA } from "@/lib/caja/movimientos";
 import { adjuntarFoto, anularMovimiento, CAJA_FOTOS, crearMovimiento, marcarCompraPagada, turnoAbierto, urlFoto } from "@/lib/caja/movimientos-db";
 import { todayInTz } from "@/lib/utils";
+import { entregarTurno } from "@/lib/turno/entrega";
 
 /**
  * Store the cash count from the shared tablet, signed by the person logged
@@ -41,7 +42,8 @@ export async function enviarCierreCaja(input: unknown): Promise<EnviarCierreResu
   return res;
 }
 
-const ConfirmarSchema = z.object({ cierreId: z.string().uuid() });
+// `entregar: false` inside «Cerrar el turno»: its last step (novedades + recibo) hands over.
+const ConfirmarSchema = z.object({ cierreId: z.string().uuid(), entregar: z.boolean().optional() });
 const ValidarSchema = z.object({
   cierreId: z.string().uuid(),
   ok: z.boolean(),
@@ -66,7 +68,17 @@ export async function confirmarBaseCaja(input: unknown): Promise<BaseActionResul
     return { ok: false, error: "Sin acceso. Inicia sesión otra vez en el tablet." };
   }
   const r = await confirmarBase(ctx.admin, { restaurantId: ctx.restaurantId, by: ctx.actor.profileId }, parsed.data.cierreId);
-  if (r.ok) afterBase();
+  if (r.ok) {
+    // The base confirmed is the handover: the turno closes in this person's
+    // name (the Noche at the end of the day, the Matutino at the relevo).
+    const { data: c } = await ctx.admin.from("caja_cierres").select("shift_instance_id").eq("id", parsed.data.cierreId).maybeSingle();
+    if (c?.shift_instance_id && parsed.data.entregar !== false) {
+      const e = await entregarTurno(ctx.admin, { restaurantId: ctx.restaurantId, instanceId: c.shift_instance_id as string, by: ctx.actor.profileId });
+      if (!e.ok) console.warn("[confirmarBaseCaja] entregar:", e.error);
+    }
+    afterBase();
+    revalidatePath("/turno/cerrar");
+  }
   return r;
 }
 
