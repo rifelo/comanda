@@ -193,7 +193,7 @@ export function PayoScreen({
           <Menu size={20} strokeWidth={2.4} />
         </button>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/payo/icon.svg" alt="Café Pa' Yo" width={40} height={40} className="size-10 shrink-0 rounded-[10px]" />
+        <img src="/brand/cafe-payo-icono.svg" alt="Café Pa' Yo" width={44} height={32} className="h-8 w-11 shrink-0 object-contain" />
         <div className="flex-1 min-w-0">
           <p className="m-0 font-slab text-[15px] leading-[18px] truncate">{tituloChat ?? "Payo"}</p>
           <p className="m-0 text-xs leading-4 text-[#606060] truncate">Turnos · {sede}</p>
@@ -493,7 +493,7 @@ function Respuesta({ m, escribiendo }: { m: MensajeChat; escribiendo: boolean })
   return (
     <div className="flex gap-2.5 items-start">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/payo/icon.svg" alt="" width={30} height={30} className="size-[30px] rounded-full shrink-0 mt-0.5" />
+      <img src="/brand/cafe-payo-icono.svg" alt="" width={30} height={22} className="w-[30px] h-[22px] object-contain shrink-0 mt-1" />
       <div className="flex-1 min-w-0 text-[15px] leading-[22px] break-words">
         {m.contenido ? (
           trozos(m.contenido).map((p, i) => (p.t === "cal" ? <Calendario key={`c${i}`} mesInicial={p.mes} /> : <Texto key={i} v={p.v} />))
