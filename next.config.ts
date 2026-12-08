@@ -6,6 +6,16 @@ import type { NextConfig } from "next";
  * offline support isn't needed. If/when offline becomes a requirement,
  * add @serwist/next or a Workbox-based SW here.
  */
+const PDF_FILES = [
+  "app/menu/fonts/*.woff2",
+  "app/fonts/dela-gothic-one-normal.woff2",
+  "lib/pagos/icono-payo.svg",
+  "node_modules/@sparticuz/chromium/**",
+  "node_modules/.pnpm/@sparticuz+chromium@*/node_modules/@sparticuz/chromium/**",
+  "node_modules/playwright-core/**",
+  "node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/**",
+];
+
 const nextConfig: NextConfig = {
   experimental: {
     // Server actions handle the entire staff flow; bumping the body limit
@@ -14,12 +24,9 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "8mb",
     },
   },
-  // The weekly pay receipt (lib/pagos/pdf.ts) reads its fonts and icon from disk.
-  outputFileTracingIncludes: {
-    "/api/cron/pagos-semana": ["app/menu/fonts/*.woff2", "app/fonts/dela-gothic-one-normal.woff2", "lib/pagos/icono-payo.svg", "node_modules/@sparticuz/chromium/bin/**"],
-    "/api/payo": ["app/menu/fonts/*.woff2", "app/fonts/dela-gothic-one-normal.woff2", "lib/pagos/icono-payo.svg", "node_modules/@sparticuz/chromium/bin/**"],
-    "/equipo/pagos": ["app/menu/fonts/*.woff2", "app/fonts/dela-gothic-one-normal.woff2", "lib/pagos/icono-payo.svg", "node_modules/@sparticuz/chromium/bin/**"],
-  },
+  // The weekly pay receipt (lib/pagos/pdf.ts) reads its fonts and icon from
+  // disk and launches Chromium: trace those files into the functions that render it.
+  outputFileTracingIncludes: Object.fromEntries(["/api/cron/pagos-semana", "/api/payo", "/equipo/pagos"].map((r) => [r, PDF_FILES])),
   serverExternalPackages: ["@sparticuz/chromium", "playwright-core"],
   images: {
     remotePatterns: [
