@@ -9,7 +9,7 @@ alter table agente_lecciones  drop constraint if exists agente_lecciones_agente_
 alter table agente_lecciones  add constraint agente_lecciones_agente_check check (agente in ('whatsapp', 'turnos'));
 alter table agente_revisiones drop constraint if exists agente_revisiones_agente_check;
 alter table agente_revisiones add constraint agente_revisiones_agente_check check (agente in ('whatsapp', 'turnos'));
-alter table agente_revisiones drop constraint if exists agente_revisiones_organization_id_fecha_key;
+-- The old unique (organization_id, fecha) stays until main uses the agente column: see 0112.
 create unique index if not exists agente_revisiones_org_agente_fecha on agente_revisiones (organization_id, agente, fecha);
 create index if not exists agente_lecciones_agente_idx on agente_lecciones (organization_id, agente, estado, created_at desc);
 
