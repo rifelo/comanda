@@ -80,6 +80,10 @@ async function gate(request: NextRequest, response: NextResponse, user: { id: st
     // «Ayuda» (the team app's chat): staff and the paired shift tablet call it;
     // the handler gates itself with requireTurnoContext, like /turno/*.
     path === "/api/asistente" ||
+    // Payo (payo.co-manda.com, the shift agent): page and API gate themselves the same way.
+    path === "/payo" ||
+    path.startsWith("/payo/") ||
+    path === "/api/payo" ||
     path.startsWith("/_next") ||
     path.startsWith("/icons") ||
     path === "/manifest.json" ||

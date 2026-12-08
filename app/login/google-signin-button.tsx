@@ -21,8 +21,10 @@ export function GoogleSignInButton({ next, label = "Entrar con Google" }: { next
       if (process.env.NEXT_PUBLIC_BACKEND === "neon") {
         const { error } = await authClient.signIn.social({
           provider: "google",
-          callbackURL: next && next.startsWith("/") && !next.startsWith("//") ? next : "/",
-          errorCallbackURL: "/login",
+          // Absolute: Google comes back through the main domain (BETTER_AUTH_URL), so
+          // the person must land again on the host they started from (e.g. Payo).
+          callbackURL: `${window.location.origin}${next && next.startsWith("/") && !next.startsWith("//") ? next : "/"}`,
+          errorCallbackURL: `${window.location.origin}/login`,
         });
         if (error) setError(error.message ?? "No se pudo iniciar con Google.");
         return;

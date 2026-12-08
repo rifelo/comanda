@@ -5,12 +5,16 @@ import type { ConversacionResumen, MensajeChat } from "./tipos";
 /** Every read and write is scoped to the signed-in person: their chats only. */
 type Ctx = Pick<TurnoContext, "admin" | "organizationId" | "actor">;
 
-export async function listarConversaciones(ctx: Ctx): Promise<ConversacionResumen[]> {
+/** «ayuda» = the Hoy/Ayuda chat; «payo» = the shift agent (payo.co-manda.com). */
+export type Canal = "ayuda" | "payo";
+
+export async function listarConversaciones(ctx: Ctx, canal: Canal = "ayuda"): Promise<ConversacionResumen[]> {
   const { data } = await ctx.admin
     .from("asistente_conversaciones")
     .select("id, titulo, updated_at")
     .eq("organization_id", ctx.organizationId)
     .eq("profile_id", ctx.actor.profileId)
+    .eq("canal", canal)
     .order("updated_at", { ascending: false })
     .limit(60);
   return (data ?? []).map((c: { id: string; titulo: string; updated_at: string }) => ({ id: c.id, titulo: c.titulo, updatedAt: c.updated_at }));
@@ -38,10 +42,10 @@ export async function mensajesDe(ctx: Ctx, conversacionId: string): Promise<Mens
   return (data ?? []) as MensajeChat[];
 }
 
-export async function crearConversacion(ctx: Ctx, titulo: string): Promise<string> {
+export async function crearConversacion(ctx: Ctx, titulo: string, canal: Canal = "ayuda"): Promise<string> {
   const { data, error } = await ctx.admin
     .from("asistente_conversaciones")
-    .insert({ organization_id: ctx.organizationId, profile_id: ctx.actor.profileId, titulo })
+    .insert({ organization_id: ctx.organizationId, profile_id: ctx.actor.profileId, titulo, canal })
     .select("id")
     .single();
   if (error || !data) throw new Error(`crearConversacion: ${error?.message ?? "sin fila"}`);

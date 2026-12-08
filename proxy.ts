@@ -3,6 +3,8 @@ import { updateSession } from "@/lib/supabase/middleware";
 
 /** The café's own domain serves only the customers' menu (app/menu). */
 const MENU_HOSTS = new Set(["cafepayo.com", "www.cafepayo.com"]);
+/** Payo, the team's shift agent (app/payo): its home is "/" on its own subdomain. */
+const PAYO_HOSTS = new Set(["payo.co-manda.com", "payo.localhost"]);
 
 // Next 16 renamed `middleware` -> `proxy`. The hook function name must be `proxy`
 // for the framework to pick it up.
@@ -38,6 +40,12 @@ export async function proxy(request: NextRequest) {
     home.pathname = "/";
     home.search = "";
     return NextResponse.redirect(home);
+  }
+  // Payo: "/" is the app; everything else (login, /api, /_next…) is the same app as co-manda.com.
+  if (PAYO_HOSTS.has(host) && request.nextUrl.pathname === "/") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/payo";
+    return NextResponse.rewrite(url);
   }
   return await updateSession(request);
 }

@@ -22,8 +22,14 @@ function create() {
     database: new Pool({ connectionString: process.env.NEON_DATABASE_URL, max: 3 }),
     secret: process.env.BETTER_AUTH_SECRET,
     baseURL: process.env.BETTER_AUTH_URL,
-    // A deployment is also reachable on its own *.vercel.app addresses.
-    trustedOrigins: [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL].filter(Boolean).map((h) => `https://${h}`),
+    // A deployment is also reachable on its own *.vercel.app addresses, and the
+    // team's apps live on co-manda.com subdomains (payo.co-manda.com = Payo).
+    trustedOrigins: [
+      ...[process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL].filter(Boolean).map((h) => `https://${h}`),
+      "https://co-manda.com",
+      "https://www.co-manda.com",
+      "https://payo.co-manda.com",
+    ],
     user: { modelName: "ba_user" },
     session: { modelName: "ba_session", expiresIn: 60 * 60 * 24 * 30, cookieCache: { enabled: true, maxAge: 60 * 5 } },
     account: { modelName: "ba_account", accountLinking: { enabled: true, trustedProviders: ["google"] } },
@@ -37,7 +43,13 @@ function create() {
       },
     },
     socialProviders: google(),
-    advanced: { database: { generateId: () => crypto.randomUUID() } },
+    advanced: {
+      database: { generateId: () => crypto.randomUUID() },
+      // AUTH_COOKIE_DOMAIN=co-manda.com (production only): the session cookie
+      // is shared by co-manda.com and its subdomains, so Payo sees the login.
+      // Unset elsewhere so dev.co-manda.com never mixes sessions with prod.
+      ...(process.env.AUTH_COOKIE_DOMAIN ? { crossSubDomainCookies: { enabled: true, domain: process.env.AUTH_COOKIE_DOMAIN } } : {}),
+    },
     databaseHooks: {
       user: {
         create: {
