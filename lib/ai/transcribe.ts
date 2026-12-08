@@ -35,7 +35,10 @@ export class RateLimitError extends Error {
  * (possibly empty for silence).
  * @throws MissingSttKeyError when the API key isn't configured.
  */
-export async function transcribeSegment(file: Blob): Promise<string> {
+export async function transcribeSegment(
+  file: Blob,
+  prompt = "Pedido en un restaurante: hamburguesas, combos, papas, bebidas, salsas, sin gluten.",
+): Promise<string> {
   const key = process.env.GROQ_API_KEY;
   if (!key) throw new MissingSttKeyError();
 
@@ -48,10 +51,7 @@ export async function transcribeSegment(file: Blob): Promise<string> {
   form.append("language", "es");
   form.append("response_format", "json");
   // Prompt nudges domain vocabulary (a restaurant POS) for better accuracy.
-  form.append(
-    "prompt",
-    "Pedido en un restaurante: hamburguesas, combos, papas, bebidas, salsas, sin gluten.",
-  );
+  form.append("prompt", prompt);
 
   const res = await fetch(GROQ_URL, {
     method: "POST",

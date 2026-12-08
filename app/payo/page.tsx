@@ -9,6 +9,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Payo · turnos PA'YO",
   manifest: "/payo/manifest.webmanifest",
+  icons: { icon: "/payo/icon.svg", apple: "/payo/apple-touch-icon.png" },
   appleWebApp: { capable: true, title: "Payo", statusBarStyle: "default" },
 };
 export const viewport: Viewport = { themeColor: "#f9f7e8" };
