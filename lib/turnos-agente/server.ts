@@ -194,6 +194,82 @@ export async function aceptar(ctx: Ctx, id: string): Promise<Resultado> {
   return { ok: true, id };
 }
 
+/** I take a turno nobody has (a hueco): the cell becomes mine (atomic, in tomar_turno_libre). */
+export async function tomarLibre(ctx: Ctx, input: { fecha: string; templateId: string }): Promise<Resultado> {
+  const { error } = await ctx.admin.rpc("tomar_turno_libre", {
+    p_restaurant: ctx.restaurantId,
+    p_fecha: input.fecha,
+    p_template: input.templateId,
+    p_actor: ctx.actor.profileId,
+  });
+  if (error) return { ok: false, error: limpiarError(error.message) };
+  refrescar();
+  return { ok: true, id: `${input.fecha}|${input.templateId}` };
+}
+
+/** One weekday of a person's availability: null desde/hasta = can't work that day. */
+export type DiaDisponible = { diaIdx: number; desde: string | null; hasta: string | null; nota: string | null };
+
+/** The weekdays a person said something about (missing days = available all day). */
+export async function disponibilidad(ctx: Ctx, profileId = ctx.actor.profileId): Promise<DiaDisponible[]> {
+  const { data } = await ctx.admin
+    .from("turno_disponibilidad")
+    .select("dia_idx, desde, hasta, nota")
+    .eq("restaurant_id", ctx.restaurantId)
+    .eq("profile_id", profileId)
+    .order("dia_idx");
+  return ((data ?? []) as Array<{ dia_idx: number; desde: string | null; hasta: string | null; nota: string | null }>).map((d) => ({
+    diaIdx: d.dia_idx,
+    desde: d.desde,
+    hasta: d.hasta,
+    nota: d.nota,
+  }));
+}
+
+/** Everyone's availability in the sede, by person (for the schedule proposal). */
+export async function disponibilidadEquipo(ctx: Ctx): Promise<Map<string, DiaDisponible[]>> {
+  const { data } = await ctx.admin.from("turno_disponibilidad").select("profile_id, dia_idx, desde, hasta, nota").eq("restaurant_id", ctx.restaurantId);
+  const out = new Map<string, DiaDisponible[]>();
+  for (const d of (data ?? []) as Array<{ profile_id: string; dia_idx: number; desde: string | null; hasta: string | null; nota: string | null }>) {
+    out.set(d.profile_id, [...(out.get(d.profile_id) ?? []), { diaIdx: d.dia_idx, desde: d.desde, hasta: d.hasta, nota: d.nota }]);
+  }
+  return out;
+}
+
+/**
+ * Save what the person said about some weekdays. `todoElDia` removes the row
+ * (back to available all day); `noPuede` keeps a row with no hours.
+ */
+export async function guardarDisponibilidad(
+  ctx: Ctx,
+  dias: Array<{ diaIdx: number; tipo: "todo_el_dia" | "no_puede" | "horas"; desde?: string; hasta?: string; nota?: string }>,
+): Promise<Resultado> {
+  for (const d of dias) {
+    if (d.tipo === "todo_el_dia") {
+      const { error } = await ctx.admin.from("turno_disponibilidad").delete().eq("restaurant_id", ctx.restaurantId).eq("profile_id", ctx.actor.profileId).eq("dia_idx", d.diaIdx);
+      if (error) return { ok: false, error: "No pude guardar tu disponibilidad." };
+      continue;
+    }
+    const { error } = await ctx.admin.from("turno_disponibilidad").upsert(
+      {
+        organization_id: ctx.organizationId,
+        restaurant_id: ctx.restaurantId,
+        profile_id: ctx.actor.profileId,
+        dia_idx: d.diaIdx,
+        desde: d.tipo === "horas" ? d.desde : null,
+        hasta: d.tipo === "horas" ? d.hasta : null,
+        nota: d.nota?.trim().slice(0, 200) || null,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "restaurant_id,profile_id,dia_idx" },
+    );
+    if (error) return { ok: false, error: "No pude guardar tu disponibilidad." };
+  }
+  revalidatePath("/payo");
+  revalidatePath("/equipo/horario");
+  return { ok: true, id: ctx.actor.profileId };
+}
+
 /** Postgres «raise exception» text without the driver's prefixes. */
 function limpiarError(m: string): string {
   return m.replace(/^.*?ERROR:\s*/i, "").replace(/^error:\s*/i, "").trim() || "No se pudo.";

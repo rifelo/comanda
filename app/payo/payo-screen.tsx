@@ -1,12 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { ArrowUp, CalendarDays, Check, ChevronLeft, ChevronRight, Loader2, Mic, HandHelping, Menu, MessageCircle, Plus, Square, Trash2, UserRoundCheck, Users, X } from "lucide-react";
+import { ArrowUp, CalendarDays, Check, ChevronLeft, ChevronRight, Loader2, Mic, HandHelping, Menu, MessageCircle, Plus, Square, ThumbsDown, ThumbsUp, Trash2, UserRoundCheck, Users, X } from "lucide-react";
 import { toast } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { parseMarkdown } from "@/lib/asistente/markdown";
 import type { ConversacionResumen, MensajeChat } from "@/lib/asistente/tipos";
-import { borrarConversacion, cargarConversacion } from "@/app/turno/ayuda/actions";
+import { borrarConversacion, calificarRespuesta, cargarConversacion } from "@/app/turno/ayuda/actions";
 import { BloqueVista } from "@/app/turno/ayuda/ayuda-screen";
 import { calendarioPayo, cancelarSolicitud, conversacionesPayo, cubrirTurno, refrescarPanel, transcribirVoz } from "./actions";
 import type { CalendarioPayo, FilaTurno, PanelPayo, TarjetaSolicitud } from "./panel";
@@ -288,7 +288,7 @@ export function PayoScreen({
                 {m.contenido}
               </div>
             ) : (
-              <Respuesta key={m.id} m={m} escribiendo={enviando && i === mensajes.length - 1} />
+              <Respuesta key={m.id} m={m} conversacion={actual} escribiendo={enviando && i === mensajes.length - 1} />
             ),
           )}
           <div ref={finRef} />
@@ -466,7 +466,7 @@ function Texto({ v }: { v: string }) {
   return bloques.map((b, i) => <BloqueVista key={i} b={b} />);
 }
 
-function Respuesta({ m, escribiendo }: { m: MensajeChat; escribiendo: boolean }) {
+function Respuesta({ m, conversacion, escribiendo }: { m: MensajeChat; conversacion: string | null; escribiendo: boolean }) {
   return (
     <div className={cn("flex gap-2.5 items-start", m.id.startsWith("a-") && "payo-reply")}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -481,7 +481,76 @@ function Respuesta({ m, escribiendo }: { m: MensajeChat; escribiendo: boolean })
             ))}
           </span>
         ) : null}
+        {conversacion && m.contenido && !m.id.startsWith("a-") && <Calificar conversacion={conversacion} m={m} />}
       </div>
+    </div>
+  );
+}
+
+/** 👍/👎 under a saved reply; 👎 asks «¿Qué faltó?» (optional) for the nightly review. */
+function Calificar({ conversacion, m }: { conversacion: string; m: MensajeChat }) {
+  const [util, setUtil] = React.useState<1 | -1 | null>(m.util);
+  const [nota, setNota] = React.useState("");
+  const [pidiendo, setPidiendo] = React.useState(false);
+  const [enviada, setEnviada] = React.useState(false);
+
+  const votar = async (v: 1 | -1) => {
+    const nuevo = util === v ? null : v;
+    const antes = util;
+    setUtil(nuevo);
+    setPidiendo(nuevo === -1);
+    setEnviada(false);
+    const r = await calificarRespuesta(conversacion, m.id, nuevo).catch(() => ({ ok: false }));
+    if (!r.ok) {
+      setUtil(antes);
+      setPidiendo(false);
+      toast("No pude guardar tu opinión.", "late");
+    }
+  };
+  const mandarNota = async () => {
+    if (!nota.trim()) return setPidiendo(false);
+    const r = await calificarRespuesta(conversacion, m.id, -1, nota).catch(() => ({ ok: false }));
+    if (r.ok) {
+      setEnviada(true);
+      setPidiendo(false);
+    } else toast("No pude guardar la nota.", "late");
+  };
+
+  const boton = "inline-flex items-center justify-center size-9 rounded-full transition-colors";
+  return (
+    <div className="mt-1.5">
+      <div className="flex items-center gap-1 -ml-2">
+        <button type="button" aria-label="Me sirvió" aria-pressed={util === 1} onClick={() => void votar(1)} className={boton} style={{ color: util === 1 ? CAFE : "rgba(80,43,28,.45)", background: util === 1 ? "rgba(241,169,0,.25)" : "transparent" }}>
+          <ThumbsUp className="size-[18px]" />
+        </button>
+        <button type="button" aria-label="No me sirvió" aria-pressed={util === -1} onClick={() => void votar(-1)} className={boton} style={{ color: util === -1 ? CAFE : "rgba(80,43,28,.45)", background: util === -1 ? "rgba(80,43,28,.12)" : "transparent" }}>
+          <ThumbsDown className="size-[18px]" />
+        </button>
+        {enviada && <span className="text-[14px] text-[#502b1c]/60 ml-1">Gracias, Payo aprende de esto.</span>}
+      </div>
+      {pidiendo && (
+        <form
+          className="mt-1 flex gap-2 items-end"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void mandarNota();
+          }}
+        >
+          <textarea
+            value={nota}
+            onChange={(e) => setNota(e.target.value)}
+            maxLength={500}
+            rows={2}
+            autoFocus
+            placeholder="¿Qué faltó? (opcional)"
+            className="flex-1 resize-none rounded-2xl border-2 border-[#502b1c]/20 bg-[#fffdf2] px-3 py-2 text-[16px] text-[#502b1c] placeholder:text-[#502b1c]/40"
+            style={{ outline: "none" }}
+          />
+          <button type="submit" className="rounded-full px-4 min-h-10 text-[15px] font-bold" style={{ background: CAFE, color: CREMA }}>
+            {nota.trim() ? "Enviar" : "Cerrar"}
+          </button>
+        </form>
+      )}
     </div>
   );
 }

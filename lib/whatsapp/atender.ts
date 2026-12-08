@@ -365,6 +365,7 @@ export async function responder(p: Pendiente): Promise<void> {
     .from("agente_lecciones")
     .select("id, texto")
     .eq("organization_id", n.organization_id)
+    .eq("agente", "whatsapp")
     .eq("estado", "aprobada")
     .order("created_at", { ascending: true });
   const lecciones = (lecc ?? []) as Leccion[];
@@ -812,7 +813,7 @@ export async function avisarPedido(ordenId: string, extra?: AvisoExtra, cambio?:
   const { data: org } = await db().from("organizations").select("name, instagram, puntos_cercanos").eq("id", orgId).single();
   const orgName = ((org?.name as string | undefined) ?? "").replace(/'s org$/, "") || "el café";
   const catalog = await getPosCatalog({ organizationId: orgId, userId: null, orgName, client: db() });
-  const { data: lecc } = await db().from("agente_lecciones").select("id, texto").eq("organization_id", orgId).eq("estado", "aprobada").order("created_at", { ascending: true });
+  const { data: lecc } = await db().from("agente_lecciones").select("id, texto").eq("organization_id", orgId).eq("agente", "whatsapp").eq("estado", "aprobada").order("created_at", { ascending: true });
   const lecciones = (lecc ?? []) as Leccion[];
   const { ficha } = await cargarFicha(
     orgId,

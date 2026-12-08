@@ -27,13 +27,14 @@ export async function borrarConversacion(id: string): Promise<{ ok: boolean }> {
 }
 
 /** Thumbs up / down on an answer (null clears it). Only on this person's chats. */
-export async function calificarRespuesta(conversacionId: string, mensajeId: string, util: 1 | -1 | null): Promise<{ ok: boolean }> {
+export async function calificarRespuesta(conversacionId: string, mensajeId: string, util: 1 | -1 | null, nota?: string): Promise<{ ok: boolean }> {
   if (!uuid.safeParse(conversacionId).success || !uuid.safeParse(mensajeId).success) return { ok: false };
   const ctx = await requireTurnoContext();
   if (!(await conversacionPropia(ctx, conversacionId))) return { ok: false };
   const { error } = await ctx.admin
     .from("asistente_mensajes")
-    .update({ util })
+    // A 👎 may carry «what was missing» (Payo's nightly review reads it).
+    .update({ util, ...(nota !== undefined ? { nota: nota.trim().slice(0, 500) || null } : util !== -1 ? { nota: null } : {}) })
     .eq("id", mensajeId)
     .eq("conversacion_id", conversacionId)
     .eq("rol", "assistant");

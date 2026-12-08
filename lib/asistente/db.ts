@@ -52,10 +52,25 @@ export async function crearConversacion(ctx: Ctx, titulo: string, canal: Canal =
   return (data as { id: string }).id;
 }
 
-export async function guardarMensaje(ctx: Ctx, conversacionId: string, rol: "user" | "assistant", contenido: string): Promise<string> {
+/** The Console session of a Payo conversation, if it is recent enough to continue. */
+export async function sesionAgente(ctx: Ctx, conversacionId: string, maxMs: number): Promise<string | null> {
+  const { data } = await ctx.admin.from("asistente_conversaciones").select("agente_sesion_id, agente_sesion_at").eq("id", conversacionId).maybeSingle();
+  const f = data as { agente_sesion_id: string | null; agente_sesion_at: string | null } | null;
+  if (!f?.agente_sesion_id || !f.agente_sesion_at) return null;
+  return Date.now() - new Date(f.agente_sesion_at).getTime() < maxMs ? f.agente_sesion_id : null;
+}
+
+export async function guardarSesionAgente(ctx: Ctx, conversacionId: string, sesionId: string | null): Promise<void> {
+  await ctx.admin
+    .from("asistente_conversaciones")
+    .update({ agente_sesion_id: sesionId, agente_sesion_at: sesionId ? new Date().toISOString() : null })
+    .eq("id", conversacionId);
+}
+
+export async function guardarMensaje(ctx: Ctx, conversacionId: string, rol: "user" | "assistant", contenido: string, promptVersion?: string | null): Promise<string> {
   const { data, error } = await ctx.admin
     .from("asistente_mensajes")
-    .insert({ conversacion_id: conversacionId, rol, contenido })
+    .insert({ conversacion_id: conversacionId, rol, contenido, ...(promptVersion ? { prompt_version: promptVersion } : {}) })
     .select("id")
     .single();
   if (error || !data) throw new Error(`guardarMensaje: ${error?.message ?? "sin fila"}`);

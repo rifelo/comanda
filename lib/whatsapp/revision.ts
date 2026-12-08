@@ -107,6 +107,7 @@ export async function revisarDia(db: SupabaseClient, orgId: string, fecha: strin
       const { error: e } = await db.from("agente_lecciones").insert(
         nuevas.map((l) => ({
           organization_id: orgId,
+          agente: "whatsapp",
           texto: l.texto.trim().slice(0, 400),
           motivo: l.motivo.trim().slice(0, 600),
           ejemplo: l.ejemplo.trim().slice(0, 800),
@@ -120,7 +121,7 @@ export async function revisarDia(db: SupabaseClient, orgId: string, fecha: strin
   }
   const { error: e2 } = await db
     .from("agente_revisiones")
-    .upsert({ organization_id: orgId, fecha, resumen, metricas, created_at: new Date().toISOString() }, { onConflict: "organization_id,fecha" });
+    .upsert({ organization_id: orgId, agente: "whatsapp", fecha, resumen, metricas, created_at: new Date().toISOString() }, { onConflict: "organization_id,agente,fecha" });
   if (e2) throw new Error(`revisión: ${e2.message}`);
   return { fecha, metricas, resumen, propuestas };
 }
@@ -130,7 +131,7 @@ async function pedirLecciones(db: SupabaseClient, orgId: string, conversaciones:
     // The live number (an org may keep an old test number without payment data).
     db.from("whatsapp_numeros").select("direccion, horario, domicilios, pagos").eq("organization_id", orgId).order("agente_activo", { ascending: false }).limit(1).maybeSingle(),
     db.from("organizations").select("name, puntos_cercanos").eq("id", orgId).single(),
-    db.from("agente_lecciones").select("texto, estado").eq("organization_id", orgId).order("created_at", { ascending: false }).limit(80),
+    db.from("agente_lecciones").select("texto, estado").eq("organization_id", orgId).eq("agente", "whatsapp").order("created_at", { ascending: false }).limit(80),
   ]);
   const reglas = instrucciones(
     {
