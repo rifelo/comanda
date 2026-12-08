@@ -112,6 +112,15 @@
   padding: 0 16px;
 }
 .lg-field[aria-invalid="true"] { border-color: var(--lg-late); }
+.lg-field.lg-codigo {
+  font-family: var(--font-slab), 'Arial Black', sans-serif;
+  font-size: 36px;
+  letter-spacing: 0.4em;
+  text-align: center;
+  height: 76px;
+  padding-left: 0.4em;
+}
+.lg-hint { font-size: 13px; color: var(--lg-muted); }
 .lg-field.code {
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 28px;

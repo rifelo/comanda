@@ -5,7 +5,10 @@ import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getPosDeviceFromCookie } from "@/lib/pos/devices";
-import { landingFor, listRosterForSede, safeNext, type PersonRole } from "@/lib/auth-person";
+import { landingFor, listRosterForSede, resolveSedeId, safeNext, type PersonRole } from "@/lib/auth-person";
+import { headers } from "next/headers";
+import { getAuth } from "@/lib/neon/auth";
+import { abrirAlLlegar, sedeRef, validarCodigo } from "@/lib/turno/llegada";
 
 /**
  * The single login (/login). Two ways in, both through the auth provider's
@@ -91,6 +94,51 @@ export async function signInAsMember(_prev: LoginState, formData: FormData): Pro
     return { error: MSG.generic };
   }
   redirect(landingFor(member.role, true, next));
+}
+
+const CodigoSchema = z.object({
+  profileId: z.string().uuid(),
+  codigo: z.string().regex(/^\d{4}$/),
+  next: z.string().max(300).optional(),
+});
+
+/**
+ * «Llegué»: tile + the 4-digit code Payo shows on the person's own phone
+ * (lib/payo/codigo.ts). Only on a paired device (the shop tablet / register)
+ * and only for this sede's roster. The good code is the arrival: auxiliar
+ * turnos open right away, and someone with a main turno still closed lands on
+ * «Abrir el turno» (lib/turno/llegada.ts).
+ */
+export async function entrarConCodigo(_prev: LoginState, formData: FormData): Promise<LoginState> {
+  const parsed = CodigoSchema.safeParse({
+    profileId: formData.get("profileId") ?? "",
+    codigo: String(formData.get("codigo") ?? "").replace(/\D/g, ""),
+    next: formData.get("next") || undefined,
+  });
+  if (!parsed.success) return { error: "Toca tu nombre y escribe los 4 números que te muestra Payo." };
+  const { profileId, codigo, next } = parsed.data;
+
+  const device = await getPosDeviceFromCookie();
+  if (!device) return { error: MSG.unpaired };
+  const admin = createSupabaseAdminClient();
+  const roster = await listRosterForSede(admin, device.organizationId, device.restaurantId);
+  const member = roster.find((p) => p.id === profileId);
+  if (!member) return { error: MSG.notOnTeam };
+  const sedeId = await resolveSedeId(admin, device.organizationId, device.restaurantId);
+  if (!sedeId) return { error: MSG.unpaired };
+  const sede = await sedeRef(admin, device.organizationId, sedeId);
+
+  const v = await validarCodigo(admin, sede, device.id, profileId, codigo);
+  if (!v.ok) return { error: v.error };
+  const llegada = await abrirAlLlegar(admin, sede, profileId);
+
+  try {
+    await getAuth().api.entrarComoMiembro({ body: { userId: profileId }, headers: await headers() });
+  } catch (e) {
+    console.error("[entrarConCodigo] sesión", e);
+    return { error: MSG.generic };
+  }
+  redirect(llegada.principal ? `/turno/abrir?turno=${llegada.principal.instanceId}` : landingFor(member.role, true, next));
 }
 
 /**
