@@ -6,6 +6,9 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getPosDeviceFromCookie } from "@/lib/pos/devices";
 import { landingFor, listRosterForSede, safeNext, type PersonRole } from "@/lib/auth-person";
+import { headers } from "next/headers";
+import { getAuth } from "@/lib/neon/auth";
+import { secretoCodigos, verificarCodigo } from "@/lib/payo/codigo";
 
 /**
  * The single login (/login). Two ways in, both through the auth provider's
@@ -88,6 +91,72 @@ export async function signInAsMember(_prev: LoginState, formData: FormData): Pro
       return { error: googleOnly ? MSG.google : MSG.wrong };
     }
     console.error("[signInAsMember]", error.message);
+    return { error: MSG.generic };
+  }
+  redirect(landingFor(member.role, true, next));
+}
+
+const CodigoSchema = z.object({
+  profileId: z.string().uuid(),
+  codigo: z.string().regex(/^\d{4}$/),
+  next: z.string().max(300).optional(),
+});
+
+/** Wrong codes allowed per person (and per tablet) in `VENTANA_INTENTOS_MIN` minutes. */
+const MAX_FALLOS_PERSONA = 5;
+const MAX_FALLOS_TABLETA = 15;
+const VENTANA_INTENTOS_MIN = 10;
+
+/**
+ * «Llegué»: tile + the 4-digit code Payo shows on the person's own phone
+ * (lib/payo/codigo.ts). Only on a paired device (the shop tablet / register)
+ * and only for this sede's roster. Each try is logged in `turno_accesos`: the
+ * good ones are arrivals, the wrong ones count toward the lock.
+ */
+export async function entrarConCodigo(_prev: LoginState, formData: FormData): Promise<LoginState> {
+  const parsed = CodigoSchema.safeParse({
+    profileId: formData.get("profileId") ?? "",
+    codigo: String(formData.get("codigo") ?? "").replace(/\D/g, ""),
+    next: formData.get("next") || undefined,
+  });
+  if (!parsed.success) return { error: "Toca tu nombre y escribe los 4 números que te muestra Payo." };
+  const { profileId, codigo, next } = parsed.data;
+
+  const device = await getPosDeviceFromCookie();
+  if (!device) return { error: MSG.unpaired };
+  const admin = createSupabaseAdminClient();
+  const roster = await listRosterForSede(admin, device.organizationId, device.restaurantId);
+  const member = roster.find((p) => p.id === profileId);
+  if (!member) return { error: MSG.notOnTeam };
+
+  const desde = new Date(Date.now() - VENTANA_INTENTOS_MIN * 60_000).toISOString();
+  const [{ count: fallosPersona }, { count: fallosTableta }] = await Promise.all([
+    admin.from("turno_accesos").select("id", { count: "exact", head: true }).eq("profile_id", profileId).eq("ok", false).gte("created_at", desde),
+    admin.from("turno_accesos").select("id", { count: "exact", head: true }).eq("device_id", device.id).eq("ok", false).gte("created_at", desde),
+  ]);
+  if ((fallosPersona ?? 0) >= MAX_FALLOS_PERSONA || (fallosTableta ?? 0) >= MAX_FALLOS_TABLETA) {
+    return { error: `Demasiados códigos equivocados. Espera ${VENTANA_INTENTOS_MIN} minutos o entra con tu contraseña.` };
+  }
+
+  const fila = { organization_id: device.organizationId, restaurant_id: device.restaurantId ?? null, profile_id: profileId, device_id: device.id };
+  const ventana = verificarCodigo(secretoCodigos(), profileId, codigo, Date.now());
+  if (ventana === null) {
+    await admin.from("turno_accesos").insert({ ...fila, ok: false });
+    return { error: "Ese código no es. Mira el que te muestra Payo ahora (cambia cada minuto)." };
+  }
+  const { error: usado } = await admin.from("turno_accesos").insert({ ...fila, ok: true, ventana });
+  if (usado) {
+    if (/duplicate|unique|23505/i.test(`${(usado as { code?: string }).code ?? ""} ${usado.message}`)) {
+      return { error: "Ese código ya se usó. Espera el siguiente en Payo." };
+    }
+    console.error("[entrarConCodigo] registrar", usado.message);
+    return { error: MSG.generic };
+  }
+
+  try {
+    await getAuth().api.entrarComoMiembro({ body: { userId: profileId }, headers: await headers() });
+  } catch (e) {
+    console.error("[entrarConCodigo] sesión", e);
     return { error: MSG.generic };
   }
   redirect(landingFor(member.role, true, next));

@@ -1,14 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { ArrowUp, CalendarDays, FileText, Wallet, Check, ChevronLeft, ChevronRight, Loader2, Mic, HandHelping, Menu, MessageCircle, Plus, Square, ThumbsDown, ThumbsUp, Trash2, UserRoundCheck, Users, X } from "lucide-react";
+import { ArrowUp, CalendarDays, KeyRound, FileText, Wallet, Check, ChevronLeft, ChevronRight, Loader2, Mic, HandHelping, Menu, MessageCircle, Plus, Square, ThumbsDown, ThumbsUp, Trash2, UserRoundCheck, Users, X } from "lucide-react";
 import { toast } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { parseMarkdown } from "@/lib/asistente/markdown";
 import type { ConversacionResumen, MensajeChat } from "@/lib/asistente/tipos";
 import { borrarConversacion, calificarRespuesta, cargarConversacion } from "@/app/turno/ayuda/actions";
 import { BloqueVista } from "@/app/turno/ayuda/ayuda-screen";
-import { calendarioPayo, cancelarSolicitud, comprobantePayo, conversacionesPayo, cubrirTurno, refrescarPanel, transcribirVoz } from "./actions";
+import { calendarioPayo, cancelarSolicitud, comprobantePayo, conversacionesPayo, cubrirTurno, miCodigo, refrescarPanel, transcribirVoz } from "./actions";
 import type { CalendarioPayo, FilaTurno, PanelPayo, TarjetaComprobante, TarjetaSolicitud } from "./panel";
 
 // Café Pa' Yo design system (same as «Hoy», /turno/chat).
@@ -211,6 +211,7 @@ export function PayoScreen({
                 {panel.saludo}
                 {nombre ? `, ${nombre}` : ""}
               </h1>
+              {!panel.enTablet && <CodigoTablet />}
               <SiguienteTurno fila={mios[0] ?? null} onPedir={(f) => void enviar(`Necesito que me cubran el turno ${f.turno} del ${f.dia.toLowerCase()} (${f.fecha}).`)} />
               <Dinero d={panel.dinero} />
               {panel.comprobantes.length > 0 && (
@@ -819,6 +820,78 @@ function SiguienteTurno({ fila, onPedir }: { fila: FilaTurno | null; onPedir: (f
       ) : (
         <p className="m-0 text-[17px] leading-6">No tienes turnos en los próximos 7 días.</p>
       )}
+    </section>
+  );
+}
+
+/**
+ * «Tu código para la tablet»: 4 digits that change every minute; typed on the
+ * shop tablet after tapping your name («Llegué»). Asked to the server each
+ * minute (the secret never leaves it); hidden while the tab is in the background.
+ */
+function CodigoTablet() {
+  const [c, setC] = React.useState<{ codigo: string; hasta: number } | null>(null);
+  const [error, setError] = React.useState<string | null>(null);
+  const [ahora, setAhora] = React.useState(() => Date.now());
+
+  React.useEffect(() => {
+    let vivo = true;
+    let siguiente: number | undefined;
+    async function pedir() {
+      window.clearTimeout(siguiente);
+      try {
+        const r = await miCodigo();
+        if (!vivo) return;
+        if (r.ok) {
+          setC({ codigo: r.codigo, hasta: Date.now() + r.cambiaEnMs });
+          setError(null);
+          siguiente = window.setTimeout(() => void pedir(), r.cambiaEnMs + 300);
+        } else setError(r.error);
+      } catch {
+        if (!vivo) return;
+        setError("Sin conexión: no pude traer tu código.");
+        siguiente = window.setTimeout(() => void pedir(), 10_000);
+      }
+    }
+    const onVis = () => {
+      if (document.visibilityState === "visible") void pedir();
+    };
+    void pedir();
+    document.addEventListener("visibilitychange", onVis);
+    const tic = window.setInterval(() => setAhora(Date.now()), 500);
+    return () => {
+      vivo = false;
+      window.clearTimeout(siguiente);
+      window.clearInterval(tic);
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, []);
+
+  const resta = c ? Math.max(0, Math.ceil((c.hasta - ahora) / 1000)) : 0;
+  return (
+    <section className="rounded-[24px] border-2 border-[#502b1c] p-4 flex items-center gap-4" style={{ background: PAPEL }} aria-live="polite">
+      <div className="flex-1 min-w-0 flex flex-col gap-1">
+        <p className="m-0 font-slab text-[13px] leading-[17px] uppercase flex items-center gap-1.5">
+          <KeyRound size={15} strokeWidth={2.4} /> Tu código para la tablet
+        </p>
+        {error ? (
+          <p className="m-0 text-[15px] leading-[21px]">{error}</p>
+        ) : (
+          <>
+            <p className="m-0 font-slab text-[40px] leading-[44px] tracking-[0.18em] tabular-nums" aria-label={c ? `Código ${c.codigo.split("").join(" ")}` : "Cargando código"}>
+              {c ? c.codigo : "····"}
+            </p>
+            <p className="m-0 text-[13px] leading-[18px]">En la tablet toca tu nombre y escríbelo. Cambia en {resta} s.</p>
+          </>
+        )}
+      </div>
+      <div className="relative size-14 shrink-0" aria-hidden>
+        <svg viewBox="0 0 36 36" className="size-14 -rotate-90">
+          <circle cx="18" cy="18" r="15" fill="none" stroke="#502b1c" strokeOpacity="0.15" strokeWidth="4" />
+          <circle cx="18" cy="18" r="15" fill="none" stroke={AMARILLO} strokeWidth="4" strokeLinecap="round" strokeDasharray={`${(resta / 60) * 94.25} 94.25`} />
+        </svg>
+        <span className="absolute inset-0 grid place-items-center font-slab text-[13px] tabular-nums">{resta}</span>
+      </div>
     </section>
   );
 }

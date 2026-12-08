@@ -8,6 +8,7 @@ import { aceptar, cancelar } from "@/lib/turnos-agente/server";
 import { MissingSttKeyError, RateLimitError, transcribeSegment } from "@/lib/ai/transcribe";
 import { calendarioMes, panelPayo, tarjetaComprobante, type CalendarioPayo, type PanelPayo, type TarjetaComprobante } from "./panel";
 import { listarComprobantes } from "@/lib/pagos/comprobantes";
+import { codigoActual, secretoCodigos } from "@/lib/payo/codigo";
 
 const uuid = z.string().uuid();
 
@@ -59,4 +60,15 @@ export async function comprobantePayo(id: string): Promise<TarjetaComprobante | 
   const ctx = await requireTurnoContext();
   const [c] = await listarComprobantes(ctx.admin, ctx.organizationId, { id, limite: 1, ...(ctx.actor.role === "admin" ? {} : { profileId: ctx.actor.profileId }) });
   return c ? tarjetaComprobante(c, ctx.actor.profileId) : null;
+}
+
+/**
+ * «Tu código para la tablet»: the 4 digits that sign this person in on the shop
+ * tablet («Llegué»). Never on the tablet itself — there it would let whoever is
+ * standing there sign in as the last person.
+ */
+export async function miCodigo(): Promise<{ ok: true; codigo: string; cambiaEnMs: number } | { ok: false; error: string }> {
+  const ctx = await requireTurnoContext();
+  if (ctx.actor.viaDevice) return { ok: false, error: "El código se ve en Payo en tu celular, no en la tablet." };
+  return { ok: true, ...codigoActual(secretoCodigos(), ctx.actor.profileId, Date.now()) };
 }

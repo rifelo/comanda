@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
+import { entrarComo } from "./entrar-como";
 import bcrypt from "bcryptjs";
 import { Pool } from "pg";
 import { neonSql } from "./sql";
@@ -63,7 +64,8 @@ function create() {
         },
       },
     },
-    plugins: [nextCookies()],
+    // nextCookies last: it turns every endpoint's Set-Cookie into Next's cookies().
+    plugins: [entrarComo(), nextCookies()],
   });
 }
 

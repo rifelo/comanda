@@ -13,7 +13,7 @@ export type TarjetaSolicitud = Pick<Solicitud, "id" | "solicitante" | "motivo" |
 export type DineroPayo = { monto: number; horas: number; turnos: number; tarifa: number; ultimo: { turno: string; dia: string; monto: number } | null };
 /** A weekly pay receipt as Payo shows it (card with the total and «Ver PDF»). */
 export type TarjetaComprobante = { id: string; persona: string; semana: string; turnos: number; horas: number; bruto: number; adelantos: number; neto: number; mio: boolean; nuevo: boolean };
-export type PanelPayo = { saludo: string; semana: FilaTurno[]; solicitudes: TarjetaSolicitud[]; dinero: DineroPayo; comprobantes: TarjetaComprobante[]; esAdmin: boolean };
+export type PanelPayo = { saludo: string; semana: FilaTurno[]; solicitudes: TarjetaSolicitud[]; dinero: DineroPayo; comprobantes: TarjetaComprobante[]; esAdmin: boolean; /** On the shop tablet the code card stays hidden (it would sign in whoever is there). */ enTablet: boolean };
 
 export const tarjetaComprobante = (c: Comprobante, yo: string): TarjetaComprobante => ({
   id: c.id,
@@ -60,6 +60,7 @@ export async function panelPayo(ctx: TurnoContext): Promise<PanelPayo> {
     dinero,
     comprobantes,
     esAdmin: ctx.actor.role === "admin",
+    enTablet: ctx.actor.viaDevice,
     semana: cs.map((c) => ({
       fecha: c.fecha,
       dia: diaLabel(c.fecha, hoy),
