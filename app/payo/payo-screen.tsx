@@ -211,15 +211,23 @@ export function PayoScreen({
                 {panel.saludo}
                 {nombre ? `, ${nombre}` : ""}
               </h1>
-              <p className="m-0 text-[15px] leading-[21px] font-light">
-                {mios.length ? (
-                  <>
-                    Tu próximo turno: <strong className="font-bold">{`${mios[0].dia} · ${mios[0].turno}`}</strong>, {mios[0].horario}
-                  </>
-                ) : (
-                  "No tienes turnos en los próximos 7 días."
-                )}
-              </p>
+              <SiguienteTurno fila={mios[0] ?? null} onPedir={(f) => void enviar(`Necesito que me cubran el turno ${f.turno} del ${f.dia.toLowerCase()} (${f.fecha}).`)} />
+              <Dinero d={panel.dinero} />
+
+              <Seccion titulo="¿Qué necesitas?">
+                <div className="grid grid-cols-2 gap-2.5">
+                  <Accion icono={<CalendarDays size={22} />} titulo="Mi calendario" sub="Tus turnos del mes" onClick={() => void enviar("Muéstrame mi calendario")} disabled={enviando} />
+                  <Accion icono={<Users size={22} />} titulo="¿Quién trabaja?" sub="Hoy y mañana" onClick={() => void enviar("¿Quién trabaja hoy y mañana?")} disabled={enviando} />
+                  <Accion icono={<HandHelping size={22} />} titulo="Que me cubran" sub="Pedir reemplazo" onClick={() => void enviar("Necesito que alguien me cubra un turno.")} disabled={enviando} />
+                  <Accion
+                    icono={<UserRoundCheck size={22} />}
+                    titulo="Puedo cubrir"
+                    sub={abiertas.length ? `${abiertas.length} ${abiertas.length === 1 ? "turno libre" : "turnos libres"}` : "Ver turnos libres"}
+                    onClick={() => void enviar("¿Hay turnos que pueda cubrir?")}
+                    disabled={enviando}
+                  />
+                </div>
+              </Seccion>
 
               <Seccion titulo={abiertas.length ? `Necesitan reemplazo · ${abiertas.length}` : "Reemplazos"}>
                 {abiertas.length === 0 ? (
@@ -266,13 +274,9 @@ export function PayoScreen({
                 ))}
               </Seccion>
 
-              <Seccion titulo="Próximos 7 días">
-                <Semana filas={panel.semana} onPedir={(f) => void enviar(`Necesito que me cubran el turno ${f.turno} del ${f.dia.toLowerCase()} (${f.fecha}).`)} />
-              </Seccion>
-
               {mensajes.length === 0 ? (
                 <p className="m-0 mt-1 text-[15px] leading-[21px] font-light">
-                  Pregúntame quién trabaja cuándo, o dime si necesitas que alguien te cubra.
+                  O escríbeme o háblame: «¿quién abre el sábado?», «necesito que me cubran el jueves».
                 </p>
               ) : null}
             </>
@@ -292,11 +296,11 @@ export function PayoScreen({
       </div>
 
       <footer className="shrink-0 px-3 pt-2.5 pb-[max(16px,env(safe-area-inset-bottom))] max-w-2xl w-full mx-auto flex flex-col gap-2.5">
-        <div className="flex gap-2 overflow-x-auto -mx-3 px-3 [scrollbar-width:none]">
+        <div className={cn("flex gap-2 overflow-x-auto -mx-3 px-3 [scrollbar-width:none]", !actual && mensajes.length === 0 && "hidden")}>
           <button type="button" className={pill} disabled={enviando} onClick={() => void enviar("¿Quién trabaja hoy y mañana?")}>
             <Users size={16} /> ¿Quién trabaja?
           </button>
-          <button type="button" className={pill} disabled={enviando} onClick={() => void enviar("¿Cuáles son mis próximos turnos?")}>
+          <button type="button" className={pill} disabled={enviando} onClick={() => void enviar("Muéstrame mi calendario")}>
             <CalendarDays size={16} /> Mis turnos
           </button>
           <button type="button" className={pill} disabled={enviando} onClick={() => void enviar("Necesito que alguien me cubra un turno.")}>
@@ -422,38 +426,6 @@ function Seccion({ titulo, children }: { titulo: string; children: React.ReactNo
       <h2 className="m-0 font-slab text-[11px] leading-[14px] uppercase font-normal">{titulo}</h2>
       {children}
     </section>
-  );
-}
-
-/** The next 7 days, one row per day: each turno and who's on it; mine highlighted with «Pedir reemplazo». */
-function Semana({ filas, onPedir }: { filas: FilaTurno[]; onPedir: (f: FilaTurno) => void }) {
-  const dias = React.useMemo(() => {
-    const m = new Map<string, FilaTurno[]>();
-    for (const f of filas) m.set(f.fecha, [...(m.get(f.fecha) ?? []), f]);
-    return [...m.entries()];
-  }, [filas]);
-  if (!dias.length) return <p className="m-0 text-sm text-[#606060]">No hay turnos publicados.</p>;
-  return (
-    <div className="rounded-[21px] border-2 border-[#502b1c] overflow-hidden" style={{ background: PAPEL }}>
-      {dias.map(([fecha, turnos], i) => (
-        <div key={fecha} className={cn("flex gap-3 px-3.5 py-2.5", i > 0 && "border-t border-[#502b1c]/15")}>
-          <p className="m-0 w-14 shrink-0 font-slab text-[13px] leading-5">{turnos[0].dia === "Hoy" || turnos[0].dia === "Mañana" ? turnos[0].dia : turnos[0].corto}</p>
-          <div className="flex-1 min-w-0 flex flex-col gap-1">
-            {turnos.map((f) => (
-              <div key={f.templateId} className={cn("flex items-center gap-2 text-[13px] leading-[18px]", f.pasado && "opacity-50")}>
-                <span className="w-[68px] shrink-0 text-[#606060]">{f.turno}</span>
-                <span className={cn("flex-1 min-w-0 truncate", f.mio && "font-bold")}>{f.mio ? "Tú" : (f.persona ?? "Sin asignar")}</span>
-                {f.mio && !f.empezo ? (
-                  <button type="button" onClick={() => onPedir(f)} className="shrink-0 rounded-full border-2 border-[#502b1c] px-2 py-0.5 text-[11px] font-bold" style={{ background: AMARILLO }}>
-                    Que me cubran
-                  </button>
-                ) : null}
-              </div>
-            ))}
-          </div>
-        </div>
-      ))}
-    </div>
   );
 }
 
@@ -697,4 +669,85 @@ function useVoz(alTexto: React.RefObject<(t: string) => void>) {
   }, [parar, alTexto]);
 
   return { estado, segundos, soportado, empezar: () => void empezar(), detener: parar };
+}
+
+/** "$65.625" — deterministic (no Intl), same on server and phone. */
+function cop(n: number): string {
+  return `$${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".")}`;
+}
+
+function horasTxt(h: number): string {
+  return `${String(Math.round(h * 10) / 10).replace(".", ",")} h`;
+}
+
+/** Big café card: my next turno (today's counts until it ends). */
+function SiguienteTurno({ fila, onPedir }: { fila: FilaTurno | null; onPedir: (f: FilaTurno) => void }) {
+  return (
+    <section className="rounded-[24px] p-4 flex flex-col gap-2" style={{ background: CAFE, color: CREMA }}>
+      <p className="m-0 font-slab text-[11px] leading-[14px] uppercase text-[#cabeaf]">Tu siguiente turno</p>
+      {fila ? (
+        <>
+          <div className="flex items-end justify-between gap-3">
+            <div className="min-w-0">
+              <p className="m-0 uppercase text-[28px] leading-[28px]" style={DISPLAY}>
+                {fila.dia === "Hoy" || fila.dia === "Mañana" ? fila.dia : fila.corto}
+              </p>
+              <p className="m-0 mt-1 text-[15px] leading-5">
+                <strong className="font-bold">{fila.turno}</strong> · {fila.horario}
+              </p>
+            </div>
+            {fila.empezo ? (
+              <span className="shrink-0 rounded-full px-3 py-1 text-xs font-bold" style={{ background: AMARILLO, color: CAFE }}>
+                En curso
+              </span>
+            ) : null}
+          </div>
+          {!fila.empezo ? (
+            <button type="button" onClick={() => onPedir(fila)} className="self-start mt-1 inline-flex items-center gap-1.5 rounded-full border-2 border-[#f9f7e8]/60 px-3.5 min-h-10 text-[13px] font-bold">
+              <HandHelping size={16} /> Que me cubran
+            </button>
+          ) : null}
+        </>
+      ) : (
+        <p className="m-0 text-[15px] leading-5">No tienes turnos en los próximos 7 días.</p>
+      )}
+    </section>
+  );
+}
+
+/** Yellow card: money earned and not paid yet; each turno handed over adds its hours × tarifa (AC-10). */
+function Dinero({ d }: { d: PanelPayo["dinero"] }) {
+  return (
+    <section className="rounded-[24px] border-2 border-[#502b1c] p-4 flex flex-col gap-1" style={{ background: AMARILLO }}>
+      <p className="m-0 font-slab text-[11px] leading-[14px] uppercase">Tu dinero acumulado</p>
+      <p className="m-0 text-[34px] leading-[36px] tabular-nums" style={DISPLAY}>
+        {cop(d.monto)}
+      </p>
+      <p className="m-0 text-[13px] leading-[18px]">
+        {d.turnos ? `${d.turnos} ${d.turnos === 1 ? "turno" : "turnos"} · ${horasTxt(d.horas)} sin pagar` : "Aún no tienes turnos por pagar."}
+      </p>
+      {d.ultimo ? (
+        <p className="m-0 text-[13px] leading-[18px] font-bold">
+          +{cop(d.ultimo.monto)} · {d.ultimo.turno} {d.ultimo.dia.toLowerCase()}
+        </p>
+      ) : null}
+      <p className="m-0 mt-1 text-[11px] leading-[15px]">Cada turno que entregas suma sus horas × {cop(d.tarifa)}.</p>
+    </section>
+  );
+}
+
+function Accion({ icono, titulo, sub, onClick, disabled }: { icono: React.ReactNode; titulo: string; sub: string; onClick: () => void; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="flex flex-col items-start gap-1.5 rounded-[20px] border-2 border-[#502b1c] p-3.5 text-left active:scale-[0.98] transition-transform disabled:opacity-40"
+      style={{ background: PAPEL }}
+    >
+      {icono}
+      <span className="font-slab text-[14px] leading-[18px]">{titulo}</span>
+      <span className="text-[12px] leading-4 text-[#606060]">{sub}</span>
+    </button>
+  );
 }

@@ -1,20 +1,37 @@
 import "server-only";
 import type { TurnoContext } from "@/lib/turno/server";
 import { diaLabel, horaCorta } from "@/lib/pagos/barista";
+import { cuentasBaristas } from "@/lib/pagos/server";
 import { celdas, hoyDe, solicitudes, type Solicitud } from "@/lib/turnos-agente/server";
 import { diaCorto, yaEmpezo } from "@/lib/turnos-agente/reglas";
 
 export type FilaTurno = { fecha: string; dia: string; corto: string; templateId: string; turno: string; horario: string; persona: string | null; mio: boolean; pasado: boolean; empezo: boolean };
 export type TarjetaSolicitud = Pick<Solicitud, "id" | "solicitante" | "motivo" | "estado" | "cubiertoPor" | "noPuede"> & { dia: string; turno: string; horario: string; mia: boolean };
-export type PanelPayo = { saludo: string; semana: FilaTurno[]; solicitudes: TarjetaSolicitud[] };
+/** What the barista has earned and not been paid yet (lib/pagos, AC-10). */
+export type DineroPayo = { monto: number; horas: number; turnos: number; tarifa: number; ultimo: { turno: string; dia: string; monto: number } | null };
+export type PanelPayo = { saludo: string; semana: FilaTurno[]; solicitudes: TarjetaSolicitud[]; dinero: DineroPayo };
 
 /** What the Payo home shows: the next 7 days of the schedule and the cover requests. */
 export async function panelPayo(ctx: TurnoContext): Promise<PanelPayo> {
   const { hoy, ahora } = hoyDe(ctx);
-  const [cs, sols] = await Promise.all([celdas(ctx, hoy, 7), solicitudes(ctx, 3)]);
+  const [cs, sols, cuentas] = await Promise.all([
+    celdas(ctx, hoy, 7),
+    solicitudes(ctx, 3),
+    cuentasBaristas(ctx.admin, ctx.organizationId, [ctx.actor.profileId]),
+  ]);
+  const cuenta = cuentas.get(ctx.actor.profileId);
+  const ult = cuenta?.acumulado.lineas[0];
+  const dinero: DineroPayo = {
+    monto: cuenta?.acumulado.monto ?? 0,
+    horas: cuenta?.acumulado.horas ?? 0,
+    turnos: cuenta?.acumulado.lineas.length ?? 0,
+    tarifa: cuenta?.tarifa ?? 8750,
+    ultimo: ult ? { turno: ult.nombre, dia: diaLabel(String(ult.date).slice(0, 10), hoy), monto: ult.monto } : null,
+  };
   const h = Number(ahora.slice(0, 2));
   return {
     saludo: h < 12 ? "Buenos días" : h < 18 ? "Buenas tardes" : "Buenas noches",
+    dinero,
     semana: cs.map((c) => ({
       fecha: c.fecha,
       dia: diaLabel(c.fecha, hoy),
