@@ -44,3 +44,24 @@ export async function panelPayo(ctx: TurnoContext): Promise<PanelPayo> {
       })),
   };
 }
+
+export type DiaCalendario = { fecha: string; turnos: { turno: string; horario: string; persona: string | null; mio: boolean }[] };
+export type CalendarioPayo = { mes: string; hoy: string; dias: DiaCalendario[] };
+
+/** One month of the schedule ("YYYY-MM", default this month) for the chat's calendar card. */
+export async function calendarioMes(ctx: TurnoContext, mes?: string): Promise<CalendarioPayo> {
+  const { hoy } = hoyDe(ctx);
+  const m = mes && /^\d{4}-\d{2}$/.test(mes) ? mes : hoy.slice(0, 7);
+  const [y, mm] = m.split("-").map(Number);
+  const n = new Date(Date.UTC(y, mm, 0)).getUTCDate();
+  const cs = await celdas(ctx, `${m}-01`, n);
+  const porDia = new Map<string, DiaCalendario>();
+  for (let d = 1; d <= n; d++) {
+    const f = `${m}-${String(d).padStart(2, "0")}`;
+    porDia.set(f, { fecha: f, turnos: [] });
+  }
+  for (const c of cs) {
+    porDia.get(c.fecha)?.turnos.push({ turno: c.turno, horario: `${horaCorta(c.inicio)} – ${horaCorta(c.fin)}`, persona: c.persona, mio: c.personaId === ctx.actor.profileId });
+  }
+  return { mes: m, hoy, dias: [...porDia.values()] };
+}

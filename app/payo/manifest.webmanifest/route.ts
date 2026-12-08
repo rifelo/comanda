@@ -14,16 +14,16 @@ const manifest = {
   scope: "/",
   display: "standalone",
   orientation: "portrait",
-  background_color: "#502b1c",
+  background_color: "#ffffff",
   theme_color: "#f9f7e8",
   lang: "es",
   categories: ["business", "productivity"],
   launch_handler: { client_mode: "focus-existing" },
   icons: [
-    { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-    { src: "/icons/icon-256.png", sizes: "256x256", type: "image/png" },
-    { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
-    { src: "/icons/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+    { src: "/payo/icon-192.png", sizes: "192x192", type: "image/png" },
+    { src: "/payo/icon-256.png", sizes: "256x256", type: "image/png" },
+    { src: "/payo/icon-512.png", sizes: "512x512", type: "image/png" },
+    { src: "/payo/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
   ],
 };
 

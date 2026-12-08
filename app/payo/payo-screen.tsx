@@ -1,15 +1,15 @@
 "use client";
 
 import * as React from "react";
-import { ArrowUp, CalendarDays, Check, HandHelping, Menu, MessageCircle, Plus, Square, Trash2, UserRoundCheck, Users, X } from "lucide-react";
+import { ArrowUp, CalendarDays, Check, ChevronLeft, ChevronRight, Loader2, Mic, HandHelping, Menu, MessageCircle, Plus, Square, Trash2, UserRoundCheck, Users, X } from "lucide-react";
 import { toast } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { parseMarkdown } from "@/lib/asistente/markdown";
 import type { ConversacionResumen, MensajeChat } from "@/lib/asistente/tipos";
 import { borrarConversacion, cargarConversacion } from "@/app/turno/ayuda/actions";
 import { BloqueVista } from "@/app/turno/ayuda/ayuda-screen";
-import { cancelarSolicitud, conversacionesPayo, cubrirTurno, refrescarPanel } from "./actions";
-import type { FilaTurno, PanelPayo, TarjetaSolicitud } from "./panel";
+import { calendarioPayo, cancelarSolicitud, conversacionesPayo, cubrirTurno, refrescarPanel, transcribirVoz } from "./actions";
+import type { CalendarioPayo, FilaTurno, PanelPayo, TarjetaSolicitud } from "./panel";
 
 // Café Pa' Yo design system (same as «Hoy», /turno/chat).
 const CREMA = "#f9f7e8";
@@ -45,6 +45,8 @@ export function PayoScreen({
   const abortRef = React.useRef<AbortController | null>(null);
   const finRef = React.useRef<HTMLDivElement>(null);
   const inputRef = React.useRef<HTMLTextAreaElement>(null);
+  const enviarRef = React.useRef<(q: string) => void>(() => {});
+  const voz = useVoz(enviarRef);
 
   const marcarUrl = (id: string | null) => window.history.replaceState(null, "", id ? `${window.location.pathname}?c=${id}` : window.location.pathname);
 
@@ -158,6 +160,8 @@ export function PayoScreen({
     }
   }
 
+  enviarRef.current = (q: string) => void enviar(q);
+
   async function cubrir(s: TarjetaSolicitud) {
     if (!window.confirm(`¿Cubres el turno ${s.turno} de ${s.solicitante}, ${s.dia.toLowerCase()} ${s.horario}? Queda a tu nombre de una vez.`)) return;
     setOcupado(s.id);
@@ -189,7 +193,7 @@ export function PayoScreen({
           <Menu size={20} strokeWidth={2.4} />
         </button>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/icons/icon.svg" alt="Café Pa' Yo" width={40} height={40} className="size-10 shrink-0 rounded-[10px]" />
+        <img src="/payo/icon.svg" alt="Café Pa' Yo" width={40} height={40} className="size-10 shrink-0 rounded-[10px]" />
         <div className="flex-1 min-w-0">
           <p className="m-0 font-slab text-[15px] leading-[18px] truncate">{tituloChat ?? "Payo"}</p>
           <p className="m-0 text-xs leading-4 text-[#606060] truncate">Turnos · {sede}</p>
@@ -321,13 +325,37 @@ export function PayoScreen({
               }
             }}
             rows={1}
-            placeholder="Escríbele a Payo…"
+            placeholder={voz.estado === "grabando" ? "Te escucho…" : voz.estado === "transcribiendo" ? "Escribiendo lo que dijiste…" : "Escríbele o háblale a Payo…"}
+            readOnly={voz.estado !== "quieto"}
             aria-label="Tu mensaje"
-            className="flex-1 resize-none bg-transparent outline-none focus-visible:outline-none py-2 text-base max-h-40 placeholder:text-[#606060]"
+            style={{ outline: "none" }}
+            className="flex-1 resize-none bg-transparent py-2 text-base max-h-40 placeholder:text-[#606060]"
           />
-          {enviando ? (
+          {voz.estado !== "quieto" ? (
+            <button
+              type="button"
+              onClick={voz.detener}
+              disabled={voz.estado === "transcribiendo"}
+              aria-label={voz.estado === "grabando" ? "Terminar y enviar" : "Transcribiendo"}
+              className="h-10 shrink-0 flex items-center gap-1.5 rounded-full pl-3 pr-3.5 text-sm font-bold"
+              style={{ background: voz.estado === "grabando" ? "#c0392b" : CAFE, color: CREMA }}
+            >
+              {voz.estado === "grabando" ? (
+                <>
+                  <span className="size-2.5 rounded-full bg-white animate-pulse" />
+                  {voz.segundos}s · Enviar
+                </>
+              ) : (
+                <Loader2 size={18} className="animate-spin" />
+              )}
+            </button>
+          ) : enviando ? (
             <button type="button" onClick={() => abortRef.current?.abort()} aria-label="Detener" className="size-10 shrink-0 grid place-items-center rounded-full" style={{ background: CAFE, color: CREMA }}>
               <Square size={14} fill="currentColor" />
+            </button>
+          ) : !texto.trim() && voz.soportado ? (
+            <button type="button" onClick={voz.empezar} aria-label="Hablar" className="size-10 shrink-0 grid place-items-center rounded-full" style={{ background: AMARILLO, color: CAFE }}>
+              <Mic size={20} strokeWidth={2.4} />
             </button>
           ) : (
             <button type="submit" disabled={!texto.trim()} aria-label="Enviar" className="size-10 shrink-0 grid place-items-center rounded-full disabled:opacity-35" style={{ background: CAFE, color: CREMA }}>
@@ -337,9 +365,19 @@ export function PayoScreen({
         </form>
       </footer>
 
-      {menu ? (
-        <div className="fixed inset-0 z-40 flex">
-          <nav aria-label="Menú" className="relative w-[82%] max-w-80 h-full flex flex-col gap-4 px-4 pt-4 pb-[max(20px,env(safe-area-inset-bottom))]" style={{ background: CAFE, color: CREMA }}>
+      <div className={cn("fixed inset-0 z-40 flex", !menu && "pointer-events-none")} aria-hidden={!menu} inert={!menu}>
+        <div
+          className={cn("absolute inset-0 bg-[#502b1c]/35 transition-opacity duration-300 motion-reduce:transition-none", menu ? "opacity-100" : "opacity-0")}
+          onClick={() => setMenu(false)}
+        />
+        <nav
+          aria-label="Menú"
+          className={cn(
+            "relative w-[82%] max-w-80 h-full flex flex-col gap-4 px-4 pt-4 pb-[max(20px,env(safe-area-inset-bottom))] shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+            menu ? "translate-x-0" : "-translate-x-full",
+          )}
+          style={{ background: CAFE, color: CREMA }}
+        >
             <div className="flex items-center gap-3">
               <div className="size-12 shrink-0 rounded-full grid place-items-center font-slab text-base" style={{ background: AMARILLO, color: CAFE }}>
                 {inicialesDe(nombreCompleto)}
@@ -372,10 +410,8 @@ export function PayoScreen({
                 ))}
               </div>
             </div>
-          </nav>
-          <button type="button" aria-label="Cerrar menú" className="flex-1 bg-[#502b1c]/35" onClick={() => setMenu(false)} />
-        </div>
-      ) : null}
+        </nav>
+      </div>
     </div>
   );
 }
@@ -426,15 +462,41 @@ function inicialesDe(n: string): string {
   return ((p[0]?.[0] ?? "") + (p[1]?.[0] ?? p[0]?.[1] ?? "")).toUpperCase() || "··";
 }
 
+const MARCA_CAL = /^\s*\[\[calendario(?::(\d{4}-\d{2}))?\]\]\s*$/;
+
+/** Text and `[[calendario]]` lines in order; a half-streamed `[[…` at the end is hidden. */
+function trozos(contenido: string): ({ t: "texto"; v: string } | { t: "cal"; mes?: string })[] {
+  const limpio = contenido.replace(/\[\[[^\]\n]*\]?$/, "");
+  const out: ({ t: "texto"; v: string } | { t: "cal"; mes?: string })[] = [];
+  let buf: string[] = [];
+  const vaciar = () => {
+    if (buf.join("").trim()) out.push({ t: "texto", v: buf.join("\n") });
+    buf = [];
+  };
+  for (const linea of limpio.split("\n")) {
+    const m = linea.match(MARCA_CAL);
+    if (m) {
+      vaciar();
+      out.push({ t: "cal", mes: m[1] });
+    } else buf.push(linea);
+  }
+  vaciar();
+  return out;
+}
+
+function Texto({ v }: { v: string }) {
+  const bloques = React.useMemo(() => parseMarkdown(v), [v]);
+  return bloques.map((b, i) => <BloqueVista key={i} b={b} />);
+}
+
 function Respuesta({ m, escribiendo }: { m: MensajeChat; escribiendo: boolean }) {
-  const bloques = React.useMemo(() => parseMarkdown(m.contenido), [m.contenido]);
   return (
     <div className="flex gap-2.5 items-start">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/icons/icon.svg" alt="" width={30} height={30} className="size-[30px] rounded-full shrink-0 mt-0.5" />
+      <img src="/payo/icon.svg" alt="" width={30} height={30} className="size-[30px] rounded-full shrink-0 mt-0.5" />
       <div className="flex-1 min-w-0 text-[15px] leading-[22px] break-words">
         {m.contenido ? (
-          bloques.map((b, i) => <BloqueVista key={i} b={b} />)
+          trozos(m.contenido).map((p, i) => (p.t === "cal" ? <Calendario key={`c${i}`} mesInicial={p.mes} /> : <Texto key={i} v={p.v} />))
         ) : escribiendo ? (
           <span className="inline-flex gap-1 py-2" aria-label="Pensando">
             {[0, 1, 2].map((i) => (
@@ -445,4 +507,194 @@ function Respuesta({ m, escribiendo }: { m: MensajeChat; escribiendo: boolean })
       </div>
     </div>
   );
+}
+
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const SEMANA = ["L", "M", "M", "J", "V", "S", "D"];
+
+function moverMes(mes: string, n: number): string {
+  const [y, m] = mes.split("-").map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + n, 1));
+  return d.toISOString().slice(0, 7);
+}
+
+/**
+ * Month calendar inside a Payo reply: my turnos filled in café, today ringed,
+ * tap a day to see who works it. Data is live (server action), not the
+ * message, so an old conversation shows today's schedule.
+ */
+function Calendario({ mesInicial }: { mesInicial?: string }) {
+  const [mes, setMes] = React.useState<string | undefined>(mesInicial);
+  const [cal, setCal] = React.useState<CalendarioPayo | null>(null);
+  const [error, setError] = React.useState(false);
+  const [sel, setSel] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    let vivo = true;
+    calendarioPayo(mes)
+      .then((c) => {
+        if (!vivo) return;
+        setError(false);
+        setCal(c);
+        setSel((s) => (s && s.startsWith(c.mes) ? s : c.hoy.startsWith(c.mes) ? c.hoy : (c.dias.find((d) => d.turnos.some((t) => t.mio))?.fecha ?? null)));
+      })
+      .catch(() => vivo && setError(true));
+    return () => {
+      vivo = false;
+    };
+  }, [mes]);
+
+  if (error) return <p className="m-0 my-2 text-sm text-[#606060]">No pude cargar el calendario.</p>;
+  if (!cal) return <div className="my-2 h-[300px] rounded-[21px] border-2 border-[#502b1c]/20 animate-pulse" style={{ background: PAPEL }} />;
+
+  const [y, m] = cal.mes.split("-").map(Number);
+  const hueco = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7;
+  const mios = cal.dias.filter((d) => d.turnos.some((t) => t.mio)).length;
+  const dia = cal.dias.find((d) => d.fecha === sel) ?? null;
+
+  return (
+    <div className="my-2 rounded-[21px] border-2 border-[#502b1c] overflow-hidden" style={{ background: PAPEL }}>
+      <div className="flex items-center gap-1 px-2 pt-2">
+        <button type="button" onClick={() => setMes(moverMes(cal.mes, -1))} aria-label="Mes anterior" className="size-10 grid place-items-center rounded-full">
+          <ChevronLeft size={20} />
+        </button>
+        <div className="flex-1 text-center">
+          <p className="m-0 font-slab text-[15px] leading-5 capitalize">
+            {MESES[m - 1]} {y}
+          </p>
+          <p className="m-0 text-[11px] leading-4 text-[#606060]">{mios ? `${mios} ${mios === 1 ? "turno tuyo" : "turnos tuyos"}` : "Sin turnos tuyos"}</p>
+        </div>
+        <button type="button" onClick={() => setMes(moverMes(cal.mes, 1))} aria-label="Mes siguiente" className="size-10 grid place-items-center rounded-full">
+          <ChevronRight size={20} />
+        </button>
+      </div>
+      <div className="grid grid-cols-7 gap-1 px-2.5 pt-1 pb-2.5">
+        {SEMANA.map((d, i) => (
+          <span key={i} className="text-center font-slab text-[10px] leading-5 text-[#606060]">
+            {d}
+          </span>
+        ))}
+        {Array.from({ length: hueco }, (_, i) => (
+          <span key={`h${i}`} />
+        ))}
+        {cal.dias.map((d) => {
+          const mio = d.turnos.some((t) => t.mio);
+          const esHoy = d.fecha === cal.hoy;
+          const pasado = d.fecha < cal.hoy;
+          return (
+            <button
+              key={d.fecha}
+              type="button"
+              onClick={() => setSel(d.fecha)}
+              aria-label={`${Number(d.fecha.slice(8))} de ${MESES[m - 1]}${mio ? ", tienes turno" : ""}`}
+              aria-pressed={sel === d.fecha}
+              className={cn(
+                "relative aspect-square !min-h-0 rounded-xl grid place-items-center text-[13px] font-bold transition-colors",
+                mio ? "text-[#f9f7e8]" : "text-[#502b1c]",
+                pasado && "opacity-45",
+                esHoy && "ring-2 ring-[#f1a900] ring-offset-1 ring-offset-[#fffdf2]",
+                sel === d.fecha && !mio && "bg-[#502b1c]/10",
+              )}
+              style={mio ? { background: CAFE } : undefined}
+            >
+              {Number(d.fecha.slice(8))}
+              {d.turnos.some((t) => t.persona) && !mio ? <span className="absolute bottom-1 size-1 rounded-full bg-[#502b1c]/35" /> : null}
+            </button>
+          );
+        })}
+      </div>
+      {dia ? (
+        <div className="border-t-2 border-[#502b1c] px-3.5 py-2.5 flex flex-col gap-1" style={{ background: CREMA }}>
+          <p className="m-0 font-slab text-[12px] leading-4 uppercase">{diaLargo(dia.fecha, cal.hoy)}</p>
+          {dia.turnos.length === 0 ? (
+            <p className="m-0 text-[13px] leading-[18px] text-[#606060]">No hay turnos publicados.</p>
+          ) : (
+            dia.turnos.map((t) => (
+              <div key={t.turno} className="flex items-center gap-2 text-[13px] leading-[18px]">
+                <span className="size-2 shrink-0 rounded-full" style={{ background: t.mio ? CAFE : "transparent", border: `2px solid ${CAFE}` }} />
+                <span className="w-[68px] shrink-0 text-[#606060]">{t.turno}</span>
+                <span className="text-[#606060] shrink-0">{t.horario}</span>
+                <span className={cn("flex-1 min-w-0 truncate text-right", t.mio && "font-bold")}>{t.mio ? "Tú" : (t.persona ?? "Sin asignar")}</span>
+              </div>
+            ))
+          )}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+const DIAS_LARGOS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+function diaLargo(fecha: string, hoy: string): string {
+  const [y, m, d] = fecha.split("-").map(Number);
+  const base = `${DIAS_LARGOS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${d} de ${MESES[m - 1]}`;
+  return fecha === hoy ? `Hoy · ${base}` : base;
+}
+
+const MAX_SEG = 60;
+const nada = () => () => {};
+
+/**
+ * Voice note for the composer: tap the mic, talk, tap «Enviar» (or it stops
+ * at 60 s); the audio is transcribed on the server and sent as the message.
+ */
+function useVoz(alTexto: React.RefObject<(t: string) => void>) {
+  const [estado, setEstado] = React.useState<"quieto" | "grabando" | "transcribiendo">("quieto");
+  const [segundos, setSegundos] = React.useState(0);
+  const soportado = React.useSyncExternalStore(
+    nada,
+    () => !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined",
+    () => false,
+  );
+  const rec = React.useRef<MediaRecorder | null>(null);
+  const reloj = React.useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const parar = React.useCallback(() => {
+    if (reloj.current) clearInterval(reloj.current);
+    reloj.current = null;
+    if (rec.current?.state === "recording") rec.current.stop();
+  }, []);
+
+  React.useEffect(() => parar, [parar]);
+
+  const empezar = React.useCallback(async () => {
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      toast("Permite el micrófono para hablarle a Payo", "late");
+      return;
+    }
+    const tipo = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find((t) => MediaRecorder.isTypeSupported(t));
+    const r = new MediaRecorder(stream, tipo ? { mimeType: tipo } : undefined);
+    const partes: Blob[] = [];
+    r.ondataavailable = (e) => e.data.size && partes.push(e.data);
+    r.onstop = async () => {
+      stream.getTracks().forEach((t) => t.stop());
+      const blob = new Blob(partes, { type: r.mimeType || "audio/webm" });
+      if (blob.size < 1200) {
+        setEstado("quieto");
+        return;
+      }
+      setEstado("transcribiendo");
+      const fd = new FormData();
+      fd.append("audio", new File([blob], blob.type.includes("mp4") ? "voz.mp4" : "voz.webm", { type: blob.type }));
+      const res = await transcribirVoz(fd).catch(() => ({ ok: false as const, error: "Sin conexión." }));
+      setEstado("quieto");
+      if (res.ok) alTexto.current(res.texto);
+      else toast(res.error, "late");
+    };
+    rec.current = r;
+    r.start();
+    setSegundos(0);
+    setEstado("grabando");
+    reloj.current = setInterval(() => {
+      setSegundos((s) => {
+        if (s + 1 >= MAX_SEG) parar();
+        return s + 1;
+      });
+    }, 1000);
+  }, [parar, alTexto]);
+
+  return { estado, segundos, soportado, empezar: () => void empezar(), detener: parar };
 }
