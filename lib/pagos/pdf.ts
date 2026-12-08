@@ -14,14 +14,15 @@ let recursos: Promise<RecursosComprobante> | null = null;
 /** Fonts + brand icon, read once per instance (traced into the function via next.config). */
 export function recursosComprobante(): Promise<RecursosComprobante> {
   recursos ??= (async () => {
-    const raiz = process.cwd();
-    const b64 = async (p: string) => (await readFile(path.join(raiz, p))).toString("base64");
+    // Files come in through outputFileTracingIncludes (next.config); keep the tracer from following cwd.
+    const raiz = /*turbopackIgnore: true*/ process.cwd();
+    const b64 = async (p: string) => (await readFile(path.join(/*turbopackIgnore: true*/ raiz, p))).toString("base64");
     const [nority, dela, delightLight, delightBold, icono] = await Promise.all([
       b64("app/menu/fonts/nority-display.woff2"),
       b64("app/fonts/dela-gothic-one-normal.woff2"),
       b64("app/menu/fonts/delight-light.woff2"),
       b64("app/menu/fonts/delight-bold.woff2"),
-      readFile(path.join(raiz, "lib/pagos/icono-payo.svg"), "utf8"),
+      readFile(path.join(/*turbopackIgnore: true*/ raiz, "lib/pagos/icono-payo.svg"), "utf8"),
     ]);
     return { nority, dela, delightLight, delightBold, icono };
   })();

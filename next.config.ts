@@ -10,9 +10,7 @@ const PDF_FILES = [
   "app/menu/fonts/*.woff2",
   "app/fonts/dela-gothic-one-normal.woff2",
   "lib/pagos/icono-payo.svg",
-  "node_modules/@sparticuz/chromium/**",
   "node_modules/.pnpm/@sparticuz+chromium@*/node_modules/@sparticuz/chromium/**",
-  "node_modules/playwright-core/**",
   "node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/**",
 ];
 
