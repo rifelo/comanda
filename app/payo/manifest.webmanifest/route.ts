@@ -14,7 +14,7 @@ const manifest = {
   scope: "/",
   display: "standalone",
   orientation: "portrait",
-  background_color: "#f9f7e8",
+  background_color: "#502b1c",
   theme_color: "#f9f7e8",
   lang: "es",
   categories: ["business", "productivity"],
