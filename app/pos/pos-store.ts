@@ -2163,6 +2163,11 @@ export function printTicketFor(o: PosOrder, kind: TicketDoc["kind"]) {
   printTicket(ticketDe(o, kind, true));
 }
 
+/** «Imprimir comanda» from a card: like the automatic one, it reaches the caja's printer from any device. */
+export function reimprimirComanda(o: PosOrder) {
+  printTicket(ticketDe(o, "comanda", true), modoComanda());
+}
+
 const comandasReclamadas = new Set<string>();
 /**
  * WhatsApp orders that just entered preparation (accepted pick-up, or a
