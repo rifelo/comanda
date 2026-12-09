@@ -42,6 +42,7 @@ import { motivoNoAplica, premioPorId } from "@/lib/clientes/premios";
 import { codigoValido } from "@/lib/clientes/premios-codigo";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { resumirVentas, ventanaVentas, type ResumenVentas, type VentaOrden } from "@/lib/pos/ventas";
+import { esCafe } from "@/lib/menu/menu";
 import { tareasAtrasadas } from "@/lib/turno/reads";
 import { cerrarVencidos, turnosPorEntregar } from "@/lib/turno/entrega";
 
@@ -1259,10 +1260,10 @@ export async function resumenVentas(input: unknown): Promise<ResumenVentasResult
   const now = Date.now();
   const w = ventanaVentas(periodo, now);
   const iso = (ms: number) => new Date(ms).toISOString();
-  const [main, prev, org] = await Promise.all([
+  const [main, prev, org, receta] = await Promise.all([
     supabase
       .from("ordenes")
-      .select("id, status, total_cop, created_at, payment_method, merged_into, created_by, orden_items(kind, producto_id, combo_id, name, qty), orden_pagos(method, amount_cop)")
+      .select("id, status, total_cop, created_at, payment_method, merged_into, created_by, barista_id, orden_items(kind, producto_id, combo_id, name, qty), orden_pagos(method, amount_cop)")
       .eq("organization_id", orgId)
       .gte("created_at", iso(w.desde))
       .lt("created_at", iso(w.hasta))
@@ -1278,7 +1279,14 @@ export async function resumenVentas(input: unknown): Promise<ResumenVentasResult
       .limit(3000),
     // The goal column arrives with 0065; until then the card just says «Sin meta».
     Promise.resolve(supabase.from("organizations").select("meta_diaria_cop").eq("id", orgId).maybeSingle()).catch(() => ({ data: null })),
+    // Coffee drinks = products whose recipe has a coffee ingredient (same rule as the menu's «Con café»).
+    supabase.from("receta_items").select("producto_id, ingrediente:ingredientes(name)").eq("organization_id", orgId),
   ]);
+  const conCafe = new Set<string>();
+  for (const r of (receta.data ?? []) as Array<{ producto_id: string; ingrediente: { name: string } | { name: string }[] | null }>) {
+    const name = (Array.isArray(r.ingrediente) ? r.ingrediente[0]?.name : r.ingrediente?.name) ?? "";
+    if (esCafe(name)) conCafe.add(r.producto_id);
+  }
   if (main.error) {
     console.error("[resumenVentas] failed:", main.error);
     return { ok: false, error: "No se pudieron cargar las ventas." };
@@ -1292,10 +1300,12 @@ export async function resumenVentas(input: unknown): Promise<ResumenVentasResult
     method: (o.payment_method as string | null) ?? null,
     merged: !!o.merged_into,
     createdBy: (o.created_by as string | null) ?? null,
+    baristaId: (o.barista_id as string | null) ?? null,
     items: ((o.orden_items ?? []) as Array<Record<string, unknown>>).map((it) => ({
       key: ((it.kind === "combo" ? it.combo_id : it.producto_id) as string | null) ?? `name:${it.name as string}`,
       name: it.name as string,
       qty: Number(it.qty ?? 0),
+      cafe: it.kind !== "combo" && conCafe.has(it.producto_id as string),
     })),
     pagos: ((o.orden_pagos ?? []) as Array<Record<string, unknown>>).map((p) => ({ method: p.method as string, amount: Number(p.amount_cop ?? 0) })),
   }));

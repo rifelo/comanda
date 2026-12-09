@@ -1703,6 +1703,7 @@ function logVentaLocal(job: OutboxItem) {
       method: job.kind === "pagada" ? job.payment?.method ?? null : null,
       merged: false,
       createdBy: job.base.creadoPor ?? null,
+      baristaId: job.base.baristaId ?? null,
       items: job.snapshot.order.map((l) => ({ key: l.id, name: l.name, qty: l.qty })),
       pagos: [],
     };

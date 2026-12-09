@@ -82,6 +82,23 @@ describe("resumirVentas", () => {
   });
 });
 
+describe("cafés por barista", () => {
+  it("credits the barista who made it, else who rang it up, and counts coffee units", () => {
+    const r = resumirVentas(
+      [
+        orden({ at: "08:00", baristaId: "andres", createdBy: "pipe", items: [{ key: "latte", name: "Latte", qty: 2, cafe: true }, { key: "agua", name: "Agua", qty: 1 }] }),
+        orden({ at: "09:00", createdBy: "pipe", items: [{ key: "tinto", name: "Tinto", qty: 3, cafe: true }] }),
+        orden({ at: "10:00", createdBy: null, baristaId: null, items: [{ key: "agua", name: "Agua", qty: 1 }] }),
+        orden({ at: "11:00", status: "pendiente", baristaId: "andres", items: [{ key: "tinto", name: "Tinto", qty: 5, cafe: true }] }),
+      ],
+      { periodo: "hoy", now: NOW },
+    );
+    const by = Object.fromEntries(r.personas.map((p) => [p.id ?? "-", { pedidos: p.pedidos, cafes: p.cafes }]));
+    expect(by).toEqual({ andres: { pedidos: 1, cafes: 2 }, pipe: { pedidos: 1, cafes: 3 }, "-": { pedidos: 1, cafes: 0 } });
+    expect(r.cafes).toBe(5);
+  });
+});
+
 describe("labels and goal", () => {
   it("words the comparison", () => {
     expect(etiquetaComparacion("hoy", NOW)).toBe("el domingo pasado a esta hora");

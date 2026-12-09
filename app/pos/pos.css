@@ -641,7 +641,7 @@
 .app.light { --vt-past: #d9c27a; }
 .app .vt-top .h2 { white-space: nowrap; }
 .app .vt-sub { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.app .vt-seg-body { display: none; }
+.app .seg.vt-seg-body { display: none; }
 .app .vt-body { gap: 20px; padding: 20px; }
 .app .vt-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .app .vt-side { width: 420px; flex-shrink: 0; display: flex; flex-direction: column; gap: 16px; min-height: 0; }
@@ -650,7 +650,8 @@
 .app .vt-h .muted { font-size: 13px; }
 .app .vt-none { font-size: 14px; margin: 0; }
 .app .vt-kpis { display: flex; gap: 12px; }
-.app .vt-kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 20px; display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
+.app .vt-kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 20px; display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; container-type: inline-size; }
+.app .vt-kpi .v .ui-money { font-size: min(1em, 12.5cqi); }
 .app .vt-kpi .v { font-size: 36px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .app .vt-kpi .d { font-size: 13px; font-weight: 600; color: var(--muted); }
 .app .vt-kpi .v.long { font-size: 26px; line-height: 36px; }
@@ -674,11 +675,19 @@
 .app .vt-hours .hcol:first-child .vt-tip { left: 0; transform: none; }
 .app .vt-hours .hcol:last-child .vt-tip { left: auto; right: 0; transform: none; }
 .app .vt-bar { gap: 8px; }
-.app .vt-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
-.app .vt-person { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.app .vt-pn { display: block; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app .vt-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.app .vt-person { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 12px 14px; border-radius: 14px; background: var(--surface-2); }
+.app .vt-pwho { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.app .vt-pwho .avatar { background: var(--surface); }
+.app .vt-pid { min-width: 0; }
+.app .vt-pn { display: block; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .app .vt-ps { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.app .vt-pv { font-weight: 700; white-space: nowrap; }
+.app .vt-pstats { display: grid; grid-template-columns: auto auto 1fr; gap: 16px; align-items: end; }
+.app .vt-stat { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.app .vt-stat:last-child { text-align: right; }
+.app .vt-stat b { font-size: 20px; line-height: 24px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.app .vt-stat small { font-size: 12px; font-weight: 600; color: var(--muted); }
+.app .vt-stat.cafe b { color: var(--text); }
 .app .vt-top8 { gap: 4px; flex: 1; min-height: 0; overflow-y: auto; }
 .app .vt-top8 .vt-h { padding-bottom: 6px; }
 .app .vt-rank { display: flex; align-items: center; gap: 12px; min-height: 44px; }
@@ -693,7 +702,7 @@
 .app .vt-pay { gap: 2px; }
 .app .vt-pay .h2 { padding-bottom: 6px; }
 .app .vt-pay .pay { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 15px; }
-.app .vt-pay .pct { width: 48px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.app .vt-pay .pct { width: 56px; flex-shrink: 0; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .app .vt-pay .amt { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .app .vt-verify { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 4px; }
 .app .vt-verify .btn { height: 44px; font-size: 13px; }
@@ -721,7 +730,7 @@
 }
 @media (max-width: 600px) {
   .app .vt-seg-top, .app .vt-top .clock, .app .tb-ventas { display: none; }
-  .app .vt-seg-body { display: flex; flex-shrink: 0; }
+  .app .seg.vt-seg-body { display: flex; flex-shrink: 0; }
   .app .vt-seg-body button { flex: 1; justify-content: center; padding: 0 8px; }
   .app .vt-body { padding: 12px; gap: 12px; }
   .app .vt-sub { font-size: 12px; }

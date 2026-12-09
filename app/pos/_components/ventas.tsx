@@ -191,7 +191,7 @@ export function VentasPage() {
             <section className="grow vt-main" aria-label="Resumen">
               <Kpis d={shown} />
               <PorHora r={r} />
-              <PorBarista r={r} nombres={shown.nombres} />
+              <PorBarista r={r} nombres={shown.nombres} local={shown.local} />
             </section>
             <aside className="vt-side">
               <MasVendidos r={r} periodo={shown.periodo} />
@@ -350,16 +350,20 @@ function PorHora({ r }: { r: ResumenVentas }) {
   );
 }
 
-function PorBarista({ r, nombres }: { r: ResumenVentas; nombres: Record<string, string> }) {
+function PorBarista({ r, nombres, local }: { r: ResumenVentas; nombres: Record<string, string>; local: boolean }) {
   const s = usePos();
   const catalog = useCatalog();
   const nameOf = (id: string | null) => {
-    if (!id) return "Sin persona";
+    if (!id) return null;
     return nombres[id] || catalog.equipo.find((m) => m.id === id)?.name || (s.person?.id === id ? s.person.name : "") || "Alguien del equipo";
   };
+  const firstName = (n: string) => n.trim().split(/\s+/)[0] || n;
   return (
     <div className="card tight vt-bar" aria-labelledby="vt-pb">
-      <h2 id="vt-pb" className="h2">Por barista</h2>
+      <div className="vt-h">
+        <h2 id="vt-pb" className="h2">Por barista</h2>
+        {!local && r.cafes > 0 && <span className="muted">{plural(r.cafes, "café", "cafés")} en total</span>}
+      </div>
       {r.personas.length === 0 ? (
         <p className="muted vt-none">Nadie ha vendido todavía.</p>
       ) : (
@@ -368,12 +372,29 @@ function PorBarista({ r, nombres }: { r: ResumenVentas; nombres: Record<string, 
             const name = nameOf(p.id);
             return (
               <div key={p.id ?? "-"} className="vt-person">
-                <span className="avatar">{initials(name)}</span>
-                <span className="grow">
-                  <span className="vt-pn">{name.split(" ")[0] || name}</span>
-                  <span className="muted vt-ps">desde {clockOf(p.desde)}</span>
-                </span>
-                <span className="num vt-pv">{p.pedidos} · <span className="ui-money">{money(p.total)}</span></span>
+                <div className="vt-pwho">
+                  <span className="avatar">{name ? initials(name) : "?"}</span>
+                  <span className="vt-pid">
+                    <span className="vt-pn">{name ? firstName(name) : "Sin barista"}</span>
+                    <span className="muted vt-ps">desde {clockOf(p.desde)}</span>
+                  </span>
+                </div>
+                <div className="vt-pstats">
+                  {!local && (
+                    <span className="vt-stat cafe">
+                      <b>{p.cafes}</b>
+                      <small>{p.cafes === 1 ? "café" : "cafés"}</small>
+                    </span>
+                  )}
+                  <span className="vt-stat">
+                    <b>{p.pedidos}</b>
+                    <small>{p.pedidos === 1 ? "pedido" : "pedidos"}</small>
+                  </span>
+                  <span className="vt-stat">
+                    <b className="ui-money">{money(p.total)}</b>
+                    <small>vendido</small>
+                  </span>
+                </div>
               </div>
             );
           })}
