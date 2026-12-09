@@ -42,7 +42,6 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     redirect(`/turno/equipo${q.size ? `?${q}` : ""}`);
   }
 
-  const showPair = sp.device === "1";
   return (
     <main className="lg-app">
       <section className="lg-card narrow" aria-labelledby="lg-title">
@@ -60,8 +59,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <GoogleSignInButton next={next} />
         <div className="lg-sep">o con contraseña</div>
         <PasswordForm next={next} />
-        {/* Pairing is for the shop's tablet / register: hidden on phones unless asked for (?device=1). */}
-        <Link href="/emparejar" className={`lg-link ${showPair ? "inline-flex" : "hidden md:inline-flex"}`}>
+        {/* Pairing is for the shop's tablet / register; always shown (a portrait tablet is phone-width). */}
+        <Link href="/emparejar" className="lg-link inline-flex">
           ¿Es una tablet o la caja? Emparejar este dispositivo
         </Link>
       </section>
