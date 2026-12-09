@@ -10,8 +10,12 @@ export const metadata = { title: "Ayuda · Comanda" };
 export default async function AyudaPage({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
   const ctx = await requireEquipo(withQuery("/turno/ayuda", sp, ["c"]));
-  const pedida = param(sp, "c");
-  const [conversaciones, mensajes] = await Promise.all([listarConversaciones(ctx), pedida ? mensajesDe(ctx, pedida) : Promise.resolve([])]);
+  // On the shared tablet the history would show one person's chats to everybody: start blank there.
+  const pedida = ctx.actor.viaDevice ? null : param(sp, "c");
+  const [conversaciones, mensajes] = await Promise.all([
+    ctx.actor.viaDevice ? Promise.resolve([]) : listarConversaciones(ctx),
+    pedida ? mensajesDe(ctx, pedida) : Promise.resolve([]),
+  ]);
   const abierta = pedida && conversaciones.some((c) => c.id === pedida) ? pedida : null;
   return (
     <AyudaScreen

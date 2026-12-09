@@ -38,7 +38,8 @@ export async function POST(req: Request) {
     conversacionId ? mensajesDe(ctx, conversacionId) : Promise.resolve([]),
     getPosCatalog({ organizationId: ctx.organizationId, userId: null, orgName: "", client: ctx.admin }),
     ctx.admin.from("organizations").select("name").eq("id", ctx.organizationId).maybeSingle(),
-    contextoPersona(ctx).catch((e) => {
+    // On the shared tablet the answer must not carry this person's pay or turnos.
+    (ctx.actor.viaDevice ? Promise.resolve(undefined) : contextoPersona(ctx)).catch((e) => {
       console.error("[asistente] contexto", e);
       return undefined;
     }),
