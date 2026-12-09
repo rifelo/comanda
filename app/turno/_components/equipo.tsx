@@ -51,7 +51,11 @@ export function EquipoShell({
   children: React.ReactNode;
 }) {
   const [novOpen, setNovOpen] = React.useState(!!novedadAbierta && !!novedad);
-  const nav: NavItem[] = React.useMemo(() => EQUIPO_TABS.map((t) => (t.id === "tareas" && atrasadas > 0 ? { ...t, badge: atrasadas } : t)), [atrasadas]);
+  const nav: NavItem[] = React.useMemo(
+    () =>
+      EQUIPO_TABS.filter((t) => t.id !== "turnos" || actor.viaDevice).map((t) => (t.id === "tareas" && atrasadas > 0 ? { ...t, badge: atrasadas } : t)),
+    [atrasadas, actor.viaDevice],
+  );
   const profile = { name: actor.name || "—", role: actor.role };
   const actionsForSheet = {
     switchPerson: signOutLocal,

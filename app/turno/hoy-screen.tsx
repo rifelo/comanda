@@ -11,8 +11,6 @@ import type { TurnoBoardData, TurnoShift } from "@/lib/turno/server";
 import type { HoyExtras } from "@/lib/turno/reads";
 import { EquipoShell, type EquipoActor, type NovedadCtx } from "./_components/equipo";
 import { TareaRow, useAutoRefresh, useTareas } from "./_components/tareas";
-import { EquipoHoy } from "./_components/equipo-hoy";
-import type { FilaEquipo } from "@/lib/turno/llegada";
 
 const INVENTARIO_RE = /insumo|faltante|inventario|se est[aá] acabando/i;
 
@@ -61,7 +59,6 @@ export function HoyScreen({
   extras,
   actor,
   novedadAbierta,
-  equipo = [],
 }: {
   data: TurnoBoardData;
   shiftId: string | null;
@@ -70,7 +67,6 @@ export function HoyScreen({
   extras: HoyExtras;
   actor: EquipoActor;
   novedadAbierta?: boolean;
-  equipo?: FilaEquipo[];
 }) {
   useAutoRefresh();
   const shift = data.turnos.find((t) => t.instance.id === shiftId) ?? null;
@@ -176,7 +172,6 @@ export function HoyScreen({
             </Card>
 
             <div className="w-full md:w-[320px] lg:w-[380px] shrink-0 flex flex-col gap-4 sm:gap-5">
-              <EquipoHoy filas={equipo} />
               <Card aria-labelledby="hoy-caja">
                 <span id="hoy-caja" className="ui-label">
                   Debería haber en caja

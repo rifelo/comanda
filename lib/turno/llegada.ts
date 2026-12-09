@@ -16,7 +16,8 @@ import { esRelevo } from "@/lib/caja/turno";
  * · The main turno (Matutino, Noche…) is opened through «Abrir el turno»
  *   (base → inventory count → opening tasks), so the caller sends the person
  *   there instead of stamping it — the count before opening still applies.
- * · «Me voy» hands over an auxiliar turno with the same code.
+ * · «Terminar turno» hands over an auxiliar turno with a new code; the main
+ *   barista goes to «Cerrar el turno».
  */
 
 export type Sede = { orgId: string; restaurantId: string; tz: string };
@@ -76,6 +77,8 @@ export type TurnoDeHoy = {
   personaId: string | null;
   abiertoPor: string | null;
   cerrado: boolean;
+  /** ISO, when it was handed over. */
+  cerradoAt: string | null;
 };
 
 const minutos = (hhmm: string) => {
@@ -95,7 +98,7 @@ export async function turnosDeHoy(admin: SupabaseClient, sede: Sede): Promise<Tu
   const [{ data: inst }, { data: asg }] = await Promise.all([
     admin
       .from("shift_instances")
-      .select("id, template_id, status, opened_by, template:checklist_templates!inner(name, inicio, fin, active)")
+      .select("id, template_id, status, opened_by, closed_at, template:checklist_templates!inner(name, inicio, fin, active)")
       .eq("restaurant_id", sede.restaurantId)
       .eq("date", date),
     admin.from("weekly_assignments").select("template_id, member_id, puesto_id").eq("restaurant_id", sede.restaurantId).eq("week_start", isoMonday(date)).eq("dia_idx", idx),
@@ -115,6 +118,7 @@ export async function turnosDeHoy(admin: SupabaseClient, sede: Sede): Promise<Tu
         personaId: (a?.member_id as string | undefined) ?? null,
         abiertoPor: (r.opened_by as string | null) ?? null,
         cerrado: r.status === "closed",
+        cerradoAt: (r.closed_at as string | null) ?? null,
       };
     })
     .filter((x): x is TurnoDeHoy => !!x)
@@ -136,6 +140,13 @@ export type ResultadoLlegada = {
   principal: { instanceId: string; nombre: string } | null;
 };
 
+/** The earlier main turno, opened by someone else, that still has to hand the drawer to `p`. */
+function relevoPendiente(hoy: TurnoDeHoy[], p: TurnoDeHoy, profileId: string): TurnoDeHoy | undefined {
+  return hoy.find(
+    (t) => t.instanceId !== p.instanceId && !t.auxiliar && !t.cerrado && !!t.abiertoPor && t.abiertoPor !== profileId && minutos(t.inicio) < minutos(p.inicio) && esRelevo(hoy, t.instanceId),
+  );
+}
+
 /** Open what belongs to this person now. */
 export async function abrirAlLlegar(admin: SupabaseClient, sede: Sede, profileId: string): Promise<ResultadoLlegada> {
   const ahora = nowInTz(sede.tz);
@@ -153,10 +164,7 @@ export async function abrirAlLlegar(admin: SupabaseClient, sede: Sede, profileId
   const p = mios.find((x) => !x.auxiliar && !x.abiertoPor);
   // Relevo: while the turno before (Matutino) still holds the drawer, the tablet
   // stays with it; this person takes it once that turno hands the caja over.
-  const hoy = await turnosDeHoy(admin, sede);
-  const antes = p
-    ? hoy.find((t) => t.instanceId !== p.instanceId && !t.auxiliar && !t.cerrado && !!t.abiertoPor && t.abiertoPor !== profileId && minutos(t.inicio) < minutos(p.inicio) && esRelevo(hoy, t.instanceId))
-    : undefined;
+  const antes = p ? relevoPendiente(await turnosDeHoy(admin, sede), p, profileId) : undefined;
   return {
     abiertos,
     principal: p && !antes ? { instanceId: p.instanceId, nombre: p.nombre } : null,
@@ -164,7 +172,7 @@ export async function abrirAlLlegar(admin: SupabaseClient, sede: Sede, profileId
   };
 }
 
-/** «Me voy»: hand over an auxiliar turno (pay counts it under this person). */
+/** «Terminar turno»: hand over an auxiliar turno (pay counts it under this person). */
 export async function cerrarAuxiliar(admin: SupabaseClient, sede: Sede, profileId: string, instanceId: string): Promise<{ ok: true; nombre: string } | { ok: false; error: string }> {
   const t = (await turnosDeHoy(admin, sede)).find((x) => x.instanceId === instanceId);
   if (!t || !t.auxiliar) return { ok: false, error: "Ese turno no se entrega así: usa «Cerrar el turno»." };
@@ -184,6 +192,8 @@ export type FilaEquipo = {
   instanceId: string;
   turno: string;
   horario: string;
+  inicio: string;
+  fin: string;
   auxiliar: boolean;
   personaId: string | null;
   persona: string | null;
@@ -191,12 +201,17 @@ export type FilaEquipo = {
   llego: string | null;
   abierto: boolean;
   cerrado: boolean;
+  /** «1:32», when it was handed over. */
+  entrego: string | null;
+  /** Main turno whose person arrived while the turno before still holds the drawer. */
+  esperaA: string | null;
 };
 
-/** «Equipo de hoy» on the tablet: who is scheduled, who arrived, which turno is open. */
+/** The tablet's «Turnos» on the tablet: who is scheduled, who arrived, which turno is open. */
 export async function equipoDeHoy(admin: SupabaseClient, sede: Sede): Promise<FilaEquipo[]> {
   const date = todayInTz(sede.tz);
-  const turnos = (await turnosDeHoy(admin, sede)).filter((t) => t.personaId);
+  const todos = await turnosDeHoy(admin, sede);
+  const turnos = todos.filter((t) => t.personaId);
   const ids = [...new Set(turnos.map((t) => t.personaId as string))];
   if (!ids.length) return [];
   const [{ data: perfiles }, { data: accesos }] = await Promise.all([
@@ -210,22 +225,29 @@ export async function equipoDeHoy(admin: SupabaseClient, sede: Sede): Promise<Fi
       .gte("created_at", new Date(Date.now() - 20 * 3600_000).toISOString())
       .order("created_at", { ascending: true }),
   ]);
-  const llego = new Map<string, string>();
+  // Every good code today per person («6:07», ascending): a row takes the first one inside its own window.
+  const llegadas = new Map<string, string[]>();
   for (const a of accesos ?? []) {
     const at = new Date(a.created_at as string);
-    if (todayInTz(sede.tz, at) !== date || llego.has(a.profile_id as string)) continue;
-    llego.set(a.profile_id as string, nowInTz(sede.tz, at));
+    if (todayInTz(sede.tz, at) !== date) continue;
+    const k = a.profile_id as string;
+    llegadas.set(k, [...(llegadas.get(k) ?? []), nowInTz(sede.tz, at)]);
   }
+  const llegoA = (t: TurnoDeHoy) => (llegadas.get(t.personaId as string) ?? []).find((h) => enVentana(t, h)) ?? null;
   const nombre = new Map((perfiles ?? []).map((p) => [p.id as string, (p.full_name as string | null) ?? ""]));
   return turnos.map((t) => ({
     instanceId: t.instanceId,
     turno: t.nombre,
     horario: `${t.inicio}–${t.fin}`,
+    inicio: t.inicio,
+    fin: t.fin,
     auxiliar: t.auxiliar,
     personaId: t.personaId,
     persona: t.personaId ? (nombre.get(t.personaId) ?? null) : null,
-    llego: t.personaId ? (llego.get(t.personaId) ?? null) : null,
+    llego: t.personaId ? llegoA(t) : null,
     abierto: !!t.abiertoPor,
     cerrado: t.cerrado,
+    entrego: t.cerradoAt ? nowInTz(sede.tz, new Date(t.cerradoAt)) : null,
+    esperaA: t.auxiliar || t.abiertoPor || t.cerrado ? null : (relevoPendiente(todos, t, t.personaId as string)?.nombre ?? null),
   }));
 }

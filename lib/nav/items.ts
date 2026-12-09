@@ -55,6 +55,8 @@ export type NavItem = {
 
 // ── Cara Equipo (tablet compartida + teléfono del barista) ──────────
 export const EQUIPO_TABS: NavItem[] = [
+  // Shop tablet only (EquipoShell drops it on phones): start / end turnos with the Payo code.
+  { id: "turnos", href: "/turno/equipo", label: "Turnos", icon: "equipo", match: ["/turno/equipo"] },
   { id: "hoy", href: "/turno", label: "Hoy", icon: "hoy", exact: ["/turno"] },
   { id: "tareas", href: "/turno/tareas", label: "Tareas", icon: "tareas", match: ["/turno/tareas"] },
   { id: "caja", href: "/turno/caja", label: "Caja", icon: "caja", match: ["/turno/caja"] },

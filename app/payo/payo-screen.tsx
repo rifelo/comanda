@@ -889,7 +889,7 @@ function CodigoTablet() {
             <p className="m-0 font-slab text-[40px] leading-[44px] tracking-[0.18em] tabular-nums" aria-label={c ? `Código ${c.codigo.split("").join(" ")}` : "Cargando código"}>
               {c ? c.codigo : "····"}
             </p>
-            <p className="m-0 text-[13px] leading-[18px]">En la tablet toca tu nombre y escríbelo. Cambia en {resta} s.</p>
+            <p className="m-0 text-[13px] leading-[18px]">En la tablet, en «Turnos», toca «Empezar turno» o «Terminar turno» y escríbelo. Cambia en {resta} s.</p>
           </>
         )}
       </div>

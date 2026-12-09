@@ -3,11 +3,7 @@
 import { entregarTurno } from "@/lib/turno/entrega";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { headers } from "next/headers";
-import { listTurnoRoster, requireTurnoContext, type TurnoContext } from "@/lib/turno/server";
-import { getPosDeviceFromCookie } from "@/lib/pos/devices";
-import { getAuth } from "@/lib/neon/auth";
-import { abrirAlLlegar, cerrarAuxiliar, turnosDeHoy, validarCodigo, type Sede } from "@/lib/turno/llegada";
+import { requireTurnoContext, type TurnoContext } from "@/lib/turno/server";
 import { tareasPendientes } from "@/lib/inventario/agente/db";
 import { todayInTz } from "@/lib/utils";
 
@@ -258,88 +254,5 @@ export async function closeTurnoAs(input: unknown): Promise<Simple> {
     return { ok: true };
   } catch (err) {
     return fail(err, "No se pudo cerrar el turno.");
-  }
-}
-
-const LlegadaSchema = z.object({ profile_id: z.string().uuid(), codigo: z.string().regex(/^\d{4}$/, "Son 4 números.") });
-const SalidaSchema = LlegadaSchema.extend({ shift_instance_id: z.string().uuid() });
-
-type Llegada = { ok: true; mensaje: string; ir?: string } | { ok: false; error: string };
-
-/** The tablet only (paired device) and someone on this sede's team. */
-async function tabletYPersona(profileId: string): Promise<{ ctx: TurnoContext; sede: Sede; deviceId: string; nombre: string } | { error: string }> {
-  const ctx = await requireTurnoContext();
-  const device = ctx.actor.viaDevice ? await getPosDeviceFromCookie() : null;
-  if (!device) return { error: "La llegada se marca en la tablet del local." };
-  const persona = (await listTurnoRoster(ctx)).find((p) => p.id === profileId);
-  if (!persona) return { error: "Esa persona no está en el equipo de esta sede." };
-  return { ctx, sede: { orgId: ctx.organizationId, restaurantId: ctx.restaurantId, tz: ctx.sede.tz }, deviceId: device.id, nombre: persona.name.split(" ")[0] };
-}
-
-/**
- * «Llegué» from «Equipo de hoy» on the tablet, with the code Payo shows on
- * that person's phone. Their auxiliar turno opens right away and the tablet
- * stays with whoever is using it. Someone whose main turno is still closed
- * takes the tablet (session switch) and goes to «Abrir el turno».
- */
-export async function llegadaEnTablet(input: unknown): Promise<Llegada> {
-  const parsed = LlegadaSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Escribe los 4 números de Payo." };
-  try {
-    const t = await tabletYPersona(parsed.data.profile_id);
-    if ("error" in t) return { ok: false, error: t.error };
-    const v = await validarCodigo(t.ctx.admin, t.sede, t.deviceId, parsed.data.profile_id, parsed.data.codigo);
-    if (!v.ok) return v;
-    const r = await abrirAlLlegar(t.ctx.admin, t.sede, parsed.data.profile_id);
-    revalidatePath("/turno");
-    if (r.principal) {
-      if (parsed.data.profile_id !== t.ctx.actor.profileId) {
-        await getAuth().api.entrarComoMiembro({ body: { userId: parsed.data.profile_id }, headers: await headers() });
-      }
-      return { ok: true, mensaje: `Hola, ${t.nombre}. Abre el turno ${r.principal.nombre}.`, ir: `/turno/abrir?turno=${r.principal.instanceId}` };
-    }
-    if (r.esperaRelevo) {
-      return {
-        ok: true,
-        mensaje: `Llegó ${t.nombre}. Primero el ${r.esperaRelevo.turno} hace el arqueo de entrega en Caja; después toca «Abrir turno» en Equipo de hoy.`,
-      };
-    }
-    return {
-      ok: true,
-      mensaje: r.abiertos.length ? `Llegó ${t.nombre}: ${r.abiertos.join(" y ")} abierto.` : `Llegó ${t.nombre}.`,
-    };
-  } catch (err) {
-    return fail(err, "No se pudo marcar la llegada.");
-  }
-}
-
-/**
- * «Me voy» with the Payo code: the auxiliar hands over right here (counts for
- * their pay); the main barista takes the tablet into «Cerrar el turno».
- */
-export async function salidaEnTablet(input: unknown): Promise<Llegada> {
-  const parsed = SalidaSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Escribe los 4 números de Payo." };
-  try {
-    const t = await tabletYPersona(parsed.data.profile_id);
-    if ("error" in t) return { ok: false, error: t.error };
-    const v = await validarCodigo(t.ctx.admin, t.sede, t.deviceId, parsed.data.profile_id, parsed.data.codigo);
-    if (!v.ok) return v;
-    const turno = (await turnosDeHoy(t.ctx.admin, t.sede)).find((x) => x.instanceId === parsed.data.shift_instance_id);
-    if (turno && !turno.auxiliar) {
-      // The main turno closes through «Cerrar el turno» (tareas, arqueo, entrega), as this person.
-      if (turno.cerrado) return { ok: false, error: "Ese turno ya se entregó." };
-      if (turno.personaId !== parsed.data.profile_id && turno.abiertoPor !== parsed.data.profile_id) return { ok: false, error: "Ese turno no es tuyo." };
-      if (parsed.data.profile_id !== t.ctx.actor.profileId) {
-        await getAuth().api.entrarComoMiembro({ body: { userId: parsed.data.profile_id }, headers: await headers() });
-      }
-      return { ok: true, mensaje: `${t.nombre}, cierra el ${turno.nombre}.`, ir: `/turno/cerrar?turno=${turno.instanceId}` };
-    }
-    const r = await cerrarAuxiliar(t.ctx.admin, t.sede, parsed.data.profile_id, parsed.data.shift_instance_id);
-    if (!r.ok) return r;
-    revalidatePath("/turno");
-    return { ok: true, mensaje: `${t.nombre} entregó ${r.nombre}. ¡Gracias!` };
-  } catch (err) {
-    return fail(err, "No se pudo entregar el turno.");
   }
 }
