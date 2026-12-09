@@ -24,7 +24,7 @@ export function Rentabilidad({ r, esHoy }: { r: RentabilidadDia; esHoy: boolean 
   if (r.ventas === 0) {
     return (
       <div data-testid="rentabilidad" className="text-muted" style={{ border: "1px solid var(--line)", background: "var(--surface)", padding: "16px 18px", fontSize: 15, borderRadius: 16 }}>
-        Sin ventas pagadas {esHoy ? "todavía" : "ese día"}. Los costos fijos del día son {posMoney(r.fijos.dia)}: eso es lo que hay que cubrir.
+        Sin ventas pagadas {esHoy ? "todavía" : "ese día"}. Los costos fijos del día son <span className="ui-money">{posMoney(r.fijos.dia)}</span>: eso es lo que hay que cubrir.
       </div>
     );
   }
@@ -61,13 +61,13 @@ export function Rentabilidad({ r, esHoy }: { r: RentabilidadDia; esHoy: boolean 
           />
           <div className="flex items-baseline justify-between" style={{ gap: 12, marginTop: 8, paddingTop: 10, borderTop: "1px solid var(--line)" }}>
             <span style={{ fontSize: 13, fontWeight: 700 }}>{gana ? "Utilidad neta del día" : "Pérdida del día"}</span>
-            <span className="ui-num" style={{ fontSize: 26, lineHeight: 1, color: gana ? "var(--ok)" : "var(--late)" }}>{money(r.utilidadNeta)}</span>
+            <span className="ui-num" style={{ fontSize: 26, lineHeight: 1, color: gana ? "var(--ok)" : "var(--late)" }}><span className="ui-money">{money(r.utilidadNeta)}</span></span>
           </div>
           {r.equilibrio != null && avance != null ? (
             <div style={{ marginTop: 14 }}>
               <div className="flex flex-wrap items-baseline justify-between" style={{ gap: "2px 10px", fontSize: 13.5 }}>
                 <span>
-                  Punto de equilibrio: <b className="ui-num">{posMoney(r.equilibrio)}</b> en ventas
+                  Punto de equilibrio: <b className="ui-num"><span className="ui-money">{posMoney(r.equilibrio)}</span></b> en ventas
                 </span>
                 <span className="text-muted ui-num">
                   {r.ventas >= r.equilibrio ? `superado por ${posMoney(r.ventas - r.equilibrio)}` : `faltan ${posMoney(r.equilibrio - r.ventas)}`} · {avance} %
@@ -86,12 +86,12 @@ export function Rentabilidad({ r, esHoy }: { r: RentabilidadDia; esHoy: boolean 
           <ul style={{ margin: 0, paddingLeft: 16, display: "grid", gap: 9, fontSize: 15, lineHeight: 1.45 }}>
             {porMil != null ? (
               <li>
-                De cada <b>$1.000</b> vendidos quedan <b className="ui-num">{posMoney(porMil)}</b> después de insumos.
+                De cada <b>$1.000</b> vendidos quedan <b className="ui-num"><span className="ui-money">{posMoney(porMil)}</span></b> después de insumos.
               </li>
             ) : null}
             {top ? (
               <li>
-                Lo que más ganancia dejó: <b>{top.name}</b> · <span className="ui-num">{posMoney(top.utilidad)}</span> en {top.unidades} {top.unidades === 1 ? "unidad" : "unidades"}.
+                Lo que más ganancia dejó: <b>{top.name}</b> · <span className="ui-num"><span className="ui-money">{posMoney(top.utilidad)}</span></span> en {top.unidades} {top.unidades === 1 ? "unidad" : "unidades"}.
               </li>
             ) : null}
             {peorCat ? (
@@ -119,8 +119,8 @@ export function Rentabilidad({ r, esHoy }: { r: RentabilidadDia; esHoy: boolean 
               {cats.map((c) => (
                 <div key={c.categoria} className="flex items-baseline" style={{ gap: 8, fontSize: 13.5 }}>
                   <span style={{ flex: 1, minWidth: 0 }}>{c.categoria}</span>
-                  <span className="ui-num text-muted">{posMoney(c.ingreso)}</span>
-                  <span className="ui-num" style={{ width: 70, textAlign: "right", fontWeight: 700 }}>{money(c.utilidad)}</span>
+                  <span className="ui-num text-muted"><span className="ui-money">{posMoney(c.ingreso)}</span></span>
+                  <span className="ui-num" style={{ width: 70, textAlign: "right", fontWeight: 700 }}><span className="ui-money">{money(c.utilidad)}</span></span>
                   <span className="ui-num" style={{ width: 38, textAlign: "right", color: tonoMargen(c.margen, c.categoria) }}>{c.margen ?? "—"} %</span>
                 </div>
               ))}
@@ -148,9 +148,9 @@ export function Rentabilidad({ r, esHoy }: { r: RentabilidadDia; esHoy: boolean 
         <div className={`grid ${COLS}`} style={{ gap: 8, padding: "10px 14px", borderTop: "1px solid var(--line)", fontSize: 15, fontWeight: 700 }}>
           <span>Total</span>
           <span className="ui-num" style={{ textAlign: "right" }}>{r.productos.reduce((s, p) => s + p.unidades, 0)}</span>
-          <span className="ui-num hidden sm:block" style={{ textAlign: "right" }}>{posMoney(r.ventas)}</span>
-          <span className="ui-num hidden sm:block" style={{ textAlign: "right" }}>{posMoney(r.costoVenta)}</span>
-          <span className="ui-num" style={{ textAlign: "right" }}>{money(r.utilidadBruta)}</span>
+          <span className="ui-num hidden sm:block" style={{ textAlign: "right" }}><span className="ui-money">{posMoney(r.ventas)}</span></span>
+          <span className="ui-num hidden sm:block" style={{ textAlign: "right" }}><span className="ui-money">{posMoney(r.costoVenta)}</span></span>
+          <span className="ui-num" style={{ textAlign: "right" }}><span className="ui-money">{money(r.utilidadBruta)}</span></span>
           <span className="ui-num" style={{ textAlign: "right" }}>{r.margenBruto ?? "—"} %</span>
         </div>
       </div>
@@ -178,9 +178,9 @@ function FilaProducto({ p, first }: { p: ProductoRentable; first: boolean }) {
         </span>
       </span>
       <span className="ui-num" style={{ textAlign: "right" }}>{p.unidades}</span>
-      <span className="ui-num hidden sm:block" style={{ textAlign: "right" }}>{posMoney(p.ingreso)}</span>
-      <span className="ui-num text-muted hidden sm:block" style={{ textAlign: "right" }}>{posMoney(p.costo)}</span>
-      <span className="ui-num" style={{ textAlign: "right", fontWeight: 700 }}>{money(p.utilidad)}</span>
+      <span className="ui-num hidden sm:block" style={{ textAlign: "right" }}><span className="ui-money">{posMoney(p.ingreso)}</span></span>
+      <span className="ui-num text-muted hidden sm:block" style={{ textAlign: "right" }}><span className="ui-money">{posMoney(p.costo)}</span></span>
+      <span className="ui-num" style={{ textAlign: "right", fontWeight: 700 }}><span className="ui-money">{money(p.utilidad)}</span></span>
       <span className="ui-num" style={{ textAlign: "right", fontWeight: 700, color: p.sinCosto ? "var(--late)" : tonoMargen(p.margen, p.categoria) }}>
         {p.sinCosto ? "?" : `${p.margen ?? "—"} %`}
       </span>

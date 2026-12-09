@@ -218,7 +218,7 @@ export function PayoScreen({
                 <Seccion titulo={panel.esAdmin ? `Pagos de la semana del ${panel.comprobantes[0].semana}` : "Mis comprobantes de pago"}>
                   {panel.esAdmin && panel.comprobantes.length > 1 && (
                     <p className="m-0 text-[15px] leading-[21px]">
-                      Total a pagar: <b>{cop(panel.comprobantes.reduce((s, c) => s + c.neto, 0))}</b> entre {panel.comprobantes.length} personas
+                      Total a pagar: <b><span className="ui-money">{cop(panel.comprobantes.reduce((s, c) => s + c.neto, 0))}</span></b> entre {panel.comprobantes.length} personas
                     </p>
                   )}
                   {panel.comprobantes.map((c) => (
@@ -902,17 +902,17 @@ function Dinero({ d }: { d: PanelPayo["dinero"] }) {
     <section className="rounded-[24px] border-2 border-[#502b1c] p-4 flex flex-col gap-1" style={{ background: AMARILLO }}>
       <p className="m-0 font-slab text-[13px] leading-[17px] uppercase">Tu dinero acumulado</p>
       <p className="m-0 font-slab text-[34px] leading-[40px] tabular-nums">
-        {cop(d.monto)}
+        <span className="ui-money">{cop(d.monto)}</span>
       </p>
       <p className="m-0 text-[15px] leading-[21px]">
         {d.turnos ? `${d.turnos} ${d.turnos === 1 ? "turno" : "turnos"} · ${horasTxt(d.horas)} sin pagar` : "Aún no tienes turnos por pagar."}
       </p>
       {d.ultimo ? (
         <p className="m-0 text-[15px] leading-[21px] font-bold">
-          +{cop(d.ultimo.monto)} · {d.ultimo.turno} {d.ultimo.dia.toLowerCase()}
+          +<span className="ui-money">{cop(d.ultimo.monto)}</span> · {d.ultimo.turno} {d.ultimo.dia.toLowerCase()}
         </p>
       ) : null}
-      <p className="m-0 mt-1 text-[13px] leading-[18px]">Cada turno que entregas suma sus horas × {cop(d.tarifa)}.</p>
+      <p className="m-0 mt-1 text-[13px] leading-[18px]">Cada turno que entregas suma sus horas × <span className="ui-money">{cop(d.tarifa)}</span>.</p>
     </section>
   );
 }
@@ -930,7 +930,7 @@ function ComprobanteCard({ c, admin }: { c: TarjetaComprobante; admin?: boolean 
           {c.adelantos ? ` · −${cop(c.adelantos)} adelanto` : ""}
         </p>
         <p className="m-0 text-[20px] leading-7 tabular-nums" style={DISPLAY}>
-          {cop(c.neto)}
+          <span className="ui-money">{cop(c.neto)}</span>
         </p>
       </div>
       <a href={`/api/pagos/comprobante/${c.id}`} target="_blank" rel="noopener" className="shrink-0 inline-flex items-center rounded-full px-4 min-h-11 text-[15px] font-bold" style={{ background: CAFE, color: CREMA }}>

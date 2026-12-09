@@ -31,7 +31,7 @@ export function DatafonoPage() {
       <div className="body pay-grid">
         <section className="card pay-main pay-poster" aria-labelledby="dt">
           <span id="dt" className="pay-poster-t">Cobra en el datáfono Bold</span>
-          <span className="huge">{money(total)}</span>
+          <span className="huge"><span className="ui-money">{money(total)}</span></span>
           <span className="muted pay-poster-s" style={{ maxWidth: 540 }}>Digita este monto en el datáfono y espera el voucher «Aprobado». El POS no habla con el datáfono: aquí solo se registra que ya cobraste.</span>
           <div className="pay-pills">
             <span className="pill pay-pill">Tarjeta débito / crédito</span>
@@ -43,7 +43,7 @@ export function DatafonoPage() {
         <section className="pay-side pay-col" aria-label="Registro del voucher">
           <span className="label" style={{ fontSize: 15 }}>Antes de confirmar</span>
           <Chk on={chk[0]} onToggle={() => toggle(0)}>El datáfono dice «Aprobado»</Chk>
-          <Chk on={chk[1]} onToggle={() => toggle(1)}>El voucher dice exactamente {money(total)}</Chk>
+          <Chk on={chk[1]} onToggle={() => toggle(1)}>El voucher dice exactamente <span className="ui-money">{money(total)}</span></Chk>
           <label style={{ display: "flex", flexDirection: "column", gap: 6, paddingTop: 4 }}>
             <span className="label">Número de aprobación del voucher <span style={{ fontWeight: 400 }}>· opcional, sirve para cuadrar con Bold</span></span>
             <input

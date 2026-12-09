@@ -146,13 +146,13 @@ export function MixtoPage() {
           <div className="card pay-amt" style={{ gap: 12 }}>
             <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
               <span className="label" style={{ fontSize: 16 }}>Total del pedido</span>
-              <span style={{ fontSize: 34, fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>{money(total)}</span>
+              <span style={{ fontSize: 34, fontWeight: 800, fontVariantNumeric: "tabular-nums" }}><span className="ui-money">{money(total)}</span></span>
             </div>
             <div role="img" aria-label={`Pagado ${money(paid)} de ${money(total)}`} style={{ height: 12, background: "var(--surface-2)", borderRadius: 6, overflow: "hidden" }}>
               <div style={{ height: 12, width: `${pct}%`, background: "var(--ok)", borderRadius: 6, transition: "width .25s" }} />
             </div>
             <div className="muted" style={{ display: "flex", justifyContent: "space-between", fontSize: 15 }}>
-              <span>Pagado {money(paid)}</span>
+              <span>Pagado <span className="ui-money">{money(paid)}</span></span>
               <span>{pagos.length === 1 ? "1 pago" : `${pagos.length} pagos`}</span>
             </div>
           </div>
@@ -172,7 +172,7 @@ export function MixtoPage() {
                       <span style={{ fontSize: 18, fontWeight: 700 }}>{PAY_METHOD_LABEL[p.method]}{p.customer ? ` · ${p.customer}` : ""}</span>
                       <span className="muted" style={{ fontSize: 14 }}>{detalle(p)}</span>
                     </span>
-                    <span style={{ fontSize: 22, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{money(p.amount)}</span>
+                    <span style={{ fontSize: 22, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}><span className="ui-money">{money(p.amount)}</span></span>
                     <button type="button" className="icon-btn" onClick={() => quitar(p)} disabled={busy} aria-label={`Quitar el pago en ${PAY_METHOD_LABEL[p.method].toLowerCase()} de ${money(p.amount)}`}>
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
                     </button>
@@ -184,7 +184,7 @@ export function MixtoPage() {
 
           <div className="card" style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", background: "var(--late-soft)", borderColor: "var(--late-soft)", color: "var(--late)", padding: "16px 22px" }}>
             <span style={{ fontSize: 20, fontWeight: 700 }}>Falta</span>
-            <span style={{ fontSize: 40, fontWeight: 800, fontVariantNumeric: "tabular-nums" }} aria-live="polite">{money(falta)}</span>
+            <span style={{ fontSize: 40, fontWeight: 800, fontVariantNumeric: "tabular-nums" }} aria-live="polite"><span className="ui-money">{money(falta)}</span></span>
           </div>
         </section>
 
@@ -210,7 +210,7 @@ export function MixtoPage() {
 
           <div className="card" style={{ gap: 2, border: "2px solid var(--brand)", padding: "12px 18px" }}>
             <span style={{ fontSize: 15, fontWeight: 600 }}>{isCash ? "Recibido en efectivo" : `Monto en ${PAY_METHOD_LABEL[method].toLowerCase()}`}</span>
-            <span className="mx-amt" aria-live="polite">{money(entered)}</span>
+            <span className="mx-amt" aria-live="polite"><span className="ui-money">{money(entered)}</span></span>
             <span style={{ fontSize: 14, color: over ? "var(--late)" : "var(--muted)", fontWeight: over ? 700 : 400 }}>{hint}</span>
           </div>
 
@@ -252,9 +252,9 @@ export function MixtoPage() {
       {leaving && (
         <div className="scrim" onPointerDown={(e) => { if (e.target === e.currentTarget) setLeaving(false); }}>
           <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="mx-leave" style={{ maxWidth: 520 }}>
-            <h2 id="mx-leave" className="h2" style={{ margin: 0 }}>Este pedido ya tiene {money(paid)} pagados</h2>
+            <h2 id="mx-leave" className="h2" style={{ margin: 0 }}>Este pedido ya tiene <span className="ui-money">{money(paid)}</span> pagados</h2>
             <p className="muted" style={{ margin: 0, fontSize: 16 }}>
-              {pagos.map((p) => `${PAY_METHOD_LABEL[p.method]} ${money(p.amount)}`).join(" · ")}. Faltan {money(falta)}.
+              {pagos.map((p) => `${PAY_METHOD_LABEL[p.method]} ${money(p.amount)}`).join(" · ")}. Faltan <span className="ui-money">{money(falta)}</span>.
             </p>
             <button type="button" className="btn lg block strong" onClick={() => closeMixto("pedidos")}>Dejarlo pendiente con lo pagado</button>
             <button type="button" className="btn lg block ghost" onClick={() => setLeaving(false)}>Seguir cobrando</button>

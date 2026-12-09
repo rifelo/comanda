@@ -96,7 +96,7 @@ export function VerificacionDetalle({ conteo }: { conteo: ConteoPanel }) {
                         <td className="cmd-num" style={{ ...td, textAlign: "right", fontWeight: 700, whiteSpace: "nowrap" }}>{cantidad(l.counted, l)}</td>
                         <td className="cmd-num" style={{ ...td, textAlign: "right", fontWeight: 600, color, whiteSpace: "nowrap" }}>
                           {d === 0 ? "cuadra" : `${d > 0 ? "+" : ""}${cantidad(d, l)}`}
-                          {v < 0 && <span style={{ display: "block", fontSize: 12 }}>−{posMoney(-v)}</span>}
+                          {v < 0 && <span style={{ display: "block", fontSize: 12 }}>−<span className="ui-money">{posMoney(-v)}</span></span>}
                         </td>
                         <td style={td}>
                           <span style={pill(est.tono)}>{est.label}</span>

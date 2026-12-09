@@ -59,12 +59,12 @@ export default async function ProveedoresPage() {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12 }}>
           <div style={card}>
             <div style={kicker}>Se debe</div>
-            <div className="cmd-num" style={{ fontSize: 26, fontWeight: 700, marginTop: 4, color: debeTotal ? "var(--red)" : "var(--text)" }}>{posMoney(debeTotal)}</div>
+            <div className="cmd-num" style={{ fontSize: 26, fontWeight: 700, marginTop: 4, color: debeTotal ? "var(--red)" : "var(--text)" }}><span className="ui-money">{posMoney(debeTotal)}</span></div>
             <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 2 }}>pedidos recibidos sin pagar</div>
           </div>
           <div style={card}>
             <div style={kicker}>Comprado · {DIAS_VENTANA} días</div>
-            <div className="cmd-num" style={{ fontSize: 26, fontWeight: 700, marginTop: 4 }}>{posMoney(compradoTotal)}</div>
+            <div className="cmd-num" style={{ fontSize: 26, fontWeight: 700, marginTop: 4 }}><span className="ui-money">{posMoney(compradoTotal)}</span></div>
             <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 2 }}>en pedidos a proveedores</div>
           </div>
           <div style={card}>
@@ -99,7 +99,7 @@ export default async function ProveedoresPage() {
               <div className="flex flex-wrap" style={{ gap: "4px 14px", fontSize: 13, borderTop: "1px dashed var(--line)", paddingTop: 8 }}>
                 <span>{suyos} ítem{suyos === 1 ? "" : "s"}{bajos ? <b style={{ color: "var(--amber)" }}> · {bajos} por pedir</b> : null}</span>
                 <span style={{ color: "var(--muted)" }}>{r.ultimoPedido ? `último pedido ${fechaCorta(todayInTz(tz, new Date(r.ultimoPedido)))}` : "sin pedidos"}{r.enCamino ? ` · ${r.enCamino} en camino` : ""}</span>
-                {r.debe > 0 && <b className="cmd-num" style={{ color: "var(--red)" }}>Debe {posMoney(r.debe)}</b>}
+                {r.debe > 0 && <b className="cmd-num" style={{ color: "var(--red)" }}>Debe <span className="ui-money">{posMoney(r.debe)}</span></b>}
               </div>
             </Link>
           ))}

@@ -35,7 +35,7 @@ export function PagosClient({ filas, hoy }: { filas: FilaPago[]; hoy: string }) 
   return (
     <div className="flex flex-col gap-3 pt-4">
       <p className="m-0 text-sm text-muted">
-        Por pagar en total: <strong className="text-text">{pesos(total)}</strong>
+        Por pagar en total: <strong className="text-text"><span className="ui-money">{pesos(total)}</span></strong>
       </p>
       {filas.map((f) => {
         const acc = f.cuenta.acumulado;
@@ -52,7 +52,7 @@ export function PagosClient({ filas, hoy }: { filas: FilaPago[]; hoy: string }) 
                   {ultimo ? ` · último pago ${diaDe(ultimo.createdAt, hoy)}` : ""}
                 </p>
               </button>
-              <span className="text-lg font-bold tabular-nums">{pesos(acc.monto)}</span>
+              <span className="text-lg font-bold tabular-nums"><span className="ui-money">{pesos(acc.monto)}</span></span>
               <button type="button" onClick={() => setAbierto(open ? null : f.id)} className="size-9 grid place-items-center rounded-lg hover:bg-surface-2" aria-label="Ver detalle">
                 <ChevronDown size={18} className={open ? "rotate-180" : ""} />
               </button>
@@ -66,7 +66,7 @@ export function PagosClient({ filas, hoy }: { filas: FilaPago[]; hoy: string }) 
                         <span className="flex-1 first-letter:uppercase">
                           {diaLabel(l.date, hoy)} · {l.nombre} · {horaCorta(l.inicio)} – {horaCorta(l.fin)} · {horas(l.horas)}
                         </span>
-                        <span className="tabular-nums">{pesos(l.monto)}</span>
+                        <span className="tabular-nums"><span className="ui-money">{pesos(l.monto)}</span></span>
                       </li>
                     ))}
                   </ul>

@@ -40,16 +40,16 @@ export function Inicio({ esperado, desglose, estado, arqueo, rows, tz, online, n
       <section className="cj-col">
         <div className="cj-card">
           <span className="cj-lab">Debería haber en el cajón</span>
-          <span className="cj-slab cj-big">{plata(esperado)}</span>
+          <span className="cj-slab cj-big"><span className="ui-money">{plata(esperado)}</span></span>
           <button type="button" className="cj-toggle" aria-expanded={abierto} onClick={() => setAbierto((a) => !a)}>
             {abierto ? <IcoArriba /> : <IcoAbajo />} CÓMO SE CALCULA
           </button>
           {abierto && (
             <div className="cj-desglose">
-              <span>Base con la que abrió</span><span>{plata(desglose.baseInicial)}</span>
-              <span>+ Ventas en efectivo (POS{desglose.pagos ? ` · ${desglose.pagos}` : ""})</span><span>{plata(desglose.efectivo)}</span>
-              <span className="cj-in">+ Entradas ({desglose.nIngresos})</span><span className="cj-in">{plata(desglose.ingresos)}</span>
-              <span className="cj-out">− Salidas ({desglose.nSalidas})</span><span className="cj-out">{plata(desglose.salidas)}</span>
+              <span>Base con la que abrió</span><span><span className="ui-money">{plata(desglose.baseInicial)}</span></span>
+              <span>+ Ventas en efectivo (POS{desglose.pagos ? ` · ${desglose.pagos}` : ""})</span><span><span className="ui-money">{plata(desglose.efectivo)}</span></span>
+              <span className="cj-in">+ Entradas ({desglose.nIngresos})</span><span className="cj-in"><span className="ui-money">{plata(desglose.ingresos)}</span></span>
+              <span className="cj-out">− Salidas ({desglose.nSalidas})</span><span className="cj-out"><span className="ui-money">{plata(desglose.salidas)}</span></span>
             </div>
           )}
           {desglose.enEspera > 0 && <span className="cj-mute" style={{ fontSize: 12 }}>Incluye {desglose.enEspera} movimiento{desglose.enEspera === 1 ? "" : "s"} en espera.{!online ? " Las ventas en efectivo son las últimas que recibió la tablet." : ""}</span>}
@@ -111,7 +111,7 @@ export function Inicio({ esperado, desglose, estado, arqueo, rows, tz, online, n
                     <span className="cj-row-s ok">{r.motivo === "consignacion" ? "Comprobante subido ✓" : "Factura ✓"}</span>
                   ) : null}
                 </span>
-                <span className={`cj-slab cj-row-monto ${r.tipo === "ingreso" ? "cj-in" : "cj-out"}`}>{r.tipo === "ingreso" ? "+" : "−"} {plata(r.monto)}</span>
+                <span className={`cj-slab cj-row-monto ${r.tipo === "ingreso" ? "cj-in" : "cj-out"}`}>{r.tipo === "ingreso" ? "+" : "−"} <span className="ui-money">{plata(r.monto)}</span></span>
               </button>
             );
           })}

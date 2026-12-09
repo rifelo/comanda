@@ -189,10 +189,10 @@ function ProductoFila({ p }: { p: ProductoListRow }) {
         </span>
         {/* Phone: price + margin stacked on the right. */}
         <span className="md:hidden shrink-0 text-right flex flex-col items-end gap-1">
-          <span className="ui-title ui-num">{pesos(p.price_cop)}</span>
+          <span className="ui-title ui-num"><span className="ui-money">{pesos(p.price_cop)}</span></span>
           {p.lineas > 0 || p.price_cop <= 0 ? <MargenPill margen={p.margin_pct} price={p.price_cop} /> : null}
         </span>
-        <span className="hidden md:block text-right ui-title ui-num">{pesos(p.price_cop)}</span>
+        <span className="hidden md:block text-right ui-title ui-num"><span className="ui-money">{pesos(p.price_cop)}</span></span>
         <span className="hidden md:block text-right ui-num text-muted">{p.lineas > 0 ? pesos(p.cost_cop) : "—"}</span>
         <span className="hidden md:flex justify-end">{p.lineas > 0 || p.price_cop <= 0 ? <MargenPill margen={p.margin_pct} price={p.price_cop} /> : <span className="text-muted">—</span>}</span>
       </Link>

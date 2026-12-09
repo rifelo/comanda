@@ -198,8 +198,8 @@ export function Ticket() {
               <button type="button" className="btn ghost sm" style={{ height: 36, fontSize: 13, padding: "0 10px" }} onClick={() => posStore.set({ noteSinGluten: false })}>Quitar</button>
             </div>
           )}
-          {comboSaved > 0 && <span className="save" style={{ alignSelf: "flex-start" }}>Ahorro en combos · {money(comboSaved)}</span>}
-          <div className="total"><span className="t">Total</span><span className={"v" + (empty ? " muted" : "")}>{money(total)}</span></div>
+          {comboSaved > 0 && <span className="save" style={{ alignSelf: "flex-start" }}>Ahorro en combos · <span className="ui-money">{money(comboSaved)}</span></span>}
+          <div className="total"><span className="t">Total</span><span className={"v" + (empty ? " muted" : "")}><span className="ui-money">{money(total)}</span></span></div>
           {hasMissing && <span role="alert" style={{ fontSize: 13, color: "var(--late)", fontWeight: 600 }}>Quita el producto no disponible para continuar.</span>}
           {s.sendError && s.view === "sale" && <span role="alert" style={{ fontSize: 13, color: "var(--late)", fontWeight: 600 }}>{s.sendError}</span>}
           {/* Pedido rápido: cash is one tap — «Exacto» or the bill handed over — and the
@@ -208,7 +208,7 @@ export function Ticket() {
           <div className="qc" role="group" aria-label="Cobrar en efectivo">
             <button type="button" className="btn" disabled={!canSend} onClick={() => quickCash(total)}>Exacto</button>
             {(empty ? [] : sugerenciasEfectivo(total)).map((n) => (
-              <button key={n} type="button" className="btn" disabled={!canSend} onClick={() => quickCash(n)}>{money(n)}</button>
+              <button key={n} type="button" className="btn" disabled={!canSend} onClick={() => quickCash(n)}><span className="ui-money">{money(n)}</span></button>
             ))}
             <button type="button" className="btn ghost" disabled={!canSend} onClick={() => startTender("efectivo")}>Otro monto</button>
           </div>
@@ -371,7 +371,7 @@ function LineaRapida({ idx, line }: { idx: number; line: OrderLine }) {
             {line.kind === "combo" && <span className="save" style={{ marginRight: 6 }}>Combo</span>}
             {line.name}
           </span>
-          <span className="ls"><b className="lp">{money(unit * line.qty)}</b>{sub ? ` · ${sub}` : ""}</span>
+          <span className="ls"><b className="lp"><span className="ui-money">{money(unit * line.qty)}</span></b>{sub ? ` · ${sub}` : ""}</span>
         </div>
         {conNombre && <CampoNombre idx={idx} line={line} />}
         <button type="button" className="ql-x" onClick={() => changeQty(idx, -1)} aria-label={`Quitar un ${line.name}`}>

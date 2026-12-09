@@ -228,7 +228,7 @@ function Acciones({ o, paso, domiciliarios, compacto }: { o: PosOrder; paso: Pas
     );
   }
   // Pick-up waiting at the counter, or a delivery / nearby point on its way.
-  if (!pagado) return <button type="button" className="btn wa-btn" onClick={cobrar}>Cobrar {money(Math.max(0, o.total - o.paid))}</button>;
+  if (!pagado) return <button type="button" className="btn wa-btn" onClick={cobrar}>Cobrar <span className="ui-money">{money(Math.max(0, o.total - o.paid))}</span></button>;
   if (o.entregadaAt) return null;
   return (
     <button type="button" className={`btn ${e === "en_camino" && paso.tipo === "domicilio" ? "ghost" : "ok"} wa-btn`} onClick={entregar}>

@@ -78,8 +78,8 @@ export function FichaCapasPos({ filas, visual, price, price16 }: { filas: FilaFi
           {visual && <p className="fc-visual"><span className="label">Cómo se ve</span> {visual}</p>}
           {price16 != null && (
             <div className="fc-precios">
-              <span className="fc-precio"><span className="label">12 oz</span><b className="num">{money(price)}</b></span>
-              <span className="fc-precio"><span className="label">16 oz</span><b className="num">{money(price16)}</b></span>
+              <span className="fc-precio"><span className="label">12 oz</span><b className="num"><span className="ui-money">{money(price)}</span></b></span>
+              <span className="fc-precio"><span className="label">16 oz</span><b className="num"><span className="ui-money">{money(price16)}</span></b></span>
             </div>
           )}
         </div>

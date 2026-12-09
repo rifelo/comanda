@@ -78,20 +78,20 @@ export function EfectivoPage() {
         <section className="pay-main pay-col" aria-label="Montos">
           <div className="card pay-amt" style={{ gap: 10 }}>
             <span className="label" style={{ fontSize: 16 }}>Total a cobrar</span>
-            <span className="huge sm">{money(total)}</span>
+            <span className="huge sm"><span className="ui-money">{money(total)}</span></span>
           </div>
 
           <div className="card pay-amt" style={{ gap: 10, border: "2px solid var(--brand)" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
               <span className="label" style={{ fontSize: 16, color: "var(--text)" }}>Recibido del cliente</span>
             </div>
-            <span className="huge sm" aria-live="polite">{money(k.received)}</span>
+            <span className="huge sm" aria-live="polite"><span className="ui-money">{money(k.received)}</span></span>
           </div>
 
           {state === "short" && (
             <div className="card grow pay-state" style={{ background: "var(--late-soft)", borderColor: "var(--late-soft)", color: "var(--late)" }}>
               <span className="pay-state-t">Faltan</span>
-              <span className="huge">{money(-diff)}</span>
+              <span className="huge"><span className="ui-money">{money(-diff)}</span></span>
               {!s.split && k.received > 0 ? (
                 <button type="button" className="btn strong" style={{ marginTop: 8, height: 56, fontSize: 17 }} onClick={() => void startMixto(k.received)} disabled={s.sending}>
                   {s.sending ? "Guardando…" : `Pagar ${money(-diff)} con otro método`}
@@ -104,14 +104,14 @@ export function EfectivoPage() {
           {state === "exact" && (
             <div className="card grow pay-state" style={{ background: "var(--ok-soft)", borderColor: "var(--ok-soft)", color: "var(--ok)" }}>
               <span className="pay-state-t">Pago exacto</span>
-              <span className="huge">{money(0)}</span>
+              <span className="huge"><span className="ui-money">{money(0)}</span></span>
               <span className="pay-state-s" style={{ opacity: 0.85 }}>Sin cambio que entregar</span>
             </div>
           )}
           {state === "change" && (
             <div className="card grow pay-state" style={{ background: "var(--brand-soft)", borderColor: "var(--brand)" }}>
               <span className="pay-state-t">Cambio a entregar</span>
-              <span className="huge">{money(diff)}</span>
+              <span className="huge"><span className="ui-money">{money(diff)}</span></span>
               <span className="pay-state-s muted">Recibido − total</span>
             </div>
           )}
@@ -120,7 +120,7 @@ export function EfectivoPage() {
         <section className="pay-side pay-col" aria-label="Teclado">
           <div className="bills" role="group" aria-label="Sumar al recibido">
             {SUMAS_EFECTIVO.map((b) => (
-              <button key={b} className="bill" type="button" onClick={() => add(b)}>+ {money(b)}</button>
+              <button key={b} className="bill" type="button" onClick={() => add(b)}>+ <span className="ui-money">{money(b)}</span></button>
             ))}
           </div>
           <div className="keypad" role="group" aria-label="Dígitos">

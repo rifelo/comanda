@@ -75,7 +75,7 @@ export function RevisionLinea({ conteoId, linea: l, quien }: { conteoId: string;
       </div>
       {v !== 0 && (
         <p style={{ margin: 0, fontSize: 14, lineHeight: "20px" }}>
-          La diferencia vale <b className="cmd-num">{posMoney(Math.abs(v))}</b>.
+          La diferencia vale <b className="cmd-num"><span className="ui-money">{posMoney(Math.abs(v))}</span></b>.
         </p>
       )}
       {d !== 0 && (

@@ -196,7 +196,7 @@ function VentasCard({ n, className }: { n: NumerosDia; className?: string }) {
           <h2 id="ventas" className="ui-label m-0">
             {n.esHoy ? "Ventas de hoy" : "Ventas del día"}
           </h2>
-          <span className="font-bold ui-num leading-none tracking-[-0.02em] text-[40px] sm:text-[48px]">{posMoney(r.ventas.total)}</span>
+          <span className="font-bold ui-num leading-none tracking-[-0.02em] text-[40px] sm:text-[48px]"><span className="ui-money">{posMoney(r.ventas.total)}</span></span>
           <span className="ui-sub">
             {plural(r.ventas.pedidos, "pedido", "pedidos")}
             {r.ventas.pedidos > 0 ? ` · ticket ${posMoney(r.ventas.ticket)}` : ""}
@@ -213,7 +213,7 @@ function VentasCard({ n, className }: { n: NumerosDia; className?: string }) {
               </span>
             </Pill>
             <span className="ui-sub text-[13px] text-right">
-              vs {previo} · {posMoney(r.comparacion.total)}
+              vs {previo} · <span className="ui-money">{posMoney(r.comparacion.total)}</span>
             </span>
           </span>
         )}
@@ -226,7 +226,7 @@ function VentasCard({ n, className }: { n: NumerosDia; className?: string }) {
           return (
             <div key={m} className="rounded-btn bg-surface-2 px-3 py-3 flex flex-col gap-1 min-w-0" data-testid={`cobro-${m}`}>
               <span className="ui-label truncate">{METODO_LABEL[m]}</span>
-              <span className={cn("ui-num font-bold text-[17px] sm:text-[20px] leading-tight truncate", !c.monto && "text-muted")}>{posMoney(c.monto)}</span>
+              <span className={cn("ui-num font-bold text-[17px] sm:text-[20px] leading-tight truncate", !c.monto && "text-muted")}><span className="ui-money">{posMoney(c.monto)}</span></span>
               <span className="ui-sub text-[12px] ui-num">
                 {share} % · {plural(c.pagos, "cobro", "cobros")}
               </span>
@@ -238,7 +238,7 @@ function VentasCard({ n, className }: { n: NumerosDia; className?: string }) {
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-line pt-3">
         <span className="text-[15px]">
           <span className="ui-label mr-2">Total cobrado</span>
-          <b className="ui-num">{posMoney(r.cobros.total)}</b>
+          <b className="ui-num"><span className="ui-money">{posMoney(r.cobros.total)}</span></b>
         </span>
         <Cuadre cuadre={r.cuadre} vendido={r.ventas.total} />
       </div>
@@ -252,14 +252,14 @@ function Cuadre({ cuadre, vendido }: { cuadre: NumerosDia["resumen"]["cuadre"]; 
   }
   return (
     <span className="text-[13px] text-muted text-right leading-snug">
-      vendido {posMoney(vendido)}
+      vendido <span className="ui-money">{posMoney(vendido)}</span>
       {cuadre.ajustes.map((a) => (
         <span key={a.label}>
           {" "}
-          · <span className="ui-num">{a.monto > 0 ? "+" : "−"}{posMoney(Math.abs(a.monto))}</span> {a.label}
+          · <span className="ui-num">{a.monto > 0 ? "+" : "−"}<span className="ui-money">{posMoney(Math.abs(a.monto))}</span></span> {a.label}
         </span>
       ))}
-      {cuadre.sinExplicar !== 0 ? <b className="text-late"> · {money(cuadre.sinExplicar)} sin explicar</b> : null}
+      {cuadre.sinExplicar !== 0 ? <b className="text-late"> · <span className="ui-money">{money(cuadre.sinExplicar)}</span> sin explicar</b> : null}
     </span>
   );
 }
@@ -401,7 +401,7 @@ function TopCard({ n, className }: { n: NumerosDia; className?: string }) {
                 <span className="ui-num text-muted w-5 text-right text-[13px]">{i + 1}</span>
                 <span className={cn("flex-1 min-w-0 truncate", i === 0 && "font-semibold")}>{p.name}</span>
                 <span className="ui-num font-semibold">{p.unidades}</span>
-                <span className="ui-num text-muted text-[13px] w-[78px] text-right">{posMoney(p.ingreso)}</span>
+                <span className="ui-num text-muted text-[13px] w-[78px] text-right"><span className="ui-money">{posMoney(p.ingreso)}</span></span>
               </div>
               <div aria-hidden className="ml-8 mt-1.5 h-1.5 rounded-full bg-surface-2 overflow-hidden">
                 <div className="h-full rounded-full bg-strong opacity-70" style={{ width: `${Math.max(3, (p.unidades / max) * 100)}%` }} />
@@ -461,7 +461,7 @@ function CajaCard({ n, tz, className }: { n: NumerosDia; tz: string; className?:
                   </Pill>
                 </div>
                 <div className="text-muted ui-num">
-                  contado {posMoney(a.contado)} · deja {posMoney(a.baseDejada)} · entrega {money(a.entrega)}
+                  contado <span className="ui-money">{posMoney(a.contado)}</span> · deja <span className="ui-money">{posMoney(a.baseDejada)}</span> · entrega <span className="ui-money">{money(a.entrega)}</span>
                 </div>
               </li>
             ))}
@@ -469,7 +469,7 @@ function CajaCard({ n, tz, className }: { n: NumerosDia; tz: string; className?:
         </>
       ) : (
         <>
-          <span className="font-bold ui-num leading-none tracking-[-0.02em] text-[40px]">{posMoney(caja.enCaja)}</span>
+          <span className="font-bold ui-num leading-none tracking-[-0.02em] text-[40px]"><span className="ui-money">{posMoney(caja.enCaja)}</span></span>
           <dl className="m-0 flex flex-col text-[14px]">
             <Linea label="Base con la que abrió" hint={caja.baseOrigen === "cierre-anterior" ? "lo que dejó el último cierre" : "sin cierres anteriores"} value={posMoney(caja.base)} />
             <Linea label="Efectivo cobrado" value={posMoney(caja.efectivo)} />
@@ -526,7 +526,7 @@ function AbiertosCard({ n, tz, className }: { n: NumerosDia; tz: string; classNa
             <div className="flex items-baseline gap-2 text-[15px]">
               <b className="ui-num">{o.folio}</b>
               <span className="flex-1 min-w-0 truncate">{o.customer ?? "sin nombre"}</span>
-              <b className="ui-num">{posMoney(o.total - o.abonado)}</b>
+              <b className="ui-num"><span className="ui-money">{posMoney(o.total - o.abonado)}</span></b>
             </div>
             <div className="text-[13px] text-muted">
               <span className={cn("ui-num", o.viejo && "text-late font-semibold")}>
@@ -569,13 +569,13 @@ function GastosCard({ n, className }: { n: NumerosDia; className?: string }) {
                     · {CATEGORIA_GASTO[g.categoria].label} · {CUENTA_GASTO[g.cuenta]}
                   </span>
                 </span>
-                <span className="ui-num font-semibold text-late whitespace-nowrap">−{moneyGasto(g.monto)}</span>
+                <span className="ui-num font-semibold text-late whitespace-nowrap">−<span className="ui-money">{moneyGasto(g.monto)}</span></span>
               </li>
             ))}
           </ul>
           <div className="flex items-baseline justify-between gap-2 text-[14px]">
             <span className="text-muted">Cobrado − gastos</span>
-            <b className="ui-num">{moneyGasto(Math.round((n.resumen.cobros.total - total) * 100) / 100)}</b>
+            <b className="ui-num"><span className="ui-money">{moneyGasto(Math.round((n.resumen.cobros.total - total) * 100) / 100)}</span></b>
           </div>
         </>
       )}
@@ -621,7 +621,7 @@ function CanceladosCard({ n, tz, className }: { n: NumerosDia; tz: string; class
     <Card aria-labelledby="cancelados" className={className}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="cancelados" className="ui-title m-0">
-          Cancelados · {r.cancelados.n} · {posMoney(r.cancelados.total)}
+          Cancelados · {r.cancelados.n} · <span className="ui-money">{posMoney(r.cancelados.total)}</span>
         </h2>
         {r.combinados ? <span className="ui-sub text-[13px]">{plural(r.combinados, "pedido combinado", "pedidos combinados")} no cuentan</span> : null}
       </div>
@@ -632,7 +632,7 @@ function CanceladosCard({ n, tz, className }: { n: NumerosDia; tz: string; class
               <span className="ui-num text-muted w-11">{formatTime(o.createdAt, tz)}</span>
               <b className="ui-num">{o.folio}</b>
               <span className="flex-1 min-w-0 truncate text-muted">{[o.customer, o.notes].filter(Boolean).join(" · ") || "sin nota"}</span>
-              <span className="ui-num">{posMoney(o.total)}</span>
+              <span className="ui-num"><span className="ui-money">{posMoney(o.total)}</span></span>
             </li>
           ))}
         </ul>

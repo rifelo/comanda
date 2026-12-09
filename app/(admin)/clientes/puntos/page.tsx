@@ -34,7 +34,7 @@ export default async function PuntosPage() {
       <PageHeader title="Puntos" back="/clientes" sub={`${clientes.length} clientes · ${total} puntos en total`} />
       <div className="px-4 sm:px-7 flex flex-col gap-4">
         <Banner tone="neutral">
-          Un punto por cada {posMoney(PESOS_POR_PUNTO)} de lo que pidió quien califica y deja su @. El usuario no se verifica: antes de
+          Un punto por cada <span className="ui-money">{posMoney(PESOS_POR_PUNTO)}</span> de lo que pidió quien califica y deja su @. El usuario no se verifica: antes de
           canjear, confirma que la cuenta es de la persona.
         </Banner>
         {clientes.length === 0 ? (

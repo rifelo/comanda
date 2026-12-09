@@ -294,7 +294,7 @@ function PorCobrar({ orders, today, onCancel, onDescuento, onPremio }: { orders:
   return (
     <div className="scroll" style={{ flex: 1, minHeight: 0 }}>
       <p className="cobrar-nota">
-        {orders.length === 1 ? "1 pedido" : `${orders.length} pedidos`} sin pagar de días anteriores · {money(total)}. Al cobrarlos, el dinero sale aparte en el arqueo como «cobros de días anteriores» y la venta queda en su día.
+        {orders.length === 1 ? "1 pedido" : `${orders.length} pedidos`} sin pagar de días anteriores · <span className="ui-money">{money(total)}</span>. Al cobrarlos, el dinero sale aparte en el arqueo como «cobros de días anteriores» y la venta queda en su día.
       </p>
       <div className="orders" aria-label="Pedidos por cobrar">
         {orders.map((o) => {
@@ -357,9 +357,9 @@ export function OrderCard({ o, onCancel, onDescuento, onPremio }: { o: PosOrder;
   if (cancelada) pill = <span className="pill late">{o.mergedInto ? `Combinado en ${o.mergedIntoFolio ? folioTag(o.mergedIntoFolio) : "otro pedido"}` : "Cancelado"}</span>;
   else if (local) pill = <span className={`pill ${local === "failed" ? "late" : ""}`}>{LOCAL_LABEL[local]}</span>;
   else if (o.status === "pagada") pill = <span className="pill ok">Pagado{o.paymentMethod ? ` · ${methodWord(o.paymentMethod)}` : ""}</span>;
-  else if (o.porVerificar === "transferencia" && !o.paid) pill = <span className="pill late">Transferencia por verificar · {money(due)}</span>;
-  else if (partial) pill = <span className="pill brand">Falta por cobrar {money(due)}</span>;
-  else pill = <span className="pill brand">Sin pagar · {money(due)}</span>;
+  else if (o.porVerificar === "transferencia" && !o.paid) pill = <span className="pill late">Transferencia por verificar · <span className="ui-money">{money(due)}</span></span>;
+  else if (partial) pill = <span className="pill brand">Falta por cobrar <span className="ui-money">{money(due)}</span></span>;
+  else pill = <span className="pill brand">Sin pagar · <span className="ui-money">{money(due)}</span></span>;
 
   // WhatsApp orders: where they are in the team's flow, and the courier steps.
   const wa = o.canal === "whatsapp" && !cancelada && !local ? o.waEstado ?? null : null;
@@ -422,12 +422,12 @@ export function OrderCard({ o, onCancel, onDescuento, onPremio }: { o: PosOrder;
         {o.items.map((it) => (
           <li key={it.id}>
             <span>{it.qty} × {it.name}{several && it.customer ? <span className="muted"> · {it.customer}</span> : null}</span>
-            <span className="num" style={{ fontSize: 15, fontWeight: 600 }}>{money(it.qty * it.unitPrice)}</span>
+            <span className="num" style={{ fontSize: 15, fontWeight: 600 }}><span className="ui-money">{money(it.qty * it.unitPrice)}</span></span>
           </li>
         ))}
         <li style={{ borderTop: "1px solid var(--line)", paddingTop: 6, marginTop: 2 }}>
           <b style={{ fontSize: 16 }}>Total</b>
-          <span className="num" style={{ fontSize: 18, fontWeight: 800 }}>{money(o.total)}</span>
+          <span className="num" style={{ fontSize: 18, fontWeight: 800 }}><span className="ui-money">{money(o.total)}</span></span>
         </li>
       </ul>}
       <button type="button" className="ped-det-tg" aria-expanded={open} aria-controls={open ? `${id}-det` : undefined} onClick={() => setOpen((v) => !v)}>
@@ -520,12 +520,12 @@ function OrderDetail({ o, barista, id }: { o: PosOrder; barista: string | null; 
             <li key={it.id}>
               <div className="ped-det-row">
                 <b>{it.qty} × {it.name}</b>
-                <span className="num" style={{ fontSize: 15, fontWeight: 700 }}>{money(it.qty * it.unitPrice)}</span>
+                <span className="num" style={{ fontSize: 15, fontWeight: 700 }}><span className="ui-money">{money(it.qty * it.unitPrice)}</span></span>
               </div>
               {(it.customer || it.qty > 1) && (
                 <div className="muted ped-det-sub">
                   {it.customer && <span>Para {it.customer}</span>}
-                  {it.qty > 1 && <span>{money(it.unitPrice)} c/u</span>}
+                  {it.qty > 1 && <span><span className="ui-money">{money(it.unitPrice)}</span> c/u</span>}
                 </div>
               )}
               {mods.length > 0 && (
@@ -547,7 +547,7 @@ function OrderDetail({ o, barista, id }: { o: PosOrder; barista: string | null; 
         })}
         <li className="ped-det-total">
           <b style={{ fontSize: 16 }}>Total</b>
-          <span className="num" style={{ fontSize: 18, fontWeight: 800 }}>{money(o.total)}</span>
+          <span className="num" style={{ fontSize: 18, fontWeight: 800 }}><span className="ui-money">{money(o.total)}</span></span>
         </li>
       </ul>
       <dl className="ped-det-info">
@@ -560,14 +560,14 @@ function OrderDetail({ o, barista, id }: { o: PosOrder; barista: string | null; 
         {cancelada && (<><dt>Estado</dt><dd>{o.mergedInto ? `Combinado en ${o.mergedIntoFolio ? folioTag(o.mergedIntoFolio) : "otro pedido"}` : "Cancelado"}</dd></>)}
         {o.paidAt && (<><dt>Pagado</dt><dd>{when(o.paidAt)}</dd></>)}
         {o.entregadaAt && (<><dt>Entregado</dt><dd>{when(o.entregadaAt)}</dd></>)}
-        {!cancelada && due > 0 && (<><dt>Falta por cobrar</dt><dd>{money(due)}{o.porVerificar === "transferencia" ? " · transferencia por verificar" : ""}</dd></>)}
+        {!cancelada && due > 0 && (<><dt>Falta por cobrar</dt><dd><span className="ui-money">{money(due)}</span>{o.porVerificar === "transferencia" ? " · transferencia por verificar" : ""}</dd></>)}
         <dt>Pagos</dt>
         <dd>
           {pagos.length ? (
             <ul className="ped-det-pagos">
               {pagos.map((p) => (
                 <li key={p.id}>
-                  <span><b>{methodLabel(p.method)} · {money(p.amount)}</b>{p.customer ? ` · ${p.customer}` : ""}</span>
+                  <span><b>{methodLabel(p.method)} · <span className="ui-money">{money(p.amount)}</span></b>{p.customer ? ` · ${p.customer}` : ""}</span>
                   <span className="muted">
                     {[
                       bogotaClock(p.createdAt),

@@ -49,11 +49,11 @@ export function Ficha({ ficha, tabInicial }: { ficha: ProductoFicha; tabInicial:
           <dl className="flex-1 grid grid-cols-3 gap-2 m-0">
             <div>
               <dt className="ui-label">Precio</dt>
-              <dd className="m-0 ui-title ui-num">{pesos(p.price_cop)}</dd>
+              <dd className="m-0 ui-title ui-num"><span className="ui-money">{pesos(p.price_cop)}</span></dd>
             </div>
             <div>
               <dt className="ui-label">Costo</dt>
-              <dd className="m-0 ui-title ui-num">{pesos(p.cost_cop)}</dd>
+              <dd className="m-0 ui-title ui-num"><span className="ui-money">{pesos(p.cost_cop)}</span></dd>
             </div>
             <div>
               <dt className="ui-label">Margen</dt>

@@ -63,7 +63,7 @@ export function VentasHoraChart({
         <div className="ui-num text-muted" style={{ position: "relative", width: 62, height: PLOT_H, fontSize: 12, flexShrink: 0 }}>
           {ticks.map((v) => (
             <span key={v} style={{ position: "absolute", right: 0, bottom: px(v) - 6, lineHeight: "12px" }}>
-              {posMoney(v)}
+              <span className="ui-money">{posMoney(v)}</span>
             </span>
           ))}
         </div>
@@ -121,7 +121,7 @@ export function VentasHoraChart({
                         className="ui-num"
                         style={{ position: "absolute", bottom: px(h.total) + 4, left: "50%", transform: "translateX(-50%)", fontSize: 12, fontWeight: 700, whiteSpace: "nowrap", color: "var(--text)" }}
                       >
-                        {posMoney(h.total)}
+                        <span className="ui-money">{posMoney(h.total)}</span>
                       </span>
                     ) : null}
                   </button>
@@ -145,9 +145,9 @@ export function VentasHoraChart({
         {cur ? (
           <span>
             <span className="ui-num text-muted">{hh(cur.hora)}–{hh(cur.hora + 1)}</span>{" "}
-            <b className="ui-num">{posMoney(cur.total)}</b> en {cur.pedidos} pedido{cur.pedidos === 1 ? "" : "s"}
+            <b className="ui-num"><span className="ui-money">{posMoney(cur.total)}</span></b> en {cur.pedidos} pedido{cur.pedidos === 1 ? "" : "s"}
             {horaActual === cur.hora ? " (hora en curso)" : ""}
-            <span className="text-muted"> · {previoLabel}: <span className="ui-num">{posMoney(cur.previo)}</span></span>
+            <span className="text-muted"> · {previoLabel}: <span className="ui-num"><span className="ui-money">{posMoney(cur.previo)}</span></span></span>
           </span>
         ) : (
           <span className="text-muted">
@@ -174,8 +174,8 @@ export function VentasHoraChart({
               <tr key={h.hora} style={{ borderTop: "1px solid var(--line)", textAlign: "right" }}>
                 <td style={{ textAlign: "left", padding: "4px 0" }}>{hh(h.hora)}</td>
                 <td style={{ padding: "4px 0" }}>{h.pedidos}</td>
-                <td style={{ padding: "4px 0" }}>{posMoney(h.total)}</td>
-                <td className="text-muted" style={{ padding: "4px 0" }}>{posMoney(h.previo)}</td>
+                <td style={{ padding: "4px 0" }}><span className="ui-money">{posMoney(h.total)}</span></td>
+                <td className="text-muted" style={{ padding: "4px 0" }}><span className="ui-money">{posMoney(h.previo)}</span></td>
               </tr>
             ))}
           </tbody>

@@ -97,7 +97,7 @@ export function PreparacionEditor({ id, unit, rinde: rindeInicial, lineas: inici
               aria-label={`Cantidad de ${l.name}`}
             />
             <span className="ui-sub w-10">{l.unit}</span>
-            <span className="ui-num ui-sub w-24 text-right">{money(parse(l.qty) * l.costo)}</span>
+            <span className="ui-num ui-sub w-24 text-right"><span className="ui-money">{money(parse(l.qty) * l.costo)}</span></span>
             <button type="button" onClick={() => setLineas((ls) => ls.filter((_, j) => j !== i))} aria-label={`Quitar ${l.name}`} className="min-h-11 min-w-11 inline-flex items-center justify-center text-muted bg-transparent border-0 cursor-pointer">
               <Trash2 size={18} aria-hidden />
             </button>
@@ -128,7 +128,7 @@ export function PreparacionEditor({ id, unit, rinde: rindeInicial, lineas: inici
       </div>
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-1 ui-num">
-        <span>Costo de una tanda: <strong>{money(tanda)}</strong></span>
+        <span>Costo de una tanda: <strong><span className="ui-money">{money(tanda)}</span></strong></span>
         <span>
           Costo por {unit}: <strong>{money2(porUnidad)}</strong>
         </span>

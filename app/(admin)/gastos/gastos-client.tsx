@@ -147,8 +147,8 @@ export function NuevoGasto({ today }: { today: string }) {
             {bold.trim() && ingresos === null ? <span style={{ color: "var(--red)" }}>Hay algo que no es un monto.</span> : null}
             {calc && ingresos ? (
               <span className="cmd-num">
-                {ingresos.length} depósitos · {moneyGasto(calc.bruto)} → comisión {moneyGasto(Math.round(calc.comision * 100) / 100)} + 4x1000 {moneyGasto(Math.round(calc.gmf * 100) / 100)} ={" "}
-                <b>{moneyGasto(Math.round((calc.comision + calc.gmf) * 100) / 100)}</b>
+                {ingresos.length} depósitos · <span className="ui-money">{moneyGasto(calc.bruto)}</span> → comisión <span className="ui-money">{moneyGasto(Math.round(calc.comision * 100) / 100)}</span> + 4x1000 <span className="ui-money">{moneyGasto(Math.round(calc.gmf * 100) / 100)}</span> ={" "}
+                <b><span className="ui-money">{moneyGasto(Math.round((calc.comision + calc.gmf) * 100) / 100)}</span></b>
               </span>
             ) : null}
             <span className="flex-1" />

@@ -75,7 +75,7 @@ export function CancelarOverlay({ o, onClose }: { o: PosOrder; onClose: () => vo
           <div role="alert" style={{ background: "var(--late-soft)", color: "var(--late)", borderRadius: 14, padding: "14px 18px", display: "flex", alignItems: "center", gap: 12, fontSize: 15, fontWeight: 600 }}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M12 3l10 18H2z" /><path d="M12 10v5M12 18.5v.5" /></svg>
             <span className="grow">
-              Ya se pagaron {money(paid)}{how ? ` en ${how}` : ""}. Al cancelar, devuélvele ese dinero {name ? `a ${name}` : "al cliente"}.
+              Ya se pagaron <span className="ui-money">{money(paid)}</span>{how ? ` en ${how}` : ""}. Al cancelar, devuélvele ese dinero {name ? `a ${name}` : "al cliente"}.
             </span>
           </div>
         )}

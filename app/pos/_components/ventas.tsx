@@ -273,7 +273,7 @@ function Kpis({ d }: { d: VentasData }) {
     <div className="vt-kpis">
       <div className="vt-kpi">
         <span className="label">Vendido {word}</span>
-        <span className={"v" + (money(r.vendido).length > 9 ? " long" : "")}>{money(r.vendido)}</span>
+        <span className={"v" + (money(r.vendido).length > 9 ? " long" : "")}><span className="ui-money">{money(r.vendido)}</span></span>
         <span className={"d" + (r.vendido > 0 && delta !== null && delta > 0 ? " up" : r.vendido > 0 && delta !== null && delta < 0 ? " down" : "")}>{vsText}</span>
       </div>
       <div className="vt-kpi">
@@ -283,7 +283,7 @@ function Kpis({ d }: { d: VentasData }) {
       </div>
       <div className="vt-kpi">
         <span className="label">Ticket promedio</span>
-        <span className={"v" + (money(r.ticket).length > 9 ? " long" : "")}>{money(r.ticket)}</span>
+        <span className={"v" + (money(r.ticket).length > 9 ? " long" : "")}><span className="ui-money">{money(r.ticket)}</span></span>
         <span className="d">{r.pagadas ? `${dec1(r.itemsPorPedido)} ítems por pedido` : "Sin ventas pagadas"}</span>
       </div>
       <div className="vt-kpi meta">
@@ -338,7 +338,7 @@ function PorHora({ r }: { r: ResumenVentas }) {
               {hover === i && <span className="vt-tip" role="tooltip">{label}</span>}
               <div className="hwell">
                 <div className={"hbar " + kind} style={{ height: `${kind === "future" ? 8 : Math.max(kind === "now" ? 3 : 1, pct)}%` }}>
-                  {isPeak ? <span className="hval">{money(h.total)}</span> : kind === "now" ? <span className="hval">ahora</span> : null}
+                  {isPeak ? <span className="hval"><span className="ui-money">{money(h.total)}</span></span> : kind === "now" ? <span className="hval">ahora</span> : null}
                 </div>
               </div>
               <span className="hlab">{h.hora}</span>
@@ -373,7 +373,7 @@ function PorBarista({ r, nombres }: { r: ResumenVentas; nombres: Record<string, 
                   <span className="vt-pn">{name.split(" ")[0] || name}</span>
                   <span className="muted vt-ps">desde {clockOf(p.desde)}</span>
                 </span>
-                <span className="num vt-pv">{p.pedidos} · {money(p.total)}</span>
+                <span className="num vt-pv">{p.pedidos} · <span className="ui-money">{money(p.total)}</span></span>
               </div>
             );
           })}
@@ -392,7 +392,7 @@ function ComoPagaron({ r, porVerificar }: { r: ResumenVentas; porVerificar: numb
         <div key={p.method} className="pay">
           <span className="pct">{sum ? Math.round((p.amount / sum) * 100) : 0} %</span>
           <span className="grow">{METODO_LABEL[p.method]}</span>
-          <span className="amt">{p.count} · {money(p.amount)}</span>
+          <span className="amt">{p.count} · <span className="ui-money">{money(p.amount)}</span></span>
         </div>
       ))}
       {porVerificar > 0 && (

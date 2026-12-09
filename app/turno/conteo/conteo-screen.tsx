@@ -400,7 +400,7 @@ function ConteoResult({ result, person, bajos, siguiente }: { result: Extract<En
               <span style={{ fontWeight: 600 }}>{l.name}</span>
               <span className="cmd-num" style={{ color: "var(--muted)", fontSize: 12 }}>esperado {l.expected} {l.unit}</span>
               <span className="cmd-num">contado {l.counted} {l.unit}</span>
-              <span className="cmd-num" style={{ fontWeight: 700, color: l.diff < 0 ? "var(--red)" : "var(--amber)", minWidth: 90, textAlign: "right" }}>{l.diff > 0 ? "+" : ""}{l.diff} · {posMoney(Math.abs(l.value))}</span>
+              <span className="cmd-num" style={{ fontWeight: 700, color: l.diff < 0 ? "var(--red)" : "var(--amber)", minWidth: 90, textAlign: "right" }}>{l.diff > 0 ? "+" : ""}{l.diff} · <span className="ui-money">{posMoney(Math.abs(l.value))}</span></span>
             </div>
           ))}
         </div>

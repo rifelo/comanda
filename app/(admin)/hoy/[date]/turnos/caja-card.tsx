@@ -88,7 +88,7 @@ export function CajaCard({ cierre, window: ventana, hasCajaTask, compact }: {
         <div style={{ marginTop: 8, display: "flex", flexWrap: "wrap", gap: 6 }}>
           {cierre.denominaciones.map((d) => (
             <span key={d.valor} className="cmd-num" style={{ fontSize: 13, border: "1px solid var(--rule)", padding: "2px 6px", background: "var(--paper)" }}>
-              {d.cantidad} × {posMoney(d.valor)}
+              {d.cantidad} × <span className="ui-money">{posMoney(d.valor)}</span>
             </span>
           ))}
         </div>

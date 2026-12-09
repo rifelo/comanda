@@ -55,9 +55,9 @@ function ResumenRows({ r }: { r: Resumen }) {
         ) : r.caja.diferencia === 0 ? (
           <Pill tone="ok">Cuadra</Pill>
         ) : r.caja.diferencia < 0 ? (
-          <Pill tone="late">Faltan {plata(-r.caja.diferencia)}</Pill>
+          <Pill tone="late">Faltan <span className="ui-money">{plata(-r.caja.diferencia)}</span></Pill>
         ) : (
-          <Pill tone="brand">Sobran {plata(r.caja.diferencia)}</Pill>
+          <Pill tone="brand">Sobran <span className="ui-money">{plata(r.caja.diferencia)}</span></Pill>
         ),
       )}
       {row("Base para mañana", r.base ? plata(r.base.monto) : null, r.base?.lista ? <Pill tone="ok">Lista</Pill> : <Pill tone="brand">Sin confirmar</Pill>)}

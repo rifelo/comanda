@@ -79,7 +79,7 @@ export function PagosCompra({ compraId, folio, total, pagos, today }: {
                 {p.referencia ? <span style={{ color: "var(--muted)" }}> · ref. {p.referencia}</span> : null}
                 {p.note ? <span style={{ color: "var(--muted)" }}> · {p.note}</span> : null}
               </span>
-              <b className="cmd-num">{posMoney(p.monto)}</b>
+              <b className="cmd-num"><span className="ui-money">{posMoney(p.monto)}</span></b>
               {p.medio !== "efectivo_caja"
                 ? <button type="button" className="cmd-btn ghost sm" onClick={() => void borrar(p)} aria-label={`Borrar el pago de ${posMoney(p.monto)}`}>×</button>
                 : <span style={{ width: 34 }} title="Salió de la caja: se anula desde Caja" />}

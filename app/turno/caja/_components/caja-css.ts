@@ -40,7 +40,7 @@ export const CAJA_CSS = `
 .cj-col { display: flex; flex-direction: column; gap: 14px; min-height: 0; min-width: 0; }
 .cj-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); box-sizing: border-box; padding: 20px 22px; display: flex; flex-direction: column; gap: 12px; }
 .cj-card.soft { border-color: var(--line); padding: 12px 16px; gap: 8px; }
-.cj-big { font-size: 56px; line-height: 1; letter-spacing: -.02em; }
+.cj-big { font-size: 46px; line-height: 1.05; letter-spacing: -.02em; }
 .cj-toggle { height: 44px; margin: 0 -4px; padding: 0 4px; border: none; background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; text-align: left; }
 .cj-desglose { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; font-size: 15px; border-top: 1px solid var(--line); padding-top: 14px; color: var(--muted); }
 .cj-desglose > :nth-child(2n) { font-weight: 600; text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
@@ -144,7 +144,7 @@ export const CAJA_CSS = `
 .cj-den-card-top b { font-size: 18px; }
 .cj-den-card-row { display: flex; align-items: center; gap: 8px; }
 .cj-den-card-row .cj-den-n { flex: 1; width: 0; min-width: 0; }
-.cj-total { font-size: 56px; line-height: 1; }
+.cj-total { font-size: 46px; line-height: 1.05; }
 .cj-info { display: flex; gap: 10px; align-items: flex-start; padding: 14px 16px; border-radius: var(--r-btn); background: var(--surface-2); font-size: 15px; line-height: 1.45; color: var(--muted); }
 
 /* arqueo result */

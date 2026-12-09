@@ -159,7 +159,7 @@ export function OpcionesPage() {
                         {radio ? <span className="radio" /> : <span className="box">{on ? <CheckIcon size={16} /> : null}</span>}
                         <span className="grow">{o.name}</span>
                         {o.delta !== 0
-                          ? <span className="pr">{o.delta > 0 ? "+ " : "− "}{money(Math.abs(o.delta))}</span>
+                          ? <span className="pr">{o.delta > 0 ? "+ " : "− "}<span className="ui-money">{money(Math.abs(o.delta))}</span></span>
                           : radio && g.required ? <span className="pr muted">Incluido</span> : null}
                       </button>
                     );
@@ -199,7 +199,7 @@ export function OpcionesPage() {
           </div>
           <button type="button" className="btn lg grow opc-go" onClick={commit} disabled={missing.length > 0}>
             <span>{goLabel}</span>
-            {!missing.length && <span className="num">{money(unit * qty)}</span>}
+            {!missing.length && <span className="num"><span className="ui-money">{money(unit * qty)}</span></span>}
           </button>
         </div>
 
@@ -259,7 +259,7 @@ function Recomiendale({ productId, productName }: { productId: string; productNa
               <span className="rn">{item.name}</span>
               <span className="rs">La piden en el {Math.round(pct)} % de los pedidos con {productName}</span>
             </span>
-            <span className="rp">{money(item.price)}</span>
+            <span className="rp"><span className="ui-money">{money(item.price)}</span></span>
             {addBtn(`p:${item.id}`, item.name, () => addItem(item.id))}
           </div>
         ))}
@@ -267,9 +267,9 @@ function Recomiendale({ productId, productName }: { productId: string; productNa
           <div key={c.id} className="rec combo-rec">
             <span className="grow" style={{ minWidth: 0 }}>
               <span className="rn">{c.name}</span>
-              {c.saving > 0 && <span className="rs"><span className="save">Ahorro en combos · {money(c.saving)}</span></span>}
+              {c.saving > 0 && <span className="rs"><span className="save">Ahorro en combos · <span className="ui-money">{money(c.saving)}</span></span></span>}
             </span>
-            <span className="rp">{money(c.price)}</span>
+            <span className="rp"><span className="ui-money">{money(c.price)}</span></span>
             {addBtn(`c:${c.id}`, c.name, () => addCombo(c.id))}
           </div>
         ))}
@@ -279,7 +279,7 @@ function Recomiendale({ productId, productName }: { productId: string; productNa
               <span className="rn">{item.name}</span>
               <span className="rs">Quedan pocas · agótala hoy</span>
             </span>
-            <span className="rp">{money(item.price)}</span>
+            <span className="rp"><span className="ui-money">{money(item.price)}</span></span>
             {addBtn(`l:${item.id}`, item.name, () => addItem(item.id))}
           </div>
         ))}

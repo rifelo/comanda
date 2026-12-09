@@ -100,7 +100,7 @@ export function DatosForm({ ficha, tieneReceta }: { ficha: ProductoFicha; tieneR
       </div>
       {tieneReceta ? (
         <p className="ui-sub m-0">
-          Costo {pesos(p.cost_cop)}: sale de la receta y se recalcula solo.
+          Costo <span className="ui-money">{pesos(p.cost_cop)}</span>: sale de la receta y se recalcula solo.
         </p>
       ) : (
         <Field id="d-cost" label="Costo (sin receta)" inputMode="numeric" value={f.cost} onChange={(e) => set("cost", e.target.value.replace(/[^\d.,]/g, ""))} hint="Con una receta, el costo se calcula de sus insumos." error={errors.cost_cop} />

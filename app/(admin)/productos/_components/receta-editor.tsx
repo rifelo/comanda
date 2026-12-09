@@ -102,7 +102,7 @@ export function RecetaEditor({ ficha }: { ficha: ProductoFicha }) {
                   </Link>
                   <div className="ui-sub flex flex-wrap items-center gap-x-2">
                     <span className="ui-num">
-                      {pesos(l.cost_cop, { unit: true })} / {l.unit}
+                      <span className="ui-money">{pesos(l.cost_cop, { unit: true })}</span> / {l.unit}
                     </span>
                     {l.cost_cop <= 0 ? <Pill tone="late">sin costo</Pill> : null}
                     {l.stock <= 0 ? <Pill tone="late">sin stock</Pill> : null}
@@ -113,7 +113,7 @@ export function RecetaEditor({ ficha }: { ficha: ProductoFicha }) {
                   <QtyInput value={q} onChange={(n) => cambiar(l, n)} unit={l.unit} label={`Cantidad de ${l.name}`} />
                   <span className="w-9 ui-sub">{l.unit}</span>
                 </div>
-                <span className="w-[84px] text-right ui-title ui-num">{pesos(lineTotal(q, l.cost_cop))}</span>
+                <span className="w-[84px] text-right ui-title ui-num"><span className="ui-money">{pesos(lineTotal(q, l.cost_cop))}</span></span>
                 <IconButton label={`Quitar ${l.name}`} size="sm" onClick={() => quitar(l)} disabled={removing === l.id}>
                   <Trash2 size={18} aria-hidden />
                 </IconButton>
@@ -133,12 +133,12 @@ export function RecetaEditor({ ficha }: { ficha: ProductoFicha }) {
           <div>
             <div className="ui-label">Costo</div>
             <div className="ui-title ui-num" data-testid="receta-costo">
-              {pesos(resumen.costo)}
+              <span className="ui-money">{pesos(resumen.costo)}</span>
             </div>
           </div>
           <div>
             <div className="ui-label">Precio</div>
-            <div className="ui-title ui-num">{pesos(producto.price_cop)}</div>
+            <div className="ui-title ui-num"><span className="ui-money">{pesos(producto.price_cop)}</span></div>
           </div>
           <div>
             <div className="ui-label">Margen</div>
@@ -148,11 +148,11 @@ export function RecetaEditor({ ficha }: { ficha: ProductoFicha }) {
           </div>
           <div>
             <div className="ui-label">Ganas</div>
-            <div className="ui-title ui-num">{pesos(resumen.utilidad)}</div>
+            <div className="ui-title ui-num"><span className="ui-money">{pesos(resumen.utilidad)}</span></div>
           </div>
           {!resumen.ok && resumen.costo > 0 ? (
             <p className="ui-sub m-0 basis-full">
-              Para llegar a {MARGEN_MIN} %: precio de {pesos(resumen.precioSugerido)} o bajar el costo a {pesos(Math.floor(producto.price_cop * (1 - MARGEN_MIN / 100)))}.
+              Para llegar a {MARGEN_MIN} %: precio de <span className="ui-money">{pesos(resumen.precioSugerido)}</span> o bajar el costo a <span className="ui-money">{pesos(Math.floor(producto.price_cop * (1 - MARGEN_MIN / 100)))}</span>.
             </p>
           ) : null}
         </div>
@@ -198,7 +198,7 @@ function AgregarInsumo({ ficha, usados, onError }: { ficha: ProductoFicha; usado
           <div className="flex-1 min-w-[150px]">
             <div className="ui-title">{sel.name}</div>
             <div className="ui-sub ui-num">
-              {pesos(sel.cost_cop, { unit: true })} / {sel.unit} · hay {cantidad(sel.stock)} {sel.unit}
+              <span className="ui-money">{pesos(sel.cost_cop, { unit: true })}</span> / {sel.unit} · hay {cantidad(sel.stock)} {sel.unit}
             </div>
           </div>
           <QtyInput value={qty} onChange={setQty} unit={sel.unit} label={`Cantidad de ${sel.name}`} />
@@ -208,7 +208,7 @@ function AgregarInsumo({ ficha, usados, onError }: { ficha: ProductoFicha; usado
               Otro
             </Button>
             <Button size="sm" onClick={add} loading={adding} icon={<Plus size={18} aria-hidden />}>
-              Añadir · {pesos(lineTotal(qty, sel.cost_cop))}
+              Añadir · <span className="ui-money">{pesos(lineTotal(qty, sel.cost_cop))}</span>
             </Button>
           </div>
         </div>

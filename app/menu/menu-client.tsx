@@ -523,7 +523,7 @@ function Ficha({ item, seccion, nombre, onAgregar, onClose }: {
                 {item.sizes.map((t, i) => (
                   <button key={t.name} type="button" className="pyt-opcion pyt-opcion--dos" aria-pressed={tamano === i} onClick={() => setTamano(i)}>
                     <strong>{t.name}</strong>
-                    <span>{money(item.price + (opt?.delta ?? 0) + t.delta)}</span>
+                    <span><span className="ui-money">{money(item.price + (opt?.delta ?? 0) + t.delta)}</span></span>
                   </button>
                 ))}
               </div>
@@ -545,7 +545,7 @@ function Ficha({ item, seccion, nombre, onAgregar, onClose }: {
             <div className="pyt-ficha__accion">
               <Cantidad n={n} nombre={item.name} onMenos={() => setN((x) => Math.max(1, x - 1))} onMas={() => setN((x) => Math.min(20, x + 1))} />
               <button type="button" className="pyh-btn pyt-ficha__agregar" onClick={() => onAgregar(opt?.name ?? null, tam?.name ?? null, n, conEtiqueta ? para : null)}>
-                Agregar · {money(precio * n)}
+                Agregar · <span className="ui-money">{money(precio * n)}</span>
               </button>
             </div>
           )}
@@ -670,7 +670,7 @@ function Pedido({ lineas, total, nombre, onNombre, punto, onCambiar, onNombrar, 
               </ul>
               <div className="pyt-total">
                 <span>Total productos</span>
-                <span className="pyh-n">{money(total)}</span>
+                <span className="pyh-n"><span className="ui-money">{money(total)}</span></span>
               </div>
 
               <div className="pyt-campo" role="radiogroup" aria-label="¿Cómo lo recibes?">

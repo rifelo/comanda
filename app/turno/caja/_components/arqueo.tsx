@@ -184,7 +184,7 @@ function Conteo({ today, tz, actorName, online, instanceId, instanceName, baseIn
                 return (
                   <div key={valor} className="cj-den-card" data-on={c > 0 ? "1" : undefined}>
                     <span className="cj-den-card-top">
-                      <b className="cj-slab">{plata(valor)}{valor === 1000 ? <small className="cj-mute" style={{ fontFamily: "var(--font-mono)", fontSize: 11 }}> · moneda</small> : null}</b>
+                      <b className="cj-slab"><span className="ui-money">{plata(valor)}</span>{valor === 1000 ? <small className="cj-mute" style={{ fontFamily: "var(--font-mono)", fontSize: 11 }}> · moneda</small> : null}</b>
                       <span className="cj-mute" style={{ fontSize: 12 }}>= {plata(c * valor)}</span>
                     </span>
                     <span className="cj-den-card-row">
@@ -199,7 +199,7 @@ function Conteo({ today, tz, actorName, online, instanceId, instanceName, baseIn
         <aside className="cj-aside">
           <div className="cj-card" style={{ padding: "18px 20px" }}>
             <span className="cj-lab">Total contado · en vivo</span>
-            <span className="cj-slab cj-total">{plata(contado)}</span>
+            <span className="cj-slab cj-total"><span className="ui-money">{plata(contado)}</span></span>
             <span className="cj-mute" style={{ fontSize: 13 }}>{billetes + monedas} piezas · {billetes} billetes · {monedas} monedas</span>
           </div>
           <div className="cj-info"><IcoInfo />Conteo a ciegas: el esperado se muestra solo después de enviar, para que el conteo sea real.</div>
@@ -209,7 +209,7 @@ function Conteo({ today, tz, actorName, online, instanceId, instanceName, baseIn
               {editBase ? (
                 <input className="cj-field sm" style={{ width: 180 }} inputMode="numeric" autoFocus aria-label="Base con la que abrió" value={baseIni ? String(baseIni) : ""} onChange={(e) => setBaseIni(Number(e.target.value.replace(/\D/g, "").slice(0, 8)) || 0)} />
               ) : (
-                <span className="cj-slab" style={{ fontSize: 24 }}>{plata(baseIni)}</span>
+                <span className="cj-slab" style={{ fontSize: 24 }}><span className="ui-money">{plata(baseIni)}</span></span>
               )}
               <button type="button" className="cj-btn xs" onClick={() => setEditBase((e) => !e)}>{editBase ? "Listo" : "Corregir"}</button>
             </div>
@@ -247,7 +247,7 @@ export function EntradasHoy({ movimientos, tz }: { movimientos: MovVista[]; tz: 
       <button type="button" onClick={() => setAbierto((a) => !a)} aria-expanded={abierto} style={{ all: "unset", cursor: "pointer", display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10 }}>
         <span className="cj-lab">Entradas de hoy · {entradas.length}</span>
         <span style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
-          <b className="cj-in">+ {plata(total)}</b>
+          <b className="cj-in">+ <span className="ui-money">{plata(total)}</span></b>
           <span className="cj-mute" style={{ fontSize: 12 }}>{abierto ? "Ocultar" : "Ver"}</span>
         </span>
       </button>
@@ -262,7 +262,7 @@ export function EntradasHoy({ movimientos, tz }: { movimientos: MovVista[]; tz: 
                 <div key={m.key} style={{ display: "flex", flexDirection: "column", gap: 2, borderTop: "1px solid var(--line, #e5e5e5)", paddingTop: 8 }}>
                   <span className="cj-kv">
                     <span><b>{MOTIVO_CAJA[m.motivo].label}</b> · {hora(m.at, tz)}{m.by ? ` · ${m.by.split(" ")[0]}` : ""}{m.espera ? " · en espera" : ""}</span>
-                    <b className="cj-in">+ {plata(m.monto)}</b>
+                    <b className="cj-in">+ <span className="ui-money">{plata(m.monto)}</span></b>
                   </span>
                   {m.detalle.denominaciones?.length ? (
                     <span style={{ fontSize: 13 }}>{piezasTexto(m.detalle.denominaciones)}</span>
@@ -317,7 +317,7 @@ function Resultado({ tz, online, r, movimientos, baseInicialHint, guardarNota, o
       <div className="cj-split">
         <section className="cj-col">
           <div className="cj-vs">
-            <div className="cj-card"><span className="cj-lab">Contaste</span><span className="cj-slab">{plata(r.contado)}</span></div>
+            <div className="cj-card"><span className="cj-lab">Contaste</span><span className="cj-slab"><span className="ui-money">{plata(r.contado)}</span></span></div>
             <div className="cj-card"><span className="cj-lab">Debería haber</span><span className="cj-slab">{comparable ? plata(r.esperado) : "—"}</span></div>
           </div>
           <div className={`cj-diff ${tone}`}>
@@ -348,27 +348,27 @@ function Resultado({ tz, online, r, movimientos, baseInicialHint, guardarNota, o
         <aside className="cj-aside">
           <span className="cj-lab">De dónde sale el esperado</span>
           <div className="cj-ledger">
-            <div><span><b>Base</b> con la que abrió<br /><small>{baseInicialHint}</small></span><span>{plata(r.baseInicial)}</span></div>
-            <div><span><b>Ventas en efectivo</b> · {r.pagos.count - (r.pagos.anteriores?.count ?? 0)} pago{r.pagos.count - (r.pagos.anteriores?.count ?? 0) === 1 ? "" : "s"} del POS</span><span>+ {plata(r.pagos.efectivo - (r.pagos.anteriores?.efectivo ?? 0))}</span></div>
+            <div><span><b>Base</b> con la que abrió<br /><small>{baseInicialHint}</small></span><span><span className="ui-money">{plata(r.baseInicial)}</span></span></div>
+            <div><span><b>Ventas en efectivo</b> · {r.pagos.count - (r.pagos.anteriores?.count ?? 0)} pago{r.pagos.count - (r.pagos.anteriores?.count ?? 0) === 1 ? "" : "s"} del POS</span><span>+ <span className="ui-money">{plata(r.pagos.efectivo - (r.pagos.anteriores?.efectivo ?? 0))}</span></span></div>
             {(r.pagos.anteriores?.efectivo ?? 0) > 0 && (
-              <div><span><b>Cobros de días anteriores</b> · en efectivo<br /><small>pedidos que quedaron por cobrar; la venta queda en su día</small></span><span>+ {plata(r.pagos.anteriores!.efectivo)}</span></div>
+              <div><span><b>Cobros de días anteriores</b> · en efectivo<br /><small>pedidos que quedaron por cobrar; la venta queda en su día</small></span><span>+ <span className="ui-money">{plata(r.pagos.anteriores!.efectivo)}</span></span></div>
             )}
             {enVentana.map((m) => (
               <div key={m.key}>
                 <span><b>{m.tipo === "ingreso" ? "Entrada" : "Salida"}</b> · {MOTIVO_CAJA[m.motivo].label} · {hora(m.at, tz)}{m.by ? ` · ${m.by.split(" ")[0]}` : ""}<br /><small>“{m.justificacion}”</small>{m.detalle.denominaciones?.length ? <><br /><small>{piezasTexto(m.detalle.denominaciones)}</small></> : null}</span>
-                <span className={m.tipo === "ingreso" ? "cj-in" : "cj-out"}>{m.tipo === "ingreso" ? "+" : "−"} {plata(m.monto)}</span>
+                <span className={m.tipo === "ingreso" ? "cj-in" : "cj-out"}>{m.tipo === "ingreso" ? "+" : "−"} <span className="ui-money">{plata(m.monto)}</span></span>
               </div>
             ))}
-            <div className="tot"><span>Debería haber</span><span>{plata(r.esperado)}</span></div>
+            <div className="tot"><span>Debería haber</span><span><span className="ui-money">{plata(r.esperado)}</span></span></div>
           </div>
           <div className="cj-card soft">
             <span className="cj-lab">Solo informativo · no se cuentan en el cajón</span>
             <div style={{ display: "flex", gap: 16, flexWrap: "wrap", fontSize: 13 }}>
-              <span>Datáfono <b>{plata(r.pagos.datafono)}</b></span>
-              <span>Transferencias <b>{plata(r.pagos.transferencia)}</b></span>
-              <span>Total del turno <b>{plata(r.pagos.efectivo + r.pagos.datafono + r.pagos.transferencia)}</b></span>
+              <span>Datáfono <b><span className="ui-money">{plata(r.pagos.datafono)}</span></b></span>
+              <span>Transferencias <b><span className="ui-money">{plata(r.pagos.transferencia)}</span></b></span>
+              <span>Total del turno <b><span className="ui-money">{plata(r.pagos.efectivo + r.pagos.datafono + r.pagos.transferencia)}</span></b></span>
               {(r.pagos.anteriores?.count ?? 0) > 0 && (
-                <span>Incluye cobros de días anteriores <b>{plata(r.pagos.anteriores!.efectivo + r.pagos.anteriores!.datafono + r.pagos.anteriores!.transferencia)}</b></span>
+                <span>Incluye cobros de días anteriores <b><span className="ui-money">{plata(r.pagos.anteriores!.efectivo + r.pagos.anteriores!.datafono + r.pagos.anteriores!.transferencia)}</span></b></span>
               )}
             </div>
           </div>
@@ -403,8 +403,8 @@ function Justificar({ online, cierre, guardarNota, steps, onNext }: Parameters<t
       <div className="cj-split">
         <section className="cj-col">
           <div className="cj-vs">
-            <div className="cj-card"><span className="cj-lab">Contaste</span><span className="cj-slab">{plata(cierre.contado_cop)}</span></div>
-            <div className="cj-card"><span className="cj-lab">Debería haber</span><span className="cj-slab">{plata(cierre.esperado_cop)}</span></div>
+            <div className="cj-card"><span className="cj-lab">Contaste</span><span className="cj-slab"><span className="ui-money">{plata(cierre.contado_cop)}</span></span></div>
+            <div className="cj-card"><span className="cj-lab">Debería haber</span><span className="cj-slab"><span className="ui-money">{plata(cierre.esperado_cop)}</span></span></div>
           </div>
           <div className={`cj-diff ${d < 0 ? "bad" : "over"}`}>
             <span className="cj-lab" style={{ color: "inherit" }}>Diferencia</span>
@@ -463,7 +463,7 @@ function Relevo({ actorName, tz, online, data, confirmar, onSalir, salirLabel, s
         <section className="cj-col">
           <div className="cj-card soft" style={{ borderColor: "var(--ink)" }}>
             <span className="cj-lab">Todo queda en el cajón para el siguiente turno</span>
-            <span className="cj-slab cj-total">{plata(data.contado)}</span>
+            <span className="cj-slab cj-total"><span className="ui-money">{plata(data.contado)}</span></span>
             <span className="cj-mute" style={{ fontSize: 13 }}>No saques plata. Quien sigue cuenta lo mismo al abrir y lo valida.</span>
           </div>
           {contadas.length > 0 && (
@@ -488,10 +488,10 @@ function Relevo({ actorName, tz, online, data, confirmar, onSalir, salirLabel, s
         <aside className="cj-aside">
           <div className="cj-card soft">
             <span className="cj-lab">Resumen de la entrega</span>
-            <span className="cj-kv"><span>Contado</span><b>{plata(data.contado)}</b></span>
+            <span className="cj-kv"><span>Contado</span><b><span className="ui-money">{plata(data.contado)}</span></b></span>
             <span className="cj-kv"><span>Diferencia</span><b style={{ color: data.diferencia == null ? undefined : data.diferencia < 0 ? "var(--red)" : data.diferencia > 0 ? "var(--amber)" : "var(--green)" }}>{data.diferencia == null ? "—" : plataSigno(data.diferencia)}</b></span>
-            <span className="cj-kv"><span>Queda en el cajón</span><b>{plata(data.contado)}</b></span>
-            <span className="cj-kv"><span>Sale para el dueño</span><b>{plata(0)}</b></span>
+            <span className="cj-kv"><span>Queda en el cajón</span><b><span className="ui-money">{plata(data.contado)}</span></b></span>
+            <span className="cj-kv"><span>Sale para el dueño</span><b><span className="ui-money">{plata(0)}</span></b></span>
           </div>
         </aside>
       </div>
@@ -543,7 +543,7 @@ function BaseCierre({ actorName, tz, online, data, confirmar, ajustar, onSalir, 
     const coin = d.valor < 2000;
     return (
       <div key={d.valor} className="cj-piece" data-on={n > 0 ? "1" : undefined}>
-        <span className="cj-slab cj-piece-v">{plata(d.valor)}</span>
+        <span className="cj-slab cj-piece-v"><span className="ui-money">{plata(d.valor)}</span></span>
         <span className="cj-slab cj-piece-n">{n}</span>
         <span className={`cj-piece-stack ${coin ? "coin" : ""}`} aria-hidden="true">{Array.from({ length: Math.min(n, 8) }, (_, i) => <span key={i} />)}</span>
         <small>{n === 0 ? "todos salen" : `= ${plata(n * d.valor)}`}</small>
@@ -557,10 +557,10 @@ function BaseCierre({ actorName, tz, online, data, confirmar, ajustar, onSalir, 
       <div className="cj-split">
         <section className="cj-col">
           <div className="cj-card soft" style={{ borderColor: "var(--ink)" }}>
-            <span className="cj-lab">Deja esto en el cajón para mañana · base {plata(baseDejada)}</span>
+            <span className="cj-lab">Deja esto en el cajón para mañana · base <span className="ui-money">{plata(baseDejada)}</span></span>
             <span className="cj-mute" style={{ fontSize: 13 }}>Las piezas más pequeñas se quedan; los billetes grandes salen.</span>
           </div>
-          {!plan.exacto && <div className="cj-warn red"><IcoAlerta />Con lo contado no se arma la base exacta: quedan {plata(plan.total)} (faltan {plata(plan.faltante)}). Consigue cambio o ajusta la base.</div>}
+          {!plan.exacto && <div className="cj-warn red"><IcoAlerta />Con lo contado no se arma la base exacta: quedan <span className="ui-money">{plata(plan.total)}</span> (faltan <span className="ui-money">{plata(plan.faltante)}</span>). Consigue cambio o ajusta la base.</div>}
           {contadas.length === 0 ? (
             <div className="cj-empty">No se contó efectivo: no hay piezas para la base.</div>
           ) : (
@@ -585,11 +585,11 @@ function BaseCierre({ actorName, tz, online, data, confirmar, ajustar, onSalir, 
         <aside className="cj-aside">
           <div className="cj-card" style={{ padding: "18px 20px" }}>
             <span className="cj-lab">Entrega · sale del cajón para el dueño</span>
-            <span className="cj-slab cj-total" style={{ color: entrega < 0 ? "var(--red)" : undefined }}>{plataSigno(entrega)}</span>
+            <span className="cj-slab cj-total" style={{ color: entrega < 0 ? "var(--red)" : undefined }}><span className="ui-money">{plataSigno(entrega)}</span></span>
             {resto.length > 0 && (
               <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                 {resto.map((d) => (
-                  <span key={d.valor} className="cj-kv"><span>{d.cantidad} × {plata(d.valor)}</span><b>{plata(d.cantidad * d.valor)}</b></span>
+                  <span key={d.valor} className="cj-kv"><span>{d.cantidad} × <span className="ui-money">{plata(d.valor)}</span></span><b><span className="ui-money">{plata(d.cantidad * d.valor)}</span></b></span>
                 ))}
               </div>
             )}
@@ -597,10 +597,10 @@ function BaseCierre({ actorName, tz, online, data, confirmar, ajustar, onSalir, 
           </div>
           <div className="cj-card soft">
             <span className="cj-lab">Resumen del cierre</span>
-            <span className="cj-kv"><span>Contado</span><b>{plata(data.contado)}</b></span>
+            <span className="cj-kv"><span>Contado</span><b><span className="ui-money">{plata(data.contado)}</span></b></span>
             <span className="cj-kv"><span>Diferencia</span><b style={{ color: data.diferencia == null ? undefined : data.diferencia < 0 ? "var(--red)" : data.diferencia > 0 ? "var(--amber)" : "var(--green)" }}>{data.diferencia == null ? "—" : plataSigno(data.diferencia)}</b></span>
-            <span className="cj-kv"><span>Base que queda</span><b>{plata(plan.total)}</b></span>
-            <span className="cj-kv"><span>Entrega</span><b>{plataSigno(entrega)}</b></span>
+            <span className="cj-kv"><span>Base que queda</span><b><span className="ui-money">{plata(plan.total)}</span></b></span>
+            <span className="cj-kv"><span>Entrega</span><b><span className="ui-money">{plataSigno(entrega)}</span></b></span>
             {plan.lineas.length > 0 && <span className="cj-mute" style={{ fontSize: 12 }}>{describirLineas(plan.lineas, plata)}</span>}
           </div>
           <div className="cj-grow" />

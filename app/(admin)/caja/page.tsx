@@ -85,8 +85,8 @@ export default async function CajaAdminPage({ searchParams }: { searchParams: Pr
             return (
               <div className="text-muted" style={{ fontSize: 13, marginBottom: 6, display: "flex", gap: 16, flexWrap: "wrap" }}>
                 <span>Entradas y salidas · 7 días · {vivos.length}</span>
-                <span>entró <b className="cmd-num" style={{ color: "var(--green)" }}>{posMoney(t.ingresos)}</b></span>
-                <span>salió <b className="cmd-num" style={{ color: "var(--red)" }}>{posMoney(t.salidas)}</b></span>
+                <span>entró <b className="cmd-num" style={{ color: "var(--green)" }}><span className="ui-money">{posMoney(t.ingresos)}</span></b></span>
+                <span>salió <b className="cmd-num" style={{ color: "var(--red)" }}><span className="ui-money">{posMoney(t.salidas)}</span></b></span>
                 <Link href="/turno/caja" style={{ color: "var(--ink)" }}>abrir Caja en la tablet →</Link>
               </div>
             );
@@ -123,7 +123,7 @@ export default async function CajaAdminPage({ searchParams }: { searchParams: Pr
                   {falta && <span style={{ color: "var(--amber)", fontWeight: 700 }}> · por confirmar: {falta}</span>}
                   {m.anuladoAt && <span style={{ color: "var(--red)", fontWeight: 700 }}> · anulado{m.anuladoBy ? ` por ${m.anuladoBy}` : ""}{m.anuladoMotivo ? `: «${m.anuladoMotivo}»` : ""}</span>}
                 </span>
-                <span className="cmd-num" style={{ fontWeight: 700, whiteSpace: "nowrap", color: m.tipo === "ingreso" ? "var(--green)" : "var(--red)", textDecoration: m.anuladoAt ? "line-through" : undefined }}>{m.tipo === "ingreso" ? "+" : "−"}{posMoney(m.monto)}</span>
+                <span className="cmd-num" style={{ fontWeight: 700, whiteSpace: "nowrap", color: m.tipo === "ingreso" ? "var(--green)" : "var(--red)", textDecoration: m.anuladoAt ? "line-through" : undefined }}>{m.tipo === "ingreso" ? "+" : "−"}<span className="ui-money">{posMoney(m.monto)}</span></span>
               </div>
             );
           })}
@@ -184,11 +184,11 @@ export default async function CajaAdminPage({ searchParams }: { searchParams: Pr
                         </td>
                         <td style={{ padding: "8px" }}>{c.shift_name ?? "—"}</td>
                         <td style={{ padding: "8px", whiteSpace: "nowrap" }}>{c.counted_by_name ?? "—"}</td>
-                        <td className="cmd-num" style={{ padding: "8px", textAlign: "right" }}>{posMoney(c.base_inicial_cop)}</td>
-                        <td className="cmd-num" style={{ padding: "8px", textAlign: "right", color: noPos ? "var(--muted)" : undefined }}>{noPos ? "—" : posMoney(c.efectivo_cop)}{c.anteriores_efectivo_cop > 0 && <div className="text-muted" style={{ fontSize: 12 }}>incl. {posMoney(c.anteriores_efectivo_cop)} de días anteriores</div>}</td>
-                        <td className="cmd-num" style={{ padding: "8px", textAlign: "right" }}>{posMoney(c.contado_cop)}</td>
+                        <td className="cmd-num" style={{ padding: "8px", textAlign: "right" }}><span className="ui-money">{posMoney(c.base_inicial_cop)}</span></td>
+                        <td className="cmd-num" style={{ padding: "8px", textAlign: "right", color: noPos ? "var(--muted)" : undefined }}>{noPos ? "—" : posMoney(c.efectivo_cop)}{c.anteriores_efectivo_cop > 0 && <div className="text-muted" style={{ fontSize: 12 }}>incl. <span className="ui-money">{posMoney(c.anteriores_efectivo_cop)}</span> de días anteriores</div>}</td>
+                        <td className="cmd-num" style={{ padding: "8px", textAlign: "right" }}><span className="ui-money">{posMoney(c.contado_cop)}</span></td>
                         <td className="cmd-num" style={{ padding: "8px", textAlign: "right", color: noPos ? "var(--muted)" : tone, fontWeight: 700 }}>{noPos ? "—" : money(c.diferencia_cop)}</td>
-                        <td className="cmd-num" style={{ padding: "8px", textAlign: "right", fontWeight: 700 }}>{posMoney(c.base_dejada_cop)}</td>
+                        <td className="cmd-num" style={{ padding: "8px", textAlign: "right", fontWeight: 700 }}><span className="ui-money">{posMoney(c.base_dejada_cop)}</span></td>
                         <td style={{ padding: "8px", fontSize: 14, lineHeight: 1.4, minWidth: 180 }}>
                           <span style={{ color: baseEstado(c).color, fontWeight: 700, fontSize: 15 }}>{baseEstado(c).label}</span>
                           {c.base_denominaciones.length > 0 && <div className="text-muted">{describirLineas(c.base_denominaciones, posMoney)}</div>}
@@ -196,7 +196,7 @@ export default async function CajaAdminPage({ searchParams }: { searchParams: Pr
                             <div style={{ color: "var(--red)" }}>encontró {c.base_encontrada_cop != null ? posMoney(c.base_encontrada_cop) : "—"}{c.base_validada_nota ? ` · “${c.base_validada_nota}”` : ""}{c.base_validada_by_name ? ` · ${c.base_validada_by_name}` : ""}</div>
                           )}
                         </td>
-                        <td className="cmd-num" style={{ padding: "8px", textAlign: "right", color: entrega < 0 ? "var(--red)" : undefined }}>{money(entrega)}</td>
+                        <td className="cmd-num" style={{ padding: "8px", textAlign: "right", color: entrega < 0 ? "var(--red)" : undefined }}><span className="ui-money">{money(entrega)}</span></td>
                         <td style={{ padding: "8px 0 8px 8px", whiteSpace: "nowrap" }}>
                           <span style={{ fontSize: 15, color: st.color, fontWeight: 700 }}>{st.label}</span>
                           {c.note && <span className="text-muted" title={c.note} style={{ marginLeft: 6 }}>✎</span>}
