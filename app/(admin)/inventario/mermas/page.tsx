@@ -46,7 +46,7 @@ export default async function MermasPage({ searchParams }: { searchParams: Promi
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
           <div style={card}>
             <div style={{ fontSize: 10.5, letterSpacing: ".14em", textTransform: "uppercase", color: "var(--muted)" }}>Costo perdido</div>
-            <div className="cmd-num" style={{ fontSize: 30, fontWeight: 700, marginTop: 4, color: r.costo ? "var(--red)" : "var(--ink)" }}>{posMoney(r.costo)}</div>
+            <div className="cmd-num" style={{ fontSize: 30, fontWeight: 700, marginTop: 4, color: r.costo ? "var(--red)" : "var(--ink)" }}><span className="ui-money">{posMoney(r.costo)}</span></div>
             <div style={{ fontSize: 12, color: "var(--ink-2)", marginTop: 2 }}>{r.n} {r.n === 1 ? "merma" : "mermas"} · {PERIODOS.find((p) => p.dias === dias)?.label.toLowerCase()}</div>
           </div>
           <div style={card}>
@@ -55,7 +55,7 @@ export default async function MermasPage({ searchParams }: { searchParams: Promi
             {r.porMotivo.map((m) => (
               <div key={m.motivo} style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 12.5, padding: "3px 0" }}>
                 <span>{MOTIVO_MERMA[m.motivo].label} <span style={{ color: "var(--muted)" }}>· {m.n}</span></span>
-                <span className="cmd-num" style={{ fontWeight: 700 }}>{posMoney(m.costo)}</span>
+                <span className="cmd-num" style={{ fontWeight: 700 }}><span className="ui-money">{posMoney(m.costo)}</span></span>
               </div>
             ))}
           </div>
@@ -65,7 +65,7 @@ export default async function MermasPage({ searchParams }: { searchParams: Promi
             {r.porPersona.map((p) => (
               <div key={p.quien} style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 12.5, padding: "3px 0" }}>
                 <span>{p.quien} <span style={{ color: "var(--muted)" }}>· {p.n}</span></span>
-                <span className="cmd-num" style={{ fontWeight: 700 }}>{posMoney(p.costo)}</span>
+                <span className="cmd-num" style={{ fontWeight: 700 }}><span className="ui-money">{posMoney(p.costo)}</span></span>
               </div>
             ))}
           </div>
@@ -82,7 +82,7 @@ export default async function MermasPage({ searchParams }: { searchParams: Promi
                 <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: "var(--red)", border: "1px solid var(--red)", borderRadius: 3, padding: "1px 6px", marginLeft: 8 }}>{MOTIVO_MERMA[m.motivo].label}</span>
                 <span style={{ display: "block", fontSize: 12.5, color: "var(--ink-2)", marginTop: 3 }}>«{m.justificacion}»</span>
               </span>
-              <span className="cmd-num" style={{ fontWeight: 700, whiteSpace: "nowrap" }}>{posMoney(m.costo)}</span>
+              <span className="cmd-num" style={{ fontWeight: 700, whiteSpace: "nowrap" }}><span className="ui-money">{posMoney(m.costo)}</span></span>
             </div>
           ))}
         </section>

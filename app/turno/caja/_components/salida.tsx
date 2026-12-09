@@ -104,7 +104,7 @@ export function SalidaFlow({ disponible, porPagar, actorName, online, onCancel, 
                 <span className="cj-lab">Atajos</span>
                 <div className="cj-four">
                   {ATAJOS.map((v) => (
-                    <button key={v} type="button" className="cj-btn" onClick={() => setMonto(String(v))}>{plata(v)}</button>
+                    <button key={v} type="button" className="cj-btn" onClick={() => setMonto(String(v))}><span className="ui-money">{plata(v)}</span></button>
                   ))}
                 </div>
                 <button type="button" className="cj-btn ghost sm" style={{ alignSelf: "flex-start" }} onClick={() => setPorPiezas(true)}>Contar los billetes que salen</button>
@@ -154,7 +154,7 @@ export function SalidaFlow({ disponible, porPagar, actorName, online, onCancel, 
                         <br />
                         <small>{c.conFactura ? "factura ya en el pedido ✓" : "sin foto de factura"}</small>
                       </span>
-                      {c.total != null && <span className="cj-slab">{plata(c.total)}</span>}
+                      {c.total != null && <span className="cj-slab"><span className="ui-money">{plata(c.total)}</span></span>}
                     </button>
                   ))}
                   <button type="button" className="cj-pedido" aria-pressed={!compra} onClick={() => setCompra(null)}>
@@ -219,18 +219,18 @@ export function SalidaFlow({ disponible, porPagar, actorName, online, onCancel, 
         <aside className="cj-aside">
           <div className="cj-card" style={{ padding: "18px 20px" }}>
             <span className="cj-lab">Resumen</span>
-            <span className="cj-slab cj-out" style={{ fontSize: 44, lineHeight: 1 }}>− {plata(n)}</span>
+            <span className="cj-slab cj-out" style={{ fontSize: 44, lineHeight: 1 }}>− <span className="ui-money">{plata(n)}</span></span>
             <div className="cj-resumen">
               <span className="cj-lab">Motivo</span><span>{MOTIVO_CAJA[motivo].label}</span>
               {detalle.plataforma || detalle.orden ? <><span className="cj-lab">Domicilio</span><span>{[detalle.plataforma, detalle.orden && `orden ${detalle.orden}`].filter(Boolean).join(" · ")}</span></> : null}
               {detalle.quien ? <><span className="cj-lab">La lleva</span><span>{detalle.quien}</span></> : null}
               <span className="cj-lab">Quién</span><span>{actorName}</span>
-              <span className="cj-lab">Queda</span><span style={{ fontWeight: 700, color: excede ? "var(--red)" : undefined }}>{plata(disponible)} → {excede ? `− ${plata(n - disponible)}` : plata(disponible - n)}</span>
+              <span className="cj-lab">Queda</span><span style={{ fontWeight: 700, color: excede ? "var(--red)" : undefined }}><span className="ui-money">{plata(disponible)}</span> → {excede ? `− ${plata(n - disponible)}` : plata(disponible - n)}</span>
             </div>
           </div>
           {excede && <div className="cj-warn red"><IcoAlerta />El monto supera lo que debería haber en el cajón ({plata(disponible)}).</div>}
           {cero !== null && (
-            <div className="cj-warn amber"><IcoAlerta /><span>¿Un cero de más? <button type="button" onClick={() => setMonto(String(cero))}>Corregir a {plata(cero)}</button></span></div>
+            <div className="cj-warn amber"><IcoAlerta /><span>¿Un cero de más? <button type="button" onClick={() => setMonto(String(cero))}>Corregir a <span className="ui-money">{plata(cero)}</span></button></span></div>
           )}
           {error && porque.trim().length > 0 && <div className="cj-warn red"><IcoAlerta />{error}</div>}
           {regla === "confirma" && !foto.path && !foto.data && <div className="cj-warn amber"><IcoCamara size={20} />Quedará por confirmar hasta subir el comprobante.</div>}

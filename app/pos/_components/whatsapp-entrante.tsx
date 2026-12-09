@@ -138,7 +138,7 @@ function Tarjeta({ o, ahora, quedan, onLuego }: { o: PosOrder; ahora: number; qu
               </span>
             ) : null}
           </div>
-          <span className="cmd-num" style={{ fontSize: 22, fontWeight: 700 }}>{money(o.total)}</span>
+          <span className="cmd-num" style={{ fontSize: 22, fontWeight: 700 }}><span className="ui-money">{money(o.total)}</span></span>
         </div>
 
         <ul className="wa-items-box">
@@ -175,7 +175,7 @@ function Tarjeta({ o, ahora, quedan, onLuego }: { o: PosOrder; ahora: number; qu
             <div className="chips" role="group" aria-label="Valores frecuentes">
               {[5000, 6000, 7000, 8000, 10000].map((v) => (
                 <button key={v} type="button" className="chip" aria-pressed={domicilioCop === v} onClick={() => setDomicilio(String(v))}>
-                  {money(v)}
+                  <span className="ui-money">{money(v)}</span>
                 </button>
               ))}
               <input

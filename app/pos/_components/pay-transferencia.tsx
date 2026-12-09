@@ -36,7 +36,7 @@ export function TransferenciaPage() {
       <div className="body pay-grid">
         <section className="card pay-main pay-poster" aria-labelledby="vt" style={{ background: "var(--brand-soft)", border: "2px solid var(--brand)" }}>
           <span id="vt" className="pay-poster-t">Verifica la transferencia por</span>
-          <span className="huge">{money(total)}</span>
+          <span className="huge"><span className="ui-money">{money(total)}</span></span>
           <span className="muted pay-poster-s" style={{ maxWidth: 520 }}>Mira la notificación en el celular de la caja. Confirma solo cuando el monto y la hora coincidan.</span>
           {(llave || titular) && (
             <div className="pay-pills">
@@ -49,7 +49,7 @@ export function TransferenciaPage() {
         <section className="pay-side pay-col" aria-label="Verificación">
           <span className="label" style={{ fontSize: 15 }}>Antes de confirmar</span>
           <Chk on={chk[0]} onToggle={() => toggle(0)}>Llegó la notificación</Chk>
-          <Chk on={chk[1]} onToggle={() => toggle(1)}>El monto es exactamente {money(total)}</Chk>
+          <Chk on={chk[1]} onToggle={() => toggle(1)}>El monto es exactamente <span className="ui-money">{money(total)}</span></Chk>
           <Chk on={chk[2]} onToggle={() => toggle(2)}>La hora es de ahora, no de otro pedido</Chk>
         </section>
 

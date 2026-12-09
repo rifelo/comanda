@@ -159,7 +159,7 @@ export function PersonasPage() {
                   >
                     {who ?? <span className="muted">Sin asignar</span>}
                   </button>
-                  <span className="lp">{money(modLinePrice(l, s.catalog) * l.qty)}</span>
+                  <span className="lp"><span className="ui-money">{money(modLinePrice(l, s.catalog) * l.qty)}</span></span>
                 </div>
               );
             })}
@@ -169,7 +169,7 @@ export function PersonasPage() {
           <div className="grow" />
           <div className="pay2">
             <button type="button" className="btn ghost lg" disabled={settled || busy} onClick={() => payShare({ kind: "rest" }, "efectivo")}>
-              Cobrar todo junto · {money(remaining)}
+              Cobrar todo junto · <span className="ui-money">{money(remaining)}</span>
             </button>
             <button type="button" className="btn lg" aria-pressed="true" onClick={() => asideRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>
               Dividir por persona
@@ -180,7 +180,7 @@ export function PersonasPage() {
         <aside ref={asideRef} className="ticket personas-split" aria-labelledby="dv" style={{ width: 440 }}>
           <div className="ticket-h">
             <h2 id="dv" className="h2 grow">Dividir por persona</h2>
-            {settled ? <span className="pill ok">Pagado</span> : <span className="pill brand">Falta por cobrar {money(remaining)}</span>}
+            {settled ? <span className="pill ok">Pagado</span> : <span className="pill brand">Falta por cobrar <span className="ui-money">{money(remaining)}</span></span>}
           </div>
           <div className="ticket-b scroll" style={{ gap: 12, paddingTop: 14, paddingBottom: 14 }}>
             {shares.map((sh) => {
@@ -196,13 +196,13 @@ export function PersonasPage() {
                     {st.done
                       ? <span className="pill ok">Pagado{st.last ? ` · ${methodWord(st.last.method)}` : ""}</span>
                       : st.paid > 0
-                        ? <span className="pill brand">Pagó {money(st.paid)}</span>
+                        ? <span className="pill brand">Pagó <span className="ui-money">{money(st.paid)}</span></span>
                         : <span className="pill brand">Sin pagar</span>}
                   </div>
                   {sh.items.map((it, k) => (
                     <div key={k} style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 15 }}>
                       <span className="muted">{it.qty > 1 ? `${it.qty} × ` : ""}{it.name}</span>
-                      <span className="num">{money(it.qty * it.unitPrice)}</span>
+                      <span className="num"><span className="ui-money">{money(it.qty * it.unitPrice)}</span></span>
                     </div>
                   ))}
                   {st.done ? (
@@ -211,7 +211,7 @@ export function PersonasPage() {
                     )
                   ) : (
                     <>
-                      <div className="total" style={{ paddingTop: 4 }}><span className="t">{sh.customer ? `${sh.customer} paga` : "Sin nombre paga"}</span><span className="v" style={{ fontSize: 26 }}>{money(due)}</span></div>
+                      <div className="total" style={{ paddingTop: 4 }}><span className="t">{sh.customer ? `${sh.customer} paga` : "Sin nombre paga"}</span><span className="v" style={{ fontSize: 26 }}><span className="ui-money">{money(due)}</span></span></div>
                       <div className="pay2">
                         <button type="button" className="btn" disabled={busy || due <= 0} onClick={() => payShare({ kind: "share", customer: sh.customer }, "efectivo")}>Efectivo</button>
                         <button type="button" className="btn strong" disabled={busy || due <= 0} onClick={() => payShare({ kind: "share", customer: sh.customer }, "transferencia")}>Transferencia</button>
@@ -224,7 +224,7 @@ export function PersonasPage() {
           </div>
           {!settled && (
             <div className="ticket-f">
-              <button type="button" className="btn lg block" disabled={busy} onClick={() => payShare({ kind: "rest" }, "efectivo")}>Cobrar el resto · {money(remaining)}</button>
+              <button type="button" className="btn lg block" disabled={busy} onClick={() => payShare({ kind: "rest" }, "efectivo")}>Cobrar el resto · <span className="ui-money">{money(remaining)}</span></button>
             </div>
           )}
         </aside>

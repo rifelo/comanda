@@ -59,8 +59,8 @@ export function ConteosCard({ panel, tz, compact }: { panel: ConteosPanel; tz: s
                 </div>
                 <div className="text-[13px] text-muted">
                   {c.counted_by_name ?? "—"} · {s.withDiff} de {s.lines} con diferencia
-                  {s.shortValue ? <b className="text-late"> · falta {posMoney(s.shortValue)}</b> : null}
-                  {s.overValue ? <> · sobra {posMoney(s.overValue)}</> : null}
+                  {s.shortValue ? <b className="text-late"> · falta <span className="ui-money">{posMoney(s.shortValue)}</span></b> : null}
+                  {s.overValue ? <> · sobra <span className="ui-money">{posMoney(s.overValue)}</span></> : null}
                   {nuevos ? (
                     <b className="text-text">
                       {" "}

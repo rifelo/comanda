@@ -188,7 +188,7 @@ function Recibir({ p, onDone }: { p: Pedido; onDone: (msg: string) => void }) {
         <div style={{ fontSize: 12.5, color: "var(--ink-2)", marginTop: 4 }}>Pedido el {p.pedido}{p.llega ? ` · ${p.atrasado ? "debía llegar" : "llega"} ${p.llega}` : ""}{p.estimado ? ` · estimado ${posMoney(p.estimado)}` : ""}</div>
         {p.nota && <div style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 3 }}>«{p.nota}»</div>}
         {p.yaPagado === 0 && p.pagarDeCaja && <div style={{ fontSize: 13, color: "var(--ink)", fontWeight: 700, marginTop: 6 }}>El dueño dijo: se paga con el efectivo de la caja al recibirlo.</div>}
-        {p.yaPagado > 0 && <div style={{ fontSize: 13, color: "var(--green)", fontWeight: 700, marginTop: 6 }}>El dueño ya pagó {posMoney(p.yaPagado)}{p.pagadoCon ? ` (${p.pagadoCon})` : ""}: no se paga de la caja.</div>}
+        {p.yaPagado > 0 && <div style={{ fontSize: 13, color: "var(--green)", fontWeight: 700, marginTop: 6 }}>El dueño ya pagó <span className="ui-money">{posMoney(p.yaPagado)}</span>{p.pagadoCon ? ` (${p.pagadoCon})` : ""}: no se paga de la caja.</div>}
       </div>
 
       <section aria-label="Conteo">
@@ -249,7 +249,7 @@ function Recibir({ p, onDone }: { p: Pedido; onDone: (msg: string) => void }) {
           <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             <span style={label}>Total de la factura</span>
             <input value={total} onChange={(e) => setTotal(e.target.value)} inputMode="numeric" placeholder="$ 0" aria-label="Total de la factura" style={{ ...field, width: 220, fontSize: 20, fontWeight: 700, textAlign: "right" }} />
-            {t !== null && t > 0 && <span className="cmd-num" style={{ fontSize: 12, color: "var(--muted)" }}>{posMoney(t)}</span>}
+            {t !== null && t > 0 && <span className="cmd-num" style={{ fontSize: 12, color: "var(--muted)" }}><span className="ui-money">{posMoney(t)}</span></span>}
           </label>
           <div>
             <div style={{ ...label, marginBottom: 6 }}>¿Cómo se pagó?</div>

@@ -117,7 +117,7 @@ export function KardexClient({ item, periodo, lineas, totales, truncado }: { ite
           <div style={kicker}>Costo unitario · valor hoy</div>
           <div style={big}>${fmtNum(item.cost_cop, 2)}<span className="text-muted" style={{ fontSize: 11 }}>/{item.unit}</span></div>
           <div className="text-muted" style={{ fontSize: 10, marginTop: 4 }}>
-            stock al costo {fmtCop(valorStock)}{item.cost_cop === 0 ? " · sin costo cargado" : ""}
+            stock al costo <span className="ui-money">{fmtCop(valorStock)}</span>{item.cost_cop === 0 ? " · sin costo cargado" : ""}
           </div>
         </div>
       </div>
@@ -186,7 +186,7 @@ export function KardexClient({ item, periodo, lineas, totales, truncado }: { ite
           <span className="cmd-num" style={{ textAlign: "right", color: "var(--red)" }}>−{fmtNum(totales.salidas)}</span>
           <span className="cmd-num" style={{ textAlign: "right" }}>{fmtNum(totales.saldoFinal)}</span>
           <span />
-          <span className="cmd-num" style={{ textAlign: "right", color: totales.valorMovido < 0 ? "var(--red)" : "var(--green)" }}>{fmtCop(totales.valorMovido)}</span>
+          <span className="cmd-num" style={{ textAlign: "right", color: totales.valorMovido < 0 ? "var(--red)" : "var(--green)" }}><span className="ui-money">{fmtCop(totales.valorMovido)}</span></span>
           <span />
         </div>
       </div>

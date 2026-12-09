@@ -210,7 +210,7 @@ function ProductTile({ p, qty, hl }: { p: PosMenuItem; qty: number; hl: boolean 
       <TileArt p={p} />
       <span className="txt">
         <span className="n">{p.name}</span>
-        {out ? <span className="tag">Agotado</span> : <span className="p">{money(p.price)}</span>}
+        {out ? <span className="tag">Agotado</span> : <span className="p"><span className="ui-money">{money(p.price)}</span></span>}
       </span>
       {qty > 0 && <span className="qty" aria-hidden>{qty}</span>}
     </button>
@@ -222,8 +222,8 @@ function ComboTile({ c, qty }: { c: PosCombo; qty: number }) {
     <button type="button" data-id={c.id} className="tile combo-tile" onClick={() => addCombo(c.id)} aria-label={`Combo ${c.name}, ${money(c.price)}`}>
       <span className="n">{c.name}</span>
       <span style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-        <span className="p">{money(c.price)}</span>
-        {c.saving > 0 && <span className="save">−{money(c.saving)}</span>}
+        <span className="p"><span className="ui-money">{money(c.price)}</span></span>
+        {c.saving > 0 && <span className="save">−<span className="ui-money">{money(c.saving)}</span></span>}
       </span>
       {qty > 0 && <span className="qty" aria-hidden>{qty}</span>}
     </button>
@@ -241,9 +241,9 @@ function CombosRow() {
         <button key={c.id} type="button" className="combo" onClick={() => addCombo(c.id)}>
           <span className="grow">
             <span className="n" style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.name}</span>
-            {c.saving > 0 && <span className="save">Ahorro en combos · {money(c.saving)}</span>}
+            {c.saving > 0 && <span className="save">Ahorro en combos · <span className="ui-money">{money(c.saving)}</span></span>}
           </span>
-          <span className="p">{money(c.price)}</span>
+          <span className="p"><span className="ui-money">{money(c.price)}</span></span>
         </button>
       ))}
     </div>
@@ -330,7 +330,7 @@ export function CartBar() {
             {count ? "Toca para ver o editar" : "Toca un producto · mantenlo para ver la receta"}
           </span>
         </span>
-        <span className="total"><span className="v">{money(total)}</span></span>
+        <span className="total"><span className="v"><span className="ui-money">{money(total)}</span></span></span>
         <svg className="cb-up" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><path d="M6 15l6-6 6 6" /></svg>
       </button>
       {count > 0 && (

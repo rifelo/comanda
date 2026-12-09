@@ -72,7 +72,7 @@ export default async function PreparacionesPage() {
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 10 }}>
                 <div>
                   <div style={kicker}>Costo de la tanda</div>
-                  <div className="cmd-num" style={{ fontSize: 20, fontWeight: 700 }}>{pesos(tanda)}</div>
+                  <div className="cmd-num" style={{ fontSize: 20, fontWeight: 700 }}><span className="ui-money">{pesos(tanda)}</span></div>
                   <div style={{ fontSize: 12, color: "var(--muted)" }}>{pesos2(p.costo)} por {p.unit}</div>
                 </div>
                 <div>

@@ -74,7 +74,7 @@ export function DescuentoOverlay({ o, onClose }: { o: PosOrder; onClose: () => v
         <section className="sheet" role="dialog" aria-modal="true" aria-labelledby="dx" style={{ maxWidth: 560 }}>
           <h2 id="dx" className="h1">Solicitud lista</h2>
           <p style={{ fontSize: 16, margin: 0 }}>
-            <b>{hecho.etiqueta}</b> · {money(hecho.antes)} → <b>{money(hecho.despues)}</b>
+            <b>{hecho.etiqueta}</b> · <span className="ui-money">{money(hecho.antes)}</span> → <b><span className="ui-money">{money(hecho.despues)}</span></b>
           </p>
           <p className="muted" style={{ fontSize: 15, margin: 0 }}>
             Mientras el dueño no lo apruebe, el pedido sigue con el precio normal. Cuando lo apruebe, el total cambia solo en esta pantalla.
@@ -115,7 +115,7 @@ export function DescuentoOverlay({ o, onClose }: { o: PosOrder; onClose: () => v
             <div className="chips" role="group" aria-label="Producto">
               {productos.map((p) => (
                 <button key={p.id} type="button" className="chip reason" aria-pressed={productoId === p.id} onClick={() => setProductoId(p.id)}>
-                  {p.qty} × {p.name} · {money(p.price)}
+                  {p.qty} × {p.name} · <span className="ui-money">{money(p.price)}</span>
                 </button>
               ))}
             </div>
@@ -141,7 +141,7 @@ export function DescuentoOverlay({ o, onClose }: { o: PosOrder; onClose: () => v
         {preview !== null && (
           <div style={{ background: "var(--surface-2)", borderRadius: 14, padding: "14px 18px", fontSize: 17, display: "flex", justifyContent: "space-between" }}>
             <span>Total</span>
-            <span>{money(o.total)} → <b>{money(preview)}</b></span>
+            <span><span className="ui-money">{money(o.total)}</span> → <b><span className="ui-money">{money(preview)}</span></b></span>
           </div>
         )}
         {error && <div role="alert" className="ped-alert">{error}</div>}

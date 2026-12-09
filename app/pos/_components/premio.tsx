@@ -63,7 +63,7 @@ export function PremioOverlay({ o, onClose }: { o: PosOrder; onClose: () => void
           <h2 id="pz" className="h1">Premio canjeado</h2>
           <p style={{ fontSize: 17, margin: 0 }}><b>{hecho.etiqueta}</b> va por la casa.</p>
           <p className="muted" style={{ fontSize: 15, margin: 0 }}>
-            El pedido queda en <b>{money(hecho.total)}</b>. A @{instagram.replace(/^@/, "")} le quedan <b>{hecho.quedan}</b> puntos.
+            El pedido queda en <b><span className="ui-money">{money(hecho.total)}</span></b>. A @{instagram.replace(/^@/, "")} le quedan <b>{hecho.quedan}</b> puntos.
           </p>
           <button type="button" className="btn lg" onClick={onClose}>Listo</button>
         </section>
@@ -96,7 +96,7 @@ export function PremioOverlay({ o, onClose }: { o: PosOrder; onClose: () => void
             <div className="chips" role="group" aria-label="Bebida">
               {bebidas.map((b) => (
                 <button key={b.id} type="button" className="chip reason" aria-pressed={productoId === b.id} onClick={() => setProductoId(b.id)}>
-                  {b.qty} × {b.name} · {money(b.price)}
+                  {b.qty} × {b.name} · <span className="ui-money">{money(b.price)}</span>
                 </button>
               ))}
             </div>

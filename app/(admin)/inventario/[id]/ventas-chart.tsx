@@ -55,7 +55,7 @@ export function VentasChart({ dias: todos, unidad, piezaQty, piezaLabel }: { dia
       <div className="flex flex-wrap items-end" style={{ gap: "10px 28px", marginBottom: 12 }}>
         <div>
           <div style={kicker}>Costo de venta del periodo</div>
-          <div style={{ fontSize: 26, lineHeight: 1.1, marginTop: 4 }} className="cmd-num">{cop(total)}</div>
+          <div style={{ fontSize: 26, lineHeight: 1.1, marginTop: 4 }} className="cmd-num"><span className="ui-money">{cop(total)}</span></div>
         </div>
         <div>
           <div style={kicker}>Cantidad vendida</div>
@@ -68,7 +68,7 @@ export function VentasChart({ dias: todos, unidad, piezaQty, piezaLabel }: { dia
         {pico && pico.costo > 0 ? (
           <div>
             <div style={kicker}>Día más alto</div>
-            <div style={{ fontSize: 15, marginTop: 4 }} className="cmd-num">{cop(pico.costo)} <span className="text-muted" style={{ fontSize: 11 }}>{diaCorto(pico.dia)}</span></div>
+            <div style={{ fontSize: 15, marginTop: 4 }} className="cmd-num"><span className="ui-money">{cop(pico.costo)}</span> <span className="text-muted" style={{ fontSize: 11 }}>{diaCorto(pico.dia)}</span></div>
           </div>
         ) : null}
         <div style={{ flex: 1 }} />
@@ -76,7 +76,7 @@ export function VentasChart({ dias: todos, unidad, piezaQty, piezaLabel }: { dia
           {h ? (
             <>
               <div style={{ color: "var(--ink)", fontSize: 11.5 }}>{DIAS_SEM[new Date(`${h.dia}T12:00:00Z`).getUTCDay()]} {diaCorto(h.dia, true)}</div>
-              <div className="cmd-num">{cop(h.costo)} · {cant(h.cantidad)} {unidad}{piezas(h.cantidad)}{h.sinCosto ? ` · ${h.sinCosto} sin costo` : ""}</div>
+              <div className="cmd-num"><span className="ui-money">{cop(h.costo)}</span> · {cant(h.cantidad)} {unidad}{piezas(h.cantidad)}{h.sinCosto ? ` · ${h.sinCosto} sin costo` : ""}</div>
             </>
           ) : (
             <span>Pasa el mouse o toca una barra para ver el día</span>
@@ -86,8 +86,8 @@ export function VentasChart({ dias: todos, unidad, piezaQty, piezaLabel }: { dia
 
       <div style={{ display: "grid", gridTemplateColumns: "auto 1fr", gap: 8 }}>
         <div className="cmd-num text-muted" style={{ height: H, display: "flex", flexDirection: "column", justifyContent: "space-between", fontSize: 9.5, textAlign: "right" }}>
-          <span>{cop(max)}</span>
-          <span>{cop(max / 2)}</span>
+          <span><span className="ui-money">{cop(max)}</span></span>
+          <span><span className="ui-money">{cop(max / 2)}</span></span>
           <span>$0</span>
         </div>
         <div>

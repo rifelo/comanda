@@ -198,6 +198,14 @@ export default async function HoyDetailPage({
                 <Pill tone={view.shift.status === "open" ? "ok" : review.reviewedAt ? "ok" : "brand"}>
                   {view.shift.status === "open" ? "En curso" : review.reviewedAt ? "Revisado" : "Cerrado · por revisar"}
                 </Pill>
+                {view.shift.cierre_auto ? (
+                  <span title="Nadie entregó el turno: la app lo cerró una hora después del final, a nombre de quien lo trabajó.">
+                    <Pill tone="late">
+                      Cierre automático
+                      {view.shift.closed_by ? ` · ${(roster.find((r) => r.id === view.shift.closed_by)?.name ?? "").split(" ")[0]}` : ""}
+                    </Pill>
+                  </span>
+                ) : null}
                 <span className="ui-num text-[15px] font-semibold">
                   {done}/{total} tareas
                 </span>

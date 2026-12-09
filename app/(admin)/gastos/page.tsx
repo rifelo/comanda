@@ -53,7 +53,7 @@ export default async function GastosPage({ searchParams }: { searchParams: Promi
           <span className="flex-1" />
           <span style={{ fontSize: 15 }}>
             <span className="text-muted" style={{ fontSize: 13, marginRight: 8 }}>Total del mes</span>
-            <b className="cmd-num" style={{ fontSize: 18 }}>{moneyGasto(t.total)}</b>
+            <b className="cmd-num" style={{ fontSize: 18 }}><span className="ui-money">{moneyGasto(t.total)}</span></b>
           </span>
         </div>
 
@@ -62,7 +62,7 @@ export default async function GastosPage({ searchParams }: { searchParams: Promi
             {t.porCategoria.map((c) => (
               <div key={c.categoria} style={{ padding: "8px 12px", border: "1px solid var(--rule)", background: "var(--paper-lt)", minWidth: 140 }}>
                 <div className="text-muted" style={{ fontSize: 15 }}>{CATEGORIA_GASTO[c.categoria].label} · {c.n}</div>
-                <div className="cmd-num font-bold" style={{ fontSize: 18, marginTop: 2 }}>{moneyGasto(c.monto)}</div>
+                <div className="cmd-num font-bold" style={{ fontSize: 18, marginTop: 2 }}><span className="ui-money">{moneyGasto(c.monto)}</span></div>
               </div>
             ))}
           </div>
@@ -76,7 +76,7 @@ export default async function GastosPage({ searchParams }: { searchParams: Promi
               <div key={fecha} style={{ marginTop: 14 }}>
                 <div className="flex items-center" style={{ gap: 10, fontSize: 14, borderBottom: "1px solid var(--ink)" }}>
                   <Link href={fecha === today ? "/hoy" : `/hoy/${fecha}`} className="cmd-link" style={{ fontWeight: 700, display: "inline-flex", alignItems: "center" }}>{fechaCorta(fecha)}</Link>
-                  <b className="cmd-num" style={{ marginLeft: "auto" }}>{moneyGasto(resumenGastos(gs).total)}</b>
+                  <b className="cmd-num" style={{ marginLeft: "auto" }}><span className="ui-money">{moneyGasto(resumenGastos(gs).total)}</span></b>
                 </div>
                 {gs.map((g) => (
                   <div key={g.id} style={{ display: "flex", alignItems: "baseline", gap: 12, padding: "7px 0", borderBottom: "1px dashed var(--rule)", fontSize: 15 }}>
@@ -85,7 +85,7 @@ export default async function GastosPage({ searchParams }: { searchParams: Promi
                       <span className="text-muted"> · {CATEGORIA_GASTO[g.categoria].label} · {CUENTA_GASTO[g.cuenta]}{g.by ? ` · ${g.by}` : ""}</span>
                       {g.note ? <span className="text-muted" style={{ display: "block", fontSize: 14, marginTop: 2 }}>{g.note}</span> : null}
                     </span>
-                    <span className="cmd-num" style={{ fontWeight: 700, whiteSpace: "nowrap", color: "var(--red)" }}>−{moneyGasto(g.monto)}</span>
+                    <span className="cmd-num" style={{ fontWeight: 700, whiteSpace: "nowrap", color: "var(--red)" }}>−<span className="ui-money">{moneyGasto(g.monto)}</span></span>
                     <BorrarGasto id={g.id} concepto={g.concepto} />
                   </div>
                 ))}

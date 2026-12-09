@@ -93,7 +93,7 @@ export function DetalleMovimiento({ mov, tz, online, verFoto, adjuntar, anular, 
             <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               <span className="cj-lab">{mov.tipo === "ingreso" ? "Entrada" : "Salida"} · {conf.label}</span>
               <h2 id="cj-dt" className={`cj-slab ${mov.tipo === "ingreso" ? "cj-in" : "cj-out"}`} style={{ margin: 0, fontSize: 44, lineHeight: 1, textDecoration: mov.anuladoAt ? "line-through" : undefined }}>
-                {mov.tipo === "ingreso" ? "+" : "−"} {plata(mov.monto)}
+                {mov.tipo === "ingreso" ? "+" : "−"} <span className="ui-money">{plata(mov.monto)}</span>
               </h2>
             </div>
             <button type="button" className="cj-x" aria-label="Cerrar" onClick={onClose}><IcoX /></button>

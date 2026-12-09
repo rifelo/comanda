@@ -96,7 +96,7 @@ export function ComprobantesAdmin({
                 <p className="m-0 font-semibold">Semana del {s.texto}</p>
                 <div className="flex items-center gap-3">
                   <span className="text-sm text-muted">
-                    Total <strong className="text-text tabular-nums">{pesos(s.comprobantes.reduce((t, c) => t + c.neto, 0))}</strong>
+                    Total <strong className="text-text tabular-nums"><span className="ui-money">{pesos(s.comprobantes.reduce((t, c) => t + c.neto, 0))}</span></strong>
                   </span>
                   <button type="button" className="text-sm underline text-muted disabled:opacity-40" disabled={ocupado} onClick={() => void generar(s.lunes, true)}>
                     Rehacer
@@ -114,7 +114,7 @@ export function ComprobantesAdmin({
                       {c.visto ? " · lo vio" : ""}
                     </p>
                   </div>
-                  <span className="font-bold tabular-nums">{pesos(c.neto)}</span>
+                  <span className="font-bold tabular-nums"><span className="ui-money">{pesos(c.neto)}</span></span>
                   <a href={`/api/pagos/comprobante/${c.id}`} target="_blank" rel="noopener" className="text-sm font-semibold underline">
                     PDF
                   </a>
@@ -156,7 +156,7 @@ export function ComprobantesAdmin({
                     {a.concepto} · {a.fecha} · por descontar
                   </p>
                 </div>
-                <span className="font-bold tabular-nums text-late">−{pesos(a.monto)}</span>
+                <span className="font-bold tabular-nums text-late">−<span className="ui-money">{pesos(a.monto)}</span></span>
                 <button type="button" onClick={() => void quitar(a)} className="size-9 grid place-items-center rounded-lg hover:bg-surface-2" aria-label="Quitar adelanto">
                   <Trash2 size={16} />
                 </button>

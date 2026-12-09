@@ -55,7 +55,7 @@ export function CostosPanel({ c }: { c: CostosPendientes }) {
                       {p.name}
                     </Link>
                     <span className="ui-num text-late whitespace-nowrap">
-                      {p.margin_pct} % · {pesos(p.cost_cop)} de {pesos(p.price_cop)}
+                      {p.margin_pct} % · <span className="ui-money">{pesos(p.cost_cop)}</span> de <span className="ui-money">{pesos(p.price_cop)}</span>
                     </span>
                   </li>
                 ))}

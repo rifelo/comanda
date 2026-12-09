@@ -168,7 +168,7 @@ export function MontoGrande({ label, value, tone, sub }: { label: string; value:
     <div className="cj-card" style={{ padding: "20px 24px", gap: 8 }}>
       <span className="cj-lab">{label}</span>
       <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
-        <span className={`cj-slab cj-amount ${tone === "in" ? "cj-in" : "cj-out"}`} aria-live="polite">{plata(n)}</span>
+        <span className={`cj-slab cj-amount ${tone === "in" ? "cj-in" : "cj-out"}`} aria-live="polite"><span className="ui-money">{plata(n)}</span></span>
         <span className="cj-caret" style={{ background: tone === "in" ? "var(--green)" : "var(--red)" }} />
       </div>
       {sub && <span className="cj-mute" style={{ fontSize: 13 }}>{sub}</span>}
@@ -185,7 +185,7 @@ export function PiezasPicker({ piezas, onChange, verbo, tone }: { piezas: Record
     const c = piezas[valor] ?? 0;
     return (
       <div key={valor} className="cj-den" data-on={c > 0 ? "1" : undefined}>
-        <span className="cj-slab cj-den-v">{plata(valor)}</span>
+        <span className="cj-slab cj-den-v"><span className="ui-money">{plata(valor)}</span></span>
         <Contador value={c} onChange={(v) => onChange({ ...piezas, [valor]: v })} label={`${valor >= 2000 ? "billetes" : "monedas"} de ${plata(valor)}`} editable={false} />
         <span className={`cj-den-sub ${c ? (tone === "in" ? "cj-in" : "cj-out") : ""}`}>{c ? plata(c * valor) : "$ 0"}</span>
       </div>

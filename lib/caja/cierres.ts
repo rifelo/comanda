@@ -18,6 +18,7 @@ import {
 } from "./arqueo";
 import { BASE_CAJA_COP, planBase, type PlanBase } from "./base";
 import { sumMovimientosVentana } from "./movimientos-db";
+import { esRelevo } from "./turno";
 
 // DB helpers for cash closes (caja_cierres, 0037). Same shape as
 // lib/inventario/conteos.ts: they take either the RLS client (admin panel)
@@ -279,6 +280,8 @@ export type EnviarCierreResult =
       plan: PlanBase;
       /** YYYY-MM-DD of the turno, for revalidating /hoy/[date]. */
       shiftDate: string;
+      /** Mini-arqueo de entrega: the whole drawer stays for the next turno. */
+      relevo: boolean;
     }
   | { ok: false; error: string };
 
@@ -344,8 +347,10 @@ export async function crearCierre(db: Db, actor: CierreActor, data: CierreInput)
   const contado = totalContado(denominaciones);
   const esperado = esperadoCaja(data.baseInicial, pagos.efectivo, mov.ingresos, mov.salidas);
   const diferencia = diferenciaCaja(contado, esperado);
-  // Always the house float; the tablet can lower it afterwards (ajustarBase) when the pieces don't reach.
-  const baseDejada = BASE_CAJA_COP;
+  // The house float; the tablet can lower it afterwards (ajustarBase) when the pieces don't reach.
+  // A relevo (Matutino → Noche) leaves everything: nothing goes to the owner mid-day.
+  const relevo = esRelevo(await listInstancesForCaja(db, actor.restaurantId, inst.date as string), inst.id as string);
+  const baseDejada = relevo ? contado : BASE_CAJA_COP;
   const plan = planBase(denominaciones, baseDejada);
 
   const { data: row, error } = await db
@@ -398,6 +403,7 @@ export async function crearCierre(db: Db, actor: CierreActor, data: CierreInput)
     ventana,
     plan,
     shiftDate: inst.date as string,
+    relevo,
   };
 }
 

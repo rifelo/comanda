@@ -242,7 +242,7 @@ export function ChatScreen({
                   style={{ background: AMARILLO }}
                 >
                   <span className="font-slab text-[11px] leading-[14px] uppercase">Llevas</span>
-                  <span className="font-slab text-2xl leading-7 tabular-nums">{pesos(r.acumulado.monto)}</span>
+                  <span className="font-slab text-2xl leading-7 tabular-nums"><span className="ui-money">{pesos(r.acumulado.monto)}</span></span>
                   <span className="text-xs leading-4">
                     {r.acumulado.turnos} {r.acumulado.turnos === 1 ? "turno" : "turnos"} sin pagar
                   </span>

@@ -189,6 +189,16 @@ button, [role="button"], a { min-height: 44px; }
 .ui-sub { font-size: 14px; color: var(--muted); }
 .ui-label { font-size: 13px; font-weight: 600; color: var(--muted); }
 .ui-num { font-variant-numeric: tabular-nums; }
+/* Money values ($ 12.000) in Dela Gothic One, the brand number face. It has one
+   weight: never fake a bold over it. */
+.ui-money {
+  font-family: var(--font-slab), "Arial Black", sans-serif;
+  font-weight: 400;
+  font-synthesis: none;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
 /* Task description: 2 lines in lists, full in the «Ahora» card. */
 .ui-desc {
   font-size: 14px; color: var(--muted); line-height: 1.45;

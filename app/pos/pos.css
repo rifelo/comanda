@@ -1115,3 +1115,8 @@
   .app .ticket:has(.nmf.on) .ticket-f { padding-top: 8px; padding-bottom: 8px; }
   .app .ticket:has(.nmf.on) .ticket-f .total .v { font-size: 22px; }
 }
+
+/* Prices in Dela Gothic (ui-money) are wider than Inter: on a narrow tile they
+   shrink to fit instead of being cut («$ 12.000» ≈ 5.6 em). */
+.app .tile { container-type: inline-size; }
+.app .tile .p .ui-money { font-size: min(1em, calc((100cqi - 28px) / 5.6)); }

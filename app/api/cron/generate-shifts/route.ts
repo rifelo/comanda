@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { todayInTz } from "@/lib/utils";
 import { todayIdxOf } from "@/lib/turno/state";
+import { cerrarVencidos } from "@/lib/turno/entrega";
 
 /**
  * Nightly cron entrypoint. Vercel Cron sends a Bearer token; we verify it
@@ -48,7 +49,17 @@ export async function GET(req: NextRequest) {
     return [{ restaurant_id: t.restaurant_id as string, template_id: t.id as string, date, status: "open" as const }];
   });
 
-  if (rows.length === 0) return NextResponse.json({ inserted: 0 });
+  // Yesterday's turnos nobody handed over close now (lib/turno/cierre-auto):
+  // task lists with nobody's name, paid turnos in the name of who worked them.
+  let cerrados = 0;
+  for (const r of restaurants ?? []) {
+    cerrados += await cerrarVencidos(supa, r.id as string, (r.timezone as string | null) ?? "America/Bogota").catch((e) => {
+      console.error("[generate-shifts] cierre auto", r.id, e);
+      return 0;
+    });
+  }
+
+  if (rows.length === 0) return NextResponse.json({ inserted: 0, cerrados });
 
   const { error: upErr, count } = await supa
     .from("shift_instances")
@@ -59,5 +70,5 @@ export async function GET(req: NextRequest) {
     });
   if (upErr) return NextResponse.json({ error: upErr.message }, { status: 500 });
 
-  return NextResponse.json({ inserted: count ?? 0 });
+  return NextResponse.json({ inserted: count ?? 0, cerrados });
 }

@@ -46,7 +46,7 @@ export default async function DescuentosPage() {
           <b>{folio(r)} · {etiquetaDescuento(r)}</b>
           <span className="text-muted" style={{ display: "block", fontSize: 14 }}>{r.motivo}{r.pedido_por_nombre ? ` · ${r.pedido_por_nombre}` : ""} · {fecha(r.pedido_at as string)}</span>
         </span>
-        <span className="cmd-num" style={{ fontWeight: 700 }}>−{money(ahorro)}</span>
+        <span className="cmd-num" style={{ fontWeight: 700 }}>−<span className="ui-money">{money(ahorro)}</span></span>
         <Pill tone={tone}>{txt}</Pill>
       </Link>
     );
@@ -62,7 +62,7 @@ export default async function DescuentosPage() {
         <section>
           <div className="flex items-baseline gap-3">
             <h2 className="font-bold" style={{ fontSize: 18 }}>Últimos 60 días</h2>
-            <span className="text-muted" style={{ marginLeft: "auto" }}>Descontado: <b className="cmd-num">{money(aprobado)}</b></span>
+            <span className="text-muted" style={{ marginLeft: "auto" }}>Descontado: <b className="cmd-num"><span className="ui-money">{money(aprobado)}</span></b></span>
           </div>
           {hist.length ? hist.map((r) => <Fila key={r.id as string} r={r} />) : <p className="text-muted">Sin descuentos todavía.</p>}
         </section>

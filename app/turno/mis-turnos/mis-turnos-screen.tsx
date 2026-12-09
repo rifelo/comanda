@@ -49,9 +49,9 @@ export function MisTurnosScreen({
             <div className="flex items-center gap-2 text-muted text-sm font-semibold">
               <Wallet size={18} aria-hidden /> Acumulado por pagar
             </div>
-            <p className="text-3xl font-bold mt-2 mb-0 tabular-nums">{pesos(acc.monto)}</p>
+            <p className="text-3xl font-bold mt-2 mb-0 tabular-nums"><span className="ui-money">{pesos(acc.monto)}</span></p>
             <p className="m-0 mt-1 text-sm text-muted">
-              {acc.lineas.length} {acc.lineas.length === 1 ? "turno" : "turnos"} · {horas(acc.horas)} × {pesos(tarifa)} la hora
+              {acc.lineas.length} {acc.lineas.length === 1 ? "turno" : "turnos"} · {horas(acc.horas)} × <span className="ui-money">{pesos(tarifa)}</span> la hora
             </p>
             <p className="m-0 mt-1 text-xs text-muted">{ultimo ? `Último pago: ${pesos(ultimo.monto)} · ${fechaCorta(ultimo.createdAt, hoy)}` : "Cuenta desde el 2 de diciembre."}</p>
           </Card>
@@ -69,7 +69,7 @@ export function MisTurnosScreen({
                       {l.nombre} · {horaCorta(l.inicio)} – {horaCorta(l.fin)} · {horas(l.horas)}
                     </p>
                   </div>
-                  <span className="font-semibold tabular-nums">{pesos(l.monto)}</span>
+                  <span className="font-semibold tabular-nums"><span className="ui-money">{pesos(l.monto)}</span></span>
                 </li>
               ))}
             </ul>
@@ -92,7 +92,7 @@ export function MisTurnosScreen({
                       {p.turnos} {p.turnos === 1 ? "turno" : "turnos"} · {horas(p.horas)}
                     </p>
                   </div>
-                  <span className="font-semibold tabular-nums">{pesos(p.monto)}</span>
+                  <span className="font-semibold tabular-nums"><span className="ui-money">{pesos(p.monto)}</span></span>
                 </li>
               ))}
             </ul>

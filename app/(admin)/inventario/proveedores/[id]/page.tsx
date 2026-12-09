@@ -69,12 +69,12 @@ export default async function ProveedorPage({ params }: { params: Promise<{ id: 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12 }}>
           <div style={card}>
             <div style={kicker}>Se le debe</div>
-            <div className="cmd-num" style={{ fontSize: 24, fontWeight: 700, marginTop: 4, color: r.debe ? "var(--red)" : "var(--text)" }}>{posMoney(r.debe)}</div>
+            <div className="cmd-num" style={{ fontSize: 24, fontWeight: 700, marginTop: 4, color: r.debe ? "var(--red)" : "var(--text)" }}><span className="ui-money">{posMoney(r.debe)}</span></div>
             {r.sinTotal > 0 && <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 2 }}>+ {r.sinTotal} sin total de factura</div>}
           </div>
           <div style={card}>
             <div style={kicker}>Comprado · {DIAS_VENTANA} días</div>
-            <div className="cmd-num" style={{ fontSize: 24, fontWeight: 700, marginTop: 4 }}>{posMoney(r.comprado)}</div>
+            <div className="cmd-num" style={{ fontSize: 24, fontWeight: 700, marginTop: 4 }}><span className="ui-money">{posMoney(r.comprado)}</span></div>
           </div>
           <div style={card}>
             <div style={kicker}>Pedidos</div>

@@ -42,12 +42,12 @@ export default async function DescuentoPage({ params }: { params: Promise<{ id: 
               <Pill tone={tone}>{estadoTxt}</Pill>
             </div>
             <div style={{ fontSize: 18 }}>
-              Total {money(antes)} → <b>{money(despues)}</b> <span className="text-muted">(−{money(antes - despues)})</span>
+              Total <span className="ui-money">{money(antes)}</span> → <b><span className="ui-money">{money(despues)}</span></b> <span className="text-muted">(−<span className="ui-money">{money(antes - despues)}</span>)</span>
             </div>
             <div><span className="text-muted">Motivo:</span> {d.motivo}</div>
             {precio !== null && prod ? (
               <div className="text-muted" style={{ fontSize: 15 }}>
-                Precio normal {money(Number(prod.price_cop))} · costo {money(costo ?? 0)} · margen con este precio{" "}
+                Precio normal <span className="ui-money">{money(Number(prod.price_cop))}</span> · costo <span className="ui-money">{money(costo ?? 0)}</span> · margen con este precio{" "}
                 <b style={{ color: margen !== null && margen < 55 ? "var(--late)" : undefined }}>{margen ?? "—"} %</b>
                 {unidades ? ` · ${unidades} und en el pedido` : ""}
               </div>
@@ -67,10 +67,10 @@ export default async function DescuentoPage({ params }: { params: Promise<{ id: 
             {(items ?? []).map((i) => (
               <div key={i.id as string} className="flex justify-between gap-3" style={{ fontSize: 15, borderBottom: "1px dashed var(--rule)", padding: "6px 0" }}>
                 <span>{i.qty} × {i.name}{i.customer_name ? <span className="text-muted"> · {i.customer_name}</span> : null}</span>
-                <span className="cmd-num">{money(Number(i.qty) * Number(i.unit_price_cop))}</span>
+                <span className="cmd-num"><span className="ui-money">{money(Number(i.qty) * Number(i.unit_price_cop))}</span></span>
               </div>
             ))}
-            <div className="flex justify-between" style={{ paddingTop: 6 }}><b>Total actual</b><b className="cmd-num">{money(Number(orden?.total_cop ?? 0))}</b></div>
+            <div className="flex justify-between" style={{ paddingTop: 6 }}><b>Total actual</b><b className="cmd-num"><span className="ui-money">{money(Number(orden?.total_cop ?? 0))}</span></b></div>
           </div>
         </Card>
       </div>

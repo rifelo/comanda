@@ -59,7 +59,7 @@ export function EntradaFlow({ actorName, online, onCancel, onRegistrar }: { acto
         <aside className="cj-aside">
           <div className="cj-card" style={{ padding: "18px 20px" }}>
             <span className="cj-lab">Total que entra{sencillo ? " · se calcula solo" : ""}</span>
-            <span className="cj-slab cj-in cj-total">+ {plata(n)}</span>
+            <span className="cj-slab cj-in cj-total">+ <span className="ui-money">{plata(n)}</span></span>
             {sencillo && lineas.length > 0 && <span className="cj-mute" style={{ fontSize: 13 }}>{piezasTexto(lineas)}</span>}
           </div>
           <label style={{ display: "flex", flexDirection: "column", gap: 8 }}>

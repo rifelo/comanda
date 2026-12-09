@@ -51,7 +51,7 @@ export function ValidarBase({ cierre, tz, online, validate, onDone, onLater }: {
         <section className="cj-col">
           <div className="cj-card">
             <span className="cj-lab">Dejaron en el cajón</span>
-            <span className="cj-slab cj-big">{plata(base)}</span>
+            <span className="cj-slab cj-big"><span className="ui-money">{plata(base)}</span></span>
             <span className="cj-mute" style={{ fontSize: 13 }}>
               {cierre.counted_by_name ?? "—"} · {fechaCorta(fecha)} {hora(cierre.submitted_at, tz)} · {STATUS[cierre.status]}
               {cierre.base_confirmada_at ? "" : " · quien cerró no confirmó la base"}
@@ -59,7 +59,7 @@ export function ValidarBase({ cierre, tz, online, validate, onDone, onLater }: {
             {cierre.base_denominaciones.length > 0 ? (
               <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "6px 16px", fontSize: 15, borderTop: "1.5px solid var(--rule)", paddingTop: 10 }}>
                 {cierre.base_denominaciones.map((l) => (
-                  <span key={l.valor}><b>{l.cantidad} ×</b> {plata(l.valor)}</span>
+                  <span key={l.valor}><b>{l.cantidad} ×</b> <span className="ui-money">{plata(l.valor)}</span></span>
                 ))}
               </div>
             ) : (
@@ -78,7 +78,7 @@ export function ValidarBase({ cierre, tz, online, validate, onDone, onLater }: {
             <div className="cj-card" style={{ gap: 12 }}>
               <span className="cj-lab">¿Cuánto encontraste?</span>
               <div style={{ display: "flex", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
-                <span className="cj-slab" style={{ fontSize: 40, lineHeight: 1 }}>{plata(n)}</span>
+                <span className="cj-slab" style={{ fontSize: 40, lineHeight: 1 }}><span className="ui-money">{plata(n)}</span></span>
                 {monto && dif !== 0 && <span style={{ fontWeight: 800, color: dif < 0 ? "var(--red)" : "var(--amber)" }}>{dif < 0 ? `Faltan ${plata(-dif)}` : `Sobran ${plata(dif)}`}</span>}
               </div>
               <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>

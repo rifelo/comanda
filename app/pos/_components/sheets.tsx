@@ -54,7 +54,7 @@ export function RecetaSheet({ productId, onClose, onAdd }: {
           <span className="label">Receta · mantén presionado un producto para verla</span>
           <h2 id="rc" className="h1">{p.name}</h2>
         </div>
-        <span className="pill brand" style={{ height: 36, fontSize: 15, padding: "0 14px" }}>{money(p.price)}</span>
+        <span className="pill brand" style={{ height: 36, fontSize: 15, padding: "0 14px" }}><span className="ui-money">{money(p.price)}</span></span>
         <CloseX onClick={close} />
       </div>
 

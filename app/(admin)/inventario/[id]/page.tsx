@@ -73,7 +73,7 @@ export default async function InsumoPage({ params, searchParams }: { params: Pro
           </div>
           <div className="mt-1 flex items-center gap-2">
             <Pill tone={tone}>{stock < 0 ? "Negativo" : nivelTxt}</Pill>
-            <span className="ui-sub ui-num">{pesos(Math.max(0, stock) * Number(it.cost_cop))} al costo</span>
+            <span className="ui-sub ui-num"><span className="ui-money">{pesos(Math.max(0, stock) * Number(it.cost_cop))}</span> al costo</span>
           </div>
         </div>
         <div className="bg-surface border border-line rounded-card p-4">
@@ -84,7 +84,7 @@ export default async function InsumoPage({ params, searchParams }: { params: Pro
         <div className="bg-surface border border-line rounded-card p-4">
           <div className="ui-label">Costo</div>
           <div className="ui-h2 ui-num mt-1">
-            {pesos(Number(it.cost_cop), { unit: true })} <span className="ui-sub">/ {it.unit}</span>
+            <span className="ui-money">{pesos(Number(it.cost_cop), { unit: true })}</span> <span className="ui-sub">/ {it.unit}</span>
           </div>
           <div className="ui-sub mt-1">
             {it.pack_qty && it.pack_cost_cop ? `${pesos(Number(it.pack_cost_cop))} el paquete de ${cantidad(Number(it.pack_qty))} ${it.unit}` : Number(it.cost_cop) > 0 ? "Por unidad" : "Sin costo: el margen de sus recetas miente"}

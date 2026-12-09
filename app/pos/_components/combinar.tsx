@@ -72,7 +72,7 @@ export function CombinarOverlay() {
                   <span style={{ display: "block" }}>{folioTag(o.folio)} · {name || "Sin nombre"}</span>
                   <span className="muted" style={{ display: "block", fontSize: 14, fontWeight: 400, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{itemsShort(o)} · {stateOf(o)}</span>
                 </span>
-                <span className="num">{money(o.total)}</span>
+                <span className="num"><span className="ui-money">{money(o.total)}</span></span>
               </button>
             );
           })}
@@ -92,7 +92,7 @@ export function CombinarOverlay() {
                 ].filter(Boolean).join(" · ")}
               </span>
             </span>
-            <span className="amount" style={{ fontSize: 28 }}>{money(pv.total)}</span>
+            <span className="amount" style={{ fontSize: 28 }}><span className="ui-money">{money(pv.total)}</span></span>
           </div>
         )}
         {s.merge.error && <div role="alert" style={{ color: "var(--late)", fontSize: 15, fontWeight: 600 }}>{s.merge.error}</div>}

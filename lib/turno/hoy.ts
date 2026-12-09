@@ -300,6 +300,8 @@ export function pasosCerrar(args: {
   actual?: string | null;
   /** false = a short task turno: its cash is counted by the real turno, so no arqueo nor base here. */
   caja?: boolean;
+  /** Mini-arqueo de entrega (lib/caja/turno esRelevo): the whole drawer goes to the next turno. */
+  relevo?: boolean;
 }): Paso[] {
   const { tareas, conteo, arqueo, base, entregado } = args;
   const caja = args.caja !== false;
@@ -307,8 +309,8 @@ export function pasosCerrar(args: {
     [
       { key: "tareas", title: "Tareas de cierre", sub: `${tareas.hechas} de ${tareas.total}`, done: tareas.total === 0 || tareas.hechas >= tareas.total },
       { key: "conteo", title: conteo.debe ? conteo.nombre : "Conteo rápido", sub: !conteo.debe ? "No toca en este turno" : conteo.hecho ? "Enviado" : "Pendiente", done: !conteo.debe || conteo.hecho },
-      { key: "arqueo", title: "Arqueo de caja", sub: !caja ? "No toca en este turno" : arqueo ? "Enviado" : "Contar el efectivo", done: !caja || arqueo },
-      { key: "base", title: "Base para mañana", sub: !caja ? "No toca en este turno" : base.monto, done: !caja || base.lista },
+      { key: "arqueo", title: args.relevo ? "Arqueo de entrega" : "Arqueo de caja", sub: !caja ? "No toca en este turno" : arqueo ? "Enviado" : "Contar el efectivo", done: !caja || arqueo },
+      { key: "base", title: args.relevo ? "Entregar la caja" : "Base para mañana", sub: !caja ? "No toca en este turno" : args.relevo ? "Todo queda para el siguiente turno" : base.monto, done: !caja || base.lista },
       { key: "entregar", title: "Entregar", sub: "Novedades y recibo", done: entregado },
     ],
     args.actual,

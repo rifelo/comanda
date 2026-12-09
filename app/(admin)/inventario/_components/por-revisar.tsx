@@ -101,7 +101,7 @@ export function PorRevisar({ d, onCorregir, onEditar }: { d: PorRevisarData; onC
                       Conteo {c.kind} · {c.quien ?? "equipo"}
                     </span>
                     <span className="ui-sub ui-num">
-                      {c.cuando} · {c.lineas} ítems · {c.conDiferencia} con diferencia · {pesos(c.neto)}
+                      {c.cuando} · {c.lineas} ítems · {c.conDiferencia} con diferencia · <span className="ui-money">{pesos(c.neto)}</span>
                     </span>
                   </Link>
                   {c.propuestas > 0 ? (
@@ -186,7 +186,7 @@ export function PorRevisar({ d, onCorregir, onEditar }: { d: PorRevisarData; onC
                       {m.quien ? ` · ${m.quien}` : ""}
                     </span>
                   </span>
-                  <span className="ui-num ui-title">{pesos(m.costo)}</span>
+                  <span className="ui-num ui-title"><span className="ui-money">{pesos(m.costo)}</span></span>
                 </li>
               ))}
             </ul>

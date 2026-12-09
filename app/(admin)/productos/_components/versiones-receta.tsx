@@ -73,8 +73,8 @@ export function VersionesReceta({ ficha }: { ficha: ProductoFicha }) {
             ) : (
               <>
                 <div className="flex gap-6 flex-wrap">
-                  <span><span className="ui-label">Precio</span> <b className="ui-num">{pesos(precio)}</b></span>
-                  <span><span className="ui-label">Costo</span> <b className="ui-num">{pesos(costo)}</b></span>
+                  <span><span className="ui-label">Precio</span> <b className="ui-num"><span className="ui-money">{pesos(precio)}</span></b></span>
+                  <span><span className="ui-label">Costo</span> <b className="ui-num"><span className="ui-money">{pesos(costo)}</span></b></span>
                   <span><span className="ui-label">Margen</span> <b className="ui-num">{margen} %</b></span>
                 </div>
                 {v.nota ? <p className="m-0 ui-sub">{v.nota}</p> : null}

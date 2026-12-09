@@ -78,7 +78,7 @@ export function VerificarConteo({
                 {METODO_LABEL[f.m]}
               </label>
               <span className="text-muted ui-num" style={{ fontSize: 13 }}>
-                sistema {posMoney(esperado[f.m])}
+                sistema <span className="ui-money">{posMoney(esperado[f.m])}</span>
               </span>
             </div>
             <div className="flex items-center" style={{ border: "1px solid var(--line)", background: "var(--surface)", padding: "0 10px", height: 52, marginTop: 6, borderRadius: 12 }}>

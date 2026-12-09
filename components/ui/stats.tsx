@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 /** COP amount, deterministic formatting (SSR-safe). `signed` adds + / −. */
 export function Money({ value, signed, className }: { value: number; signed?: boolean; className?: string }) {
   const sign = signed ? (value > 0 ? "+ " : value < 0 ? "− " : "") : value < 0 ? "− " : "";
-  return <span className={cn("ui-num", className)}>{sign + posMoney(Math.abs(value)).replace("$", "$ ")}</span>;
+  return <span className={cn("ui-num ui-money", className)}>{sign + posMoney(Math.abs(value)).replace("$", "$ ")}</span>;
 }
 
 /** Big headline number with its label («Debería haber en caja»). */

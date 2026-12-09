@@ -23,7 +23,7 @@ function Precio({ n }: { n: number }) {
   return (
     <span className="cj-precio" aria-label={money(n)}>
       <span className="cj-precio__signo">$</span>
-      {precioK(n)}
+      <span className="ui-money">{precioK(n)}</span>
     </span>
   );
 }

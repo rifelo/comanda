@@ -88,7 +88,7 @@ function Pago({ p }: { p: PagoPorAprobar }) {
           {p.cliente ? ` · ${p.cliente}` : ""}
         </h2>
         <span style={{ fontSize: 14, color: p.minutos >= 10 ? "var(--late)" : "var(--muted)", fontWeight: p.minutos >= 10 ? 700 : 500 }}>esperando hace {p.minutos} min</span>
-        <span className="cmd-num font-bold" style={{ fontSize: 26, marginLeft: "auto" }}>{pesos(monto)}</span>
+        <span className="cmd-num font-bold" style={{ fontSize: 26, marginLeft: "auto" }}><span className="ui-money">{pesos(monto)}</span></span>
       </div>
       <div className="text-muted" style={{ fontSize: 14 }}>
         {p.telefono ? `+${p.telefono} · ` : ""}pedido a las {p.hora}
@@ -96,7 +96,7 @@ function Pago({ p }: { p: PagoPorAprobar }) {
       <div style={{ fontSize: 15 }}>{p.items.join(", ")}</div>
       {p.domicilio ? (
         <div style={{ fontSize: 14 }}>
-          🛵 Domicilio {pesos(p.domicilio)}: puede venir sumado ({pesos(conDomicilio ?? 0)}) o pagárselo al domiciliario.
+          🛵 Domicilio <span className="ui-money">{pesos(p.domicilio)}</span>: puede venir sumado ({pesos(conDomicilio ?? 0)}) o pagárselo al domiciliario.
         </div>
       ) : null}
       {p.direccion ? <div style={{ fontSize: 14 }}>📍 {p.direccion}{p.telefonoRecibe ? ` · recibe tel ${p.telefonoRecibe}` : ""}</div> : null}
@@ -153,10 +153,10 @@ function Pago({ p }: { p: PagoPorAprobar }) {
           {conDomicilio ? (
             <>
               <Button loading={pendiente} onClick={() => correr(() => aprobarPagoWhatsapp({ ordenId: p.id, conDomicilio: true }), "Pago aprobado con domicilio: ya está en preparación")}>
-                Llegó {pesos(conDomicilio)} · con domicilio
+                Llegó <span className="ui-money">{pesos(conDomicilio)}</span> · con domicilio
               </Button>
               <Button loading={pendiente} onClick={() => correr(() => aprobarPagoWhatsapp({ ordenId: p.id, conDomicilio: false }), "Pago aprobado: el domicilio se lo paga al domiciliario")}>
-                Llegó {pesos(monto)} · domicilio al domiciliario
+                Llegó <span className="ui-money">{pesos(monto)}</span> · domicilio al domiciliario
               </Button>
             </>
           ) : (
