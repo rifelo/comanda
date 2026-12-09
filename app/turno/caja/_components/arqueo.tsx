@@ -476,7 +476,7 @@ function Relevo({ actorName, tz, online, data, confirmar, onSalir, salirLabel, s
           {error && <div role="alert" className="cj-warn red"><IcoAlerta />{error}</div>}
           {hecho ? (
             <>
-              <div className="cj-warn green"><IcoCheck />Caja y turno entregados{data.confirmadaBy ? ` por ${data.confirmadaBy}` : ` por ${actorName}`} a las {hora(hecho, tz)}.</div>
+              <div className="cj-warn green"><IcoCheck />Caja y turno entregados{data.confirmadaBy ? ` por ${data.confirmadaBy}` : ` por ${actorName}`} a las {hora(hecho, tz)}. El siguiente barista toca «Empezar turno» en «Turnos».</div>
               <button type="button" className="cj-btn dark tall" onClick={onSalir}>{salirLabel ?? "Volver a Caja"}</button>
             </>
           ) : (

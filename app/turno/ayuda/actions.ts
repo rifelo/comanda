@@ -13,9 +13,16 @@ export async function cargarConversacion(id: string): Promise<MensajeChat[]> {
   return mensajesDe(ctx, id);
 }
 
-export async function refrescarConversaciones(): Promise<ConversacionResumen[]> {
+/**
+ * The chat list after a question. On the shared tablet only the chats this
+ * screen already shows (`visibles`) come back, never the person's history.
+ */
+export async function refrescarConversaciones(visibles: string[] = []): Promise<ConversacionResumen[]> {
   const ctx = await requireTurnoContext();
-  return listarConversaciones(ctx);
+  const todas = await listarConversaciones(ctx);
+  if (!ctx.actor.viaDevice) return todas;
+  const ok = new Set(visibles);
+  return todas.filter((c) => ok.has(c.id));
 }
 
 export async function borrarConversacion(id: string): Promise<{ ok: boolean }> {

@@ -51,7 +51,11 @@ export function EquipoShell({
   children: React.ReactNode;
 }) {
   const [novOpen, setNovOpen] = React.useState(!!novedadAbierta && !!novedad);
-  const nav: NavItem[] = React.useMemo(() => EQUIPO_TABS.map((t) => (t.id === "tareas" && atrasadas > 0 ? { ...t, badge: atrasadas } : t)), [atrasadas]);
+  const nav: NavItem[] = React.useMemo(
+    () =>
+      EQUIPO_TABS.filter((t) => t.id !== "turnos" || actor.viaDevice).map((t) => (t.id === "tareas" && atrasadas > 0 ? { ...t, badge: atrasadas } : t)),
+    [atrasadas, actor.viaDevice],
+  );
   const profile = { name: actor.name || "—", role: actor.role };
   const actionsForSheet = {
     switchPerson: signOutLocal,
@@ -74,10 +78,13 @@ export function EquipoShell({
             actions={
               <>
                 {actions}
-                <Button variant="ghost" size="sm" href="/turno/mis-turnos" icon={<Wallet size={20} aria-hidden />} aria-label="Mis turnos y pagos">
-                  <span className="hidden sm:inline">Mis turnos</span>
-                </Button>
-                <Button variant="ghost" size="sm" href="/turno/chat" icon={<MessageCircleQuestion size={20} aria-hidden />} aria-label="Ayuda: pregunta cómo hacer algo">
+                {/* Pay and the personal chat stay on each person's phone (Payo), never on the shared tablet. */}
+                {actor.viaDevice ? null : (
+                  <Button variant="ghost" size="sm" href="/turno/mis-turnos" icon={<Wallet size={20} aria-hidden />} aria-label="Mis turnos y pagos">
+                    <span className="hidden sm:inline">Mis turnos</span>
+                  </Button>
+                )}
+                <Button variant="ghost" size="sm" href={actor.viaDevice ? "/turno/ayuda" : "/turno/chat"} icon={<MessageCircleQuestion size={20} aria-hidden />} aria-label="Ayuda: pregunta cómo hacer algo">
                   <span className="hidden sm:inline">Ayuda</span>
                 </Button>
                 {novedad ? (

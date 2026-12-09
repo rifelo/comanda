@@ -1,23 +1,15 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getPosDeviceFromCookie } from "@/lib/pos/devices";
-import { landingFor, listRosterForSede, resolveSedeId, safeNext, type PersonRole } from "@/lib/auth-person";
-import { headers } from "next/headers";
-import { getAuth } from "@/lib/neon/auth";
-import { abrirAlLlegar, sedeRef, validarCodigo } from "@/lib/turno/llegada";
+import { landingFor, safeNext, type PersonRole } from "@/lib/auth-person";
 
 /**
- * The single login (/login). Two ways in, both through the auth provider's
- * own password check (`supabase.auth.signInWithPassword` — Supabase in prod,
- * the Better Auth shim on Neon):
- *   · `signInAsMember` — on a paired device: the person taps their tile and
- *     types their password. The tile carries a profile id, never an email,
- *     and only ids on this sede's roster are accepted.
- *   · `signInWithPassword` — anywhere: email + password.
+ * The single login (/login) off the shop tablet: `signInWithPassword`
+ * (email + password, through the auth provider's own check). Paired devices
+ * never come here: they use «Turnos» with the Payo code (app/turno/equipo).
  * Both land with `landingFor` (lib/auth-person.ts). Google stays client-side
  * (GoogleSignInButton) and comes back through `/` or `next`.
  */
@@ -44,101 +36,6 @@ function classify(error: NonNullable<AuthErr>): "rate" | "invalid" | "not_confir
   if (msg.includes("invalid login") || msg.includes("invalid_credentials")) return "invalid";
   if (msg.includes("not confirmed")) return "not_confirmed";
   return "other";
-}
-
-const MemberSchema = z.object({
-  profileId: z.string().uuid(),
-  password: z.string().min(1).max(72),
-  next: z.string().max(300).optional(),
-});
-
-/** Tile + password on a paired device (tablet / register). */
-export async function signInAsMember(_prev: LoginState, formData: FormData): Promise<LoginState> {
-  const parsed = MemberSchema.safeParse({
-    profileId: formData.get("profileId") ?? "",
-    password: formData.get("password") ?? "",
-    next: formData.get("next") || undefined,
-  });
-  if (!parsed.success) return { error: MSG.pick };
-  const { profileId, password, next } = parsed.data;
-
-  const device = await getPosDeviceFromCookie();
-  if (!device) return { error: MSG.unpaired };
-
-  const admin = createSupabaseAdminClient();
-  // Never accept an arbitrary id: it must be on this sede's roster.
-  const roster = await listRosterForSede(admin, device.organizationId, device.restaurantId);
-  const member = roster.find((p) => p.id === profileId);
-  if (!member) return { error: MSG.notOnTeam };
-
-  const { data: found, error: lookupErr } = await admin.auth.admin.getUserById(profileId);
-  const email = found?.user?.email;
-  if (lookupErr || !email) {
-    console.error("[signInAsMember] getUserById failed:", lookupErr?.message);
-    return { error: MSG.generic };
-  }
-  const providers = ((found.user.app_metadata as { providers?: unknown } | undefined)?.providers ?? []) as string[];
-
-  const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) {
-    const kind = classify(error);
-    if (kind === "rate") return { error: MSG.rate };
-    if (kind === "not_confirmed") return { error: MSG.notConfirmed };
-    if (kind === "invalid") {
-      // Known providers and none of them is a password → a Google-only account.
-      const googleOnly = Array.isArray(providers) && providers.length > 0 && !providers.includes("email");
-      return { error: googleOnly ? MSG.google : MSG.wrong };
-    }
-    console.error("[signInAsMember]", error.message);
-    return { error: MSG.generic };
-  }
-  redirect(landingFor(member.role, true, next));
-}
-
-const CodigoSchema = z.object({
-  profileId: z.string().uuid(),
-  codigo: z.string().regex(/^\d{4}$/),
-  next: z.string().max(300).optional(),
-});
-
-/**
- * «Llegué»: tile + the 4-digit code Payo shows on the person's own phone
- * (lib/payo/codigo.ts). Only on a paired device (the shop tablet / register)
- * and only for this sede's roster. The good code is the arrival: auxiliar
- * turnos open right away, and someone with a main turno still closed lands on
- * «Abrir el turno» (lib/turno/llegada.ts).
- */
-export async function entrarConCodigo(_prev: LoginState, formData: FormData): Promise<LoginState> {
-  const parsed = CodigoSchema.safeParse({
-    profileId: formData.get("profileId") ?? "",
-    codigo: String(formData.get("codigo") ?? "").replace(/\D/g, ""),
-    next: formData.get("next") || undefined,
-  });
-  if (!parsed.success) return { error: "Toca tu nombre y escribe los 4 números que te muestra Payo." };
-  const { profileId, codigo, next } = parsed.data;
-
-  const device = await getPosDeviceFromCookie();
-  if (!device) return { error: MSG.unpaired };
-  const admin = createSupabaseAdminClient();
-  const roster = await listRosterForSede(admin, device.organizationId, device.restaurantId);
-  const member = roster.find((p) => p.id === profileId);
-  if (!member) return { error: MSG.notOnTeam };
-  const sedeId = await resolveSedeId(admin, device.organizationId, device.restaurantId);
-  if (!sedeId) return { error: MSG.unpaired };
-  const sede = await sedeRef(admin, device.organizationId, sedeId);
-
-  const v = await validarCodigo(admin, sede, device.id, profileId, codigo);
-  if (!v.ok) return { error: v.error };
-  const llegada = await abrirAlLlegar(admin, sede, profileId);
-
-  try {
-    await getAuth().api.entrarComoMiembro({ body: { userId: profileId }, headers: await headers() });
-  } catch (e) {
-    console.error("[entrarConCodigo] sesión", e);
-    return { error: MSG.generic };
-  }
-  redirect(llegada.principal ? `/turno/abrir?turno=${llegada.principal.instanceId}` : landingFor(member.role, true, next));
 }
 
 /**

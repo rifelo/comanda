@@ -28,6 +28,15 @@ export async function requireEquipo(next: string): Promise<TurnoContext> {
   return gate.ctx;
 }
 
+/**
+ * Personal screens (the «Hoy» chat, «Mis turnos»: pay, own conversations)
+ * live in each person's phone app (Payo). On the shared tablet anybody could
+ * read them, so a paired device is sent back to the team's «Hoy».
+ */
+export function soloEnCelular(ctx: TurnoContext, destino = "/turno"): void {
+  if (ctx.actor.viaDevice) redirect(destino);
+}
+
 export function actorOf(ctx: TurnoContext) {
   return { name: ctx.actor.fullName, role: ctx.actor.role, viaDevice: ctx.actor.viaDevice };
 }

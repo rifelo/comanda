@@ -6,7 +6,7 @@ import { diaLabel, horaCorta } from "@/lib/pagos/barista";
 import { listarConversaciones, mensajesDe } from "@/lib/asistente/db";
 import { PROCEDIMIENTOS } from "@/lib/asistente/conocimiento.generated";
 import { nowInTz, todayInTz } from "@/lib/utils";
-import { param, requireEquipo, withQuery, type SearchParams } from "../_components/gate";
+import { param, requireEquipo, soloEnCelular, withQuery, type SearchParams } from "../_components/gate";
 import { body, display } from "@/app/menu/fonts";
 import { ChatScreen, type ResumenHoy } from "./chat-screen";
 
@@ -35,6 +35,7 @@ function saludo(hhmmNow: string): string {
 export default async function ChatPage({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
   const ctx = await requireEquipo(withQuery("/turno/chat", sp, ["c"]));
+  soloEnCelular(ctx, "/turno/ayuda");
   const hoy = todayInTz(ctx.sede.tz);
   const now = nowInTz(ctx.sede.tz);
   await ensureTodayInstances(ctx, hoy);

@@ -147,7 +147,7 @@ export function AyudaScreen({
       abortRef.current = null;
       if (convId) {
         // Real ids (for 👍/👎) and the chat at the top of the list.
-        const [ms, cs] = await Promise.all([cargarConversacion(convId), refrescarConversaciones()]).catch(() => [null, null] as const);
+        const [ms, cs] = await Promise.all([cargarConversacion(convId), refrescarConversaciones([convId, ...convs.map((c) => c.id)])]).catch(() => [null, null] as const);
         if (ms && ms.length) setMensajes((cur) => (cur.some((x) => x.id === tempBot.id) ? ms : cur));
         if (cs) setConvs(cs);
       }

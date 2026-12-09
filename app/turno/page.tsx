@@ -6,7 +6,6 @@ import { nowInTz, todayInTz } from "@/lib/utils";
 import { ahoraMs, actorOf, param, requireEquipo, withQuery, type SearchParams } from "./_components/gate";
 import { HoyScreen } from "./hoy-screen";
 
-import { equipoDeHoy } from "@/lib/turno/llegada";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Hoy · Comanda" };
 
@@ -20,12 +19,7 @@ export default async function TurnoPage({ searchParams }: { searchParams: Search
   const sp = await searchParams;
   const ctx = await requireEquipo(withQuery("/turno", sp, ["turno", "novedad"]));
   await ensureTodayInstances(ctx, todayInTz(ctx.sede.tz));
-  const [data, hoyExtras, equipo] = await Promise.all([
-    getTurnoBoard(ctx),
-    loadHoyExtras(ctx),
-    // «Equipo de hoy» (Llegué / Me voy with the Payo code) is for the shop tablet only.
-    ctx.actor.viaDevice ? equipoDeHoy(ctx.admin, { orgId: ctx.organizationId, restaurantId: ctx.restaurantId, tz: ctx.sede.tz }) : Promise.resolve([]),
-  ]);
+  const [data, hoyExtras] = await Promise.all([getTurnoBoard(ctx), loadHoyExtras(ctx)]);
   const now = nowInTz(ctx.sede.tz);
   const shift = turnoActual(data.turnos, now, {
     preferId: param(sp, "turno"),
@@ -41,7 +35,6 @@ export default async function TurnoPage({ searchParams }: { searchParams: Search
       extras={extras}
       actor={actorOf(ctx)}
       novedadAbierta={param(sp, "novedad") === "1"}
-      equipo={equipo}
     />
   );
 }
