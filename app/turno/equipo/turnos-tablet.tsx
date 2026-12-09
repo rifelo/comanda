@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button, Card, Keypad, Pill, Sheet, toast } from "@/components/ui";
 import type { FilaEquipo } from "@/lib/turno/llegada";
 import { LoginClock } from "@/app/login/clock";
-import { empezarTurno, entrarEnTablet, terminarTurno, type Resultado } from "./actions";
+import { empezarTurno, entrarEnTablet, irALaOperacion, terminarTurno, type Resultado } from "./actions";
 
 type Persona = { id: string; name: string; initials: string };
 type Pedido =
@@ -33,6 +33,7 @@ export function TurnosTablet({
   filas,
   equipo,
   enTablet,
+  operacion,
   next,
   error,
 }: {
@@ -42,6 +43,8 @@ export function TurnosTablet({
   filas: FilaEquipo[];
   equipo: Persona[];
   enTablet: string | null;
+  /** The main turno running now and who opened it: «Ir a la operación» enters as them, no code. */
+  operacion: { turno: string; persona: string } | null;
   next?: string;
   error: string | null;
 }) {
@@ -57,6 +60,22 @@ export function TurnosTablet({
     const id = window.setInterval(() => router.refresh(), 60_000);
     return () => window.clearInterval(id);
   }, [router]);
+
+  const [yendo, setYendo] = React.useState(false);
+  async function operar() {
+    if (yendo) return;
+    setYendo(true);
+    const r = await irALaOperacion();
+    if (r.ok && r.ir) {
+      window.location.assign(r.ir);
+      return;
+    }
+    setYendo(false);
+    if (!r.ok && "codigo" in r) {
+      toast(r.error, "late", 4000);
+      setElegir(true);
+    } else if (!r.ok) toast(r.error, "late", 5000);
+  }
 
   function abrir(p: Pedido) {
     setElegir(false);
@@ -125,16 +144,25 @@ export function TurnosTablet({
           </p>
         ) : null}
 
-        {enTablet ? (
-          <div className="flex items-center gap-3 rounded-2xl bg-surface-2 px-4 py-3">
-            <p className="m-0 flex-1 text-[15px]">
-              La tablet está con <b>{enTablet}</b>.
-            </p>
-            <Button variant="ghost" size="sm" href="/turno">
-              Volver a Hoy
-            </Button>
-          </div>
-        ) : null}
+        {/* The way into the operation (Hoy, Tareas, Caja, Inventario, Pedidos, POS). */}
+        <button
+          type="button"
+          onClick={() => void operar()}
+          disabled={yendo}
+          className="w-full min-h-20 rounded-2xl bg-text text-bg px-5 py-4 flex items-center gap-4 text-left active:opacity-90 disabled:opacity-60"
+        >
+          <span className="flex-1 min-w-0">
+            <span className="block font-slab text-[24px] leading-[30px]">{yendo ? "Entrando…" : "Ir a la operación"}</span>
+            <span className="block text-[15px] opacity-80 truncate">
+              {enTablet
+                ? `Tareas, caja, inventario y pedidos · la tablet está con ${enTablet}`
+                : operacion
+                  ? `Tareas, caja, inventario y pedidos · ${operacion.turno} de ${operacion.persona}`
+                  : "No hay turno abierto: entra con tu código"}
+            </span>
+          </span>
+          <span aria-hidden className="text-[28px]">→</span>
+        </button>
 
         <Card>
           {conPersona.length === 0 ? (

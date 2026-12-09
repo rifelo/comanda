@@ -7,7 +7,7 @@ import { getAuth } from "@/lib/neon/auth";
 import { getPosDeviceFromCookie } from "@/lib/pos/devices";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { landingFor, listRosterForSede, resolveSedeId, safeNext } from "@/lib/auth-person";
-import { abrirAlLlegar, cerrarAuxiliar, enVentana, sedeRef, turnosDeHoy, validarCodigo, type Sede } from "@/lib/turno/llegada";
+import { abrirAlLlegar, cerrarAuxiliar, enVentana, sedeRef, turnoEnCurso, turnosDeHoy, validarCodigo, type Sede } from "@/lib/turno/llegada";
 import { nowInTz } from "@/lib/utils";
 
 /**
@@ -22,6 +22,9 @@ import { nowInTz } from "@/lib/utils";
  *   · Terminar, main turno → «Cerrar el turno» (arqueo, entrega) in their name.
  *   · Terminar, auxiliar → handed over right here.
  *   · Entrar → someone without a turno now (owner, a cover) just signs in.
+ *   · Ir a la operación → no code: the tablet goes to «Hoy» in the name of whoever
+ *     opened the main turno running now (owner's call, 2026-12-09); with none open
+ *     the screen asks for a code instead.
  *
  * Eligibility is checked before the code is spent, so a «not now» never burns it.
  */
@@ -107,8 +110,8 @@ export async function empezarTurno(input: unknown): Promise<Resultado> {
         mensaje: `Llegó ${t.nombre}. El ${r.esperaRelevo.turno} entrega la caja con el arqueo de entrega; después toca «Empezar turno» otra vez.`,
       };
     }
-    // Their main turno is already open in their name (back after someone else used the tablet).
-    const suyo = ahoraSi.find((x) => !x.auxiliar && x.abiertoPor === profileId);
+    // Their main turno is already open (opened earlier, on another device, or before someone else used the tablet).
+    const suyo = ahoraSi.find((x) => !x.auxiliar && !!x.abiertoPor && (x.abiertoPor === profileId || x.personaId === profileId));
     if (suyo) {
       await ponerEnTablet(profileId);
       return { ok: true, mensaje: `Hola otra vez, ${t.nombre}.`, ir: `/turno?turno=${suyo.instanceId}` };
@@ -169,5 +172,34 @@ export async function entrarEnTablet(input: unknown): Promise<Resultado> {
     return { ok: true, mensaje: `Hola, ${t.nombre}.`, ir: landingFor(t.rol, true, parsed.data.next) };
   } catch (err) {
     return falla(err, "No se pudo entrar. Intenta otra vez.");
+  }
+}
+
+/**
+ * «Ir a la operación»: the tablet goes to «Hoy» (tasks, caja, inventario,
+ * pedidos, POS). If someone is already on it, straight there; else, with no
+ * code, in the name of whoever opened the main turno running now — every tick
+ * is signed by that person, as when the tablet stayed with the opener all
+ * shift. With no main turno open, `ok: false, codigo: true` → ask for a code.
+ */
+export async function irALaOperacion(): Promise<Resultado | { ok: false; codigo: true; error: string }> {
+  try {
+    if (await hayAlguien()) return { ok: true, mensaje: "", ir: "/turno" };
+    const device = await getPosDeviceFromCookie();
+    if (!device) return { ok: false, error: "Esto se usa en la tablet del local." };
+    const admin = createSupabaseAdminClient();
+    const sedeId = await resolveSedeId(admin, device.organizationId, device.restaurantId);
+    if (!sedeId) return { ok: false, error: "La tablet no tiene sede. Emparéjala otra vez." };
+    const sede = await sedeRef(admin, device.organizationId, sedeId);
+    const enCurso = await turnoEnCurso(admin, sede);
+    if (!enCurso?.abiertoPor) return { ok: false, codigo: true, error: "No hay un turno abierto ahora: entra con tu código." };
+    // Never put the tablet in the name of someone who left the sede's team.
+    const enEquipo = (await listRosterForSede(admin, device.organizationId, device.restaurantId)).some((p) => p.id === enCurso.abiertoPor);
+    if (!enEquipo) return { ok: false, codigo: true, error: "Quien abrió el turno ya no está en el equipo: entra con tu código." };
+    await ponerEnTablet(enCurso.abiertoPor);
+    return { ok: true, mensaje: "", ir: `/turno?turno=${enCurso.instanceId}` };
+  } catch (err) {
+    console.error("[turnos tablet] operación", err);
+    return { ok: false, error: "No se pudo entrar. Intenta otra vez." };
   }
 }

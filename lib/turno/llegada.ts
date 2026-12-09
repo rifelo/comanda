@@ -131,6 +131,19 @@ export function enVentana(t: Pick<TurnoDeHoy, "inicio" | "fin">, ahoraHHMM: stri
   return n >= minutos(t.inicio) - ANTES_MIN && n < minutos(t.fin);
 }
 
+/**
+ * The main turno (not auxiliar) running now: opened, not handed over, started
+ * (or within the hour before), and before its end + the automatic-close hour.
+ * With two (relevo), the later one.
+ */
+export async function turnoEnCurso(admin: SupabaseClient, sede: Sede): Promise<TurnoDeHoy | null> {
+  const n = minutos(nowInTz(sede.tz));
+  const abiertos = (await turnosDeHoy(admin, sede)).filter(
+    (t) => !t.auxiliar && !!t.abiertoPor && !t.cerrado && n >= minutos(t.inicio) - ANTES_MIN && n < minutos(t.fin) + 60,
+  );
+  return abiertos.sort((a, b) => minutos(b.inicio) - minutos(a.inicio))[0] ?? null;
+}
+
 export type ResultadoLlegada = {
   /** Auxiliar turnos opened just now. */
   abiertos: string[];
@@ -248,6 +261,7 @@ export async function equipoDeHoy(admin: SupabaseClient, sede: Sede): Promise<Fi
     abierto: !!t.abiertoPor,
     cerrado: t.cerrado,
     entrego: t.cerradoAt ? nowInTz(sede.tz, new Date(t.cerradoAt)) : null,
-    esperaA: t.auxiliar || t.abiertoPor || t.cerrado ? null : (relevoPendiente(todos, t, t.personaId as string)?.nombre ?? null),
+    // Only once they arrived: before that the row just says «Por llegar».
+    esperaA: t.auxiliar || t.abiertoPor || t.cerrado || !llegoA(t) ? null : (relevoPendiente(todos, t, t.personaId as string)?.nombre ?? null),
   }));
 }
