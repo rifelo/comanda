@@ -1,13 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { ArrowUp, CalendarDays, KeyRound, FileText, Wallet, Check, ChevronLeft, ChevronRight, Loader2, Mic, HandHelping, Menu, MessageCircle, Plus, Square, ThumbsDown, ThumbsUp, Trash2, UserRoundCheck, Users, X } from "lucide-react";
+import { ArrowUp, CalendarDays, LogOut, KeyRound, FileText, Wallet, Check, ChevronLeft, ChevronRight, Loader2, Mic, HandHelping, Menu, MessageCircle, Plus, Square, ThumbsDown, ThumbsUp, Trash2, UserRoundCheck, Users, X } from "lucide-react";
 import { toast } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { parseMarkdown } from "@/lib/asistente/markdown";
 import type { ConversacionResumen, MensajeChat } from "@/lib/asistente/tipos";
 import { borrarConversacion, calificarRespuesta, cargarConversacion } from "@/app/turno/ayuda/actions";
 import { BloqueVista } from "@/app/turno/ayuda/ayuda-screen";
+import { signOutLocal } from "@/app/login/actions";
 import { calendarioPayo, cancelarSolicitud, comprobantePayo, conversacionesPayo, cubrirTurno, miCodigo, refrescarPanel, transcribirVoz } from "./actions";
 import type { CalendarioPayo, FilaTurno, PanelPayo, TarjetaComprobante, TarjetaSolicitud } from "./panel";
 
@@ -439,6 +440,13 @@ export function PayoScreen({
                 ))}
               </div>
             </div>
+            <div className="h-0.5 bg-[#f9f7e8]/20" />
+            <form action={signOutLocal}>
+              <input type="hidden" name="next" value="/payo" />
+              <button type="submit" className="w-full flex items-center gap-3 px-3 py-3 rounded-[14px] font-bold text-[17px] text-left active:bg-[#f9f7e8]/10">
+                <LogOut size={20} /> Cerrar sesión
+              </button>
+            </form>
         </nav>
       </div>
     </div>
