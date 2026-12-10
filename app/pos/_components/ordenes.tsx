@@ -30,6 +30,7 @@ import {
   chargePendingSplit,
   editPending,
   printLabelFor,
+  reimprimirComanda,
   printLineLabelFor,
   printTicketFor,
   startMerge,
@@ -82,7 +83,7 @@ const IconCheck = ({ size = 22, w = 2.6 }: { size?: number; w?: number }) => (
 const IconRefresh = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7" /><path d="M20 4v5h-5" /></svg>
 );
-const IconMore = () => (
+export const IconMore = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
 );
 
@@ -399,11 +400,9 @@ export function OrderCard({ o, onCancel, onDescuento, onPremio }: { o: PosOrder;
                   <button type="button" role="menuitem" onClick={() => { setMenu(false); onPremio(); }}>Premio Mi Pa&apos;Yo</button>
                 )}
                 <button type="button" role="menuitem" onClick={() => { setMenu(false); printLabelFor(o); }}>Reimprimir etiquetas</button>
+                <button type="button" role="menuitem" onClick={() => { setMenu(false); reimprimirComanda(o); }}>Reimprimir comanda</button>
                 {tickets && (
-                  <>
-                    <button type="button" role="menuitem" onClick={() => { setMenu(false); printTicketFor(o, "recibo"); }}>Imprimir recibo</button>
-                    <button type="button" role="menuitem" onClick={() => { setMenu(false); printTicketFor(o, "comanda"); }}>Reimprimir comanda</button>
-                  </>
+                  <button type="button" role="menuitem" onClick={() => { setMenu(false); printTicketFor(o, "recibo"); }}>Imprimir recibo</button>
                 )}
                 {canCancel && !cancelInRow && (
                   <button type="button" role="menuitem" style={{ color: "var(--late)" }} onClick={() => { setMenu(false); onCancel(); }}>Cancelar pedido</button>

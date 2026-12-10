@@ -13,8 +13,8 @@ import type { PosOrder } from "@/lib/pos/types";
 import { ageLabel, ageMinutes, bogotaClock, folioTag } from "@/lib/pos/pending";
 import { modLabels } from "@/lib/pos/detalle";
 import { pasoCaja, type PasoCaja } from "@/lib/pos/pasos-caja";
-import { chargePending, chargePendingSplit, marcarEntregada, marcarListo, usePos } from "../pos-store";
-import { OrderCard, guard, methodWord, money, orderName, owed } from "./ordenes";
+import { chargePending, chargePendingSplit, editPending, marcarEntregada, marcarListo, printLabelFor, reimprimirComanda, usePos } from "../pos-store";
+import { IconMore, OrderCard, guard, methodWord, money, orderName, owed } from "./ordenes";
 
 const COLUMNAS = [
   { n: 1, titulo: "Preparar", color: "var(--strong)", pie: "Cuando esté en la barra, toca «Ya está listo»." },
@@ -111,7 +111,8 @@ function CardCaja({ o, paso, onAbrir }: { o: PosOrder; paso: PasoCaja; onAbrir: 
   const tarde = paso.columna === 1 && ageMinutes(o.createdAt) > 10;
   const barista = o.baristaId ? s.catalog.equipo.find((m) => m.id === o.baristaId)?.name ?? null : null;
   return (
-    <article className="wa-card" aria-labelledby={`caja-${o.id}`}>
+    <article className="wa-card caja-card" aria-labelledby={`caja-${o.id}`}>
+      <MenuRapido o={o} />
       <button type="button" className="wa-card-abrir" onClick={onAbrir} aria-label={`Abrir el pedido ${folioTag(o.folio)} paso a paso`}>
         <span className="wa-top">
           <span id={`caja-${o.id}`} className="wa-folio">{folioTag(o.folio)}</span>
@@ -128,6 +129,48 @@ function CardCaja({ o, paso, onAbrir }: { o: PosOrder; paso: PasoCaja; onAbrir: 
       </button>
       <AccionesCaja o={o} paso={paso} />
     </article>
+  );
+}
+
+/**
+ * ⋯ on the card: the quick things without opening it — print the comanda
+ * (to the caja's printer from any device), reprint the cup labels, edit the
+ * order (only while unpaid: a paid order is edited by cancelling it).
+ */
+function MenuRapido({ o }: { o: PosOrder }) {
+  const [open, setOpen] = React.useState(false);
+  const ref = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    if (!open) return;
+    const close = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopImmediatePropagation(); setOpen(false); } };
+    document.addEventListener("pointerdown", close);
+    window.addEventListener("keydown", onKey, true);
+    return () => { document.removeEventListener("pointerdown", close); window.removeEventListener("keydown", onKey, true); };
+  }, [open]);
+  if (o.local === "sending") return null;
+  const editable = o.status === "pendiente" && !o.local;
+  const hecho = (fn: () => void) => () => { setOpen(false); fn(); };
+  return (
+    <div ref={ref} className="caja-more">
+      <button type="button" className="ped-more" aria-label={`Más opciones del pedido ${folioTag(o.folio)}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <IconMore />
+      </button>
+      {open && (
+        <div className="menu" role="menu" style={{ top: 44, right: 0, width: 250 }}>
+          <button type="button" role="menuitem" onClick={hecho(() => reimprimirComanda(o))}>Imprimir comanda</button>
+          <button type="button" role="menuitem" onClick={hecho(() => printLabelFor(o))}>Reimprimir etiquetas</button>
+          {editable ? (
+            <button type="button" role="menuitem" onClick={hecho(() => { if (guard()) editPending(o); })}>Editar pedido</button>
+          ) : (
+            <button type="button" role="menuitem" disabled aria-disabled="true" style={{ opacity: 0.55, cursor: "default" }}>
+              <span className="grow">Editar pedido</span>
+              <span className="muted" style={{ fontSize: 12 }}>{o.local ? "sin enviar" : "ya está pagado"}</span>
+            </button>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 

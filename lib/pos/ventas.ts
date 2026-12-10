@@ -30,7 +30,10 @@ export interface VentaOrden {
   merged: boolean;
   /** Person in session who rang it up. */
   createdBy: string | null;
-  items: Array<{ key: string; name: string; qty: number }>;
+  /** Barista on the bar who made it (POS «¿Quién prepara?»); credited before `createdBy`. */
+  baristaId?: string | null;
+  /** `cafe`: the product's recipe has coffee (lib/menu esCafe); unknown offline. */
+  items: Array<{ key: string; name: string; qty: number; cafe?: boolean }>;
   /** Payment rows (split / mixed payments); empty for a direct sale. */
   pagos: Array<{ method: string; amount: number }>;
 }
@@ -57,6 +60,8 @@ export interface VentaPersona {
   id: string | null;
   pedidos: number;
   total: number;
+  /** Coffee drinks (units) in their paid orders. */
+  cafes: number;
   /** First sale of the period (ISO). */
   desde: string;
 }
@@ -79,6 +84,8 @@ export interface ResumenVentas {
   productos: VentaProducto[];
   pagos: VentaPago[];
   personas: VentaPersona[];
+  /** Coffee drinks sold (units). */
+  cafes: number;
 }
 
 const HOUR = 3_600_000;
@@ -214,13 +221,16 @@ export function resumirVentas(
     }
   }
 
-  // ── by person in session
+  // ── by barista: who made it, else who rang it up
+  const cafesDe = (o: VentaOrden) => o.items.reduce((n, it) => n + (it.cafe ? it.qty : 0), 0);
   const byPerson = new Map<string, VentaPersona>();
   for (const o of [...pagadas].sort((a, b) => a.createdAt.localeCompare(b.createdAt))) {
-    const k = o.createdBy ?? "";
-    const cur = byPerson.get(k) ?? { id: o.createdBy, pedidos: 0, total: 0, desde: o.createdAt };
+    const id = o.baristaId ?? o.createdBy ?? null;
+    const k = id ?? "";
+    const cur = byPerson.get(k) ?? { id, pedidos: 0, total: 0, cafes: 0, desde: o.createdAt };
     cur.pedidos += 1;
     cur.total += o.total;
+    cur.cafes += cafesDe(o);
     byPerson.set(k, cur);
   }
   const personas = [...byPerson.values()].sort((a, b) => b.total - a.total);
@@ -239,6 +249,7 @@ export function resumirVentas(
     productos,
     pagos: VENTA_METODOS.map((m) => byMethod.get(m)!),
     personas,
+    cafes: pagadas.reduce((n, o) => n + cafesDe(o), 0),
   };
 }
 

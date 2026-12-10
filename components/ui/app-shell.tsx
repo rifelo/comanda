@@ -95,7 +95,9 @@ export function AppShell({
   );
 
   return (
-    <div className="flex h-dvh w-full overflow-hidden bg-bg text-text">
+    // Pinned to the screen: only <main> scrolls, so the tab bar can never slide away
+    // (a 100dvh that a tablet browser gets wrong made the whole page scroll too).
+    <div className="fixed inset-0 flex w-full overflow-hidden bg-bg text-text">
       {dueno ? (
         <Rail
           nav={nav}
@@ -123,7 +125,7 @@ export function AppShell({
           <SectionStrip sections={sections} active={section} className="desk:hidden" />
         ) : null}
 
-        <main className="flex-1 min-h-0 overflow-auto">{children}</main>
+        <main className="flex-1 min-h-0 overflow-auto overscroll-contain">{children}</main>
 
         <TabBar items={nav} extraMatch={extraMatch} className={dueno ? "desk:hidden" : undefined} />
       </div>
