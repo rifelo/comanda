@@ -4,6 +4,7 @@ import { faltaJustificar, localToUtc } from "@/lib/caja/arqueo";
 import { isoMonday } from "@/lib/db/assignments";
 import { todayIdxOf } from "@/lib/turno/state";
 import { nowInTz, todayInTz } from "@/lib/utils";
+import { esLocal, manejaCaja } from "./rol";
 import { CIERRE_AUTO_DESDE, decidirCierre, finMinutos, minutosVencido, type TurnoAbierto } from "./cierre-auto";
 
 type Db = SupabaseClient;
@@ -62,7 +63,7 @@ async function abiertos(db: Db, restaurantId: string, tz: string): Promise<{ hoy
   const ahoraMin = hh * 60 + mm;
   const { data: inst } = await db
     .from("shift_instances")
-    .select("id, date, template_id, opened_by, template:checklist_templates!inner(name, inicio, fin, cuenta_pago)")
+    .select("id, date, template_id, opened_by, template:checklist_templates!inner(name, inicio, fin, cuenta_pago, maneja_caja, tipo)")
     .eq("restaurant_id", restaurantId)
     .eq("status", "open")
     .gte("date", CIERRE_AUTO_DESDE)
@@ -93,7 +94,7 @@ async function abiertos(db: Db, restaurantId: string, tz: string): Promise<{ hoy
   const llego = new Set((accesos ?? []).map((a) => `${a.profile_id}:${todayInTz(tz, new Date(a.created_at as string))}`));
   const conto = new Map((cierres ?? []).map((c) => [c.shift_instance_id as string, c.counted_by as string]));
   const turnos = filas.map((r) => {
-    const t = (Array.isArray(r.template) ? r.template[0] : r.template) as { name: string; inicio: string; fin: string; cuenta_pago: boolean | null };
+    const t = (Array.isArray(r.template) ? r.template[0] : r.template) as { name: string; inicio: string; fin: string; cuenta_pago: boolean | null; maneja_caja: boolean | null; tipo: string | null };
     const date = r.date as string;
     const asignado = asignaciones.find((a) => a.date === date && a.template_id === r.template_id)?.member_id ?? null;
     const base: TurnoAbierto = {
@@ -101,7 +102,8 @@ async function abiertos(db: Db, restaurantId: string, tz: string): Promise<{ hoy
       inicio: t.inicio,
       fin: t.fin,
       nombre: t.name,
-      cuentaPago: t.cuenta_pago !== false,
+      cuentaPago: t.cuenta_pago !== false && !esLocal(t),
+      manejaCaja: manejaCaja(t),
       openedBy: (r.opened_by as string | null) ?? null,
       contoArqueo: conto.get(r.id as string) ?? null,
       llegoAsignado: asignado && llego.has(`${asignado}:${date}`) ? asignado : null,
@@ -142,6 +144,6 @@ export async function cerrarVencidos(db: Db, restaurantId: string, tz: string): 
 export async function turnosPorEntregar(db: Db, restaurantId: string, tz: string): Promise<{ id: string; titulo: string; tarde: number }[]> {
   const { turnos, hoy } = await abiertos(db, restaurantId, tz);
   return turnos
-    .filter((t) => t.date === hoy && t.cuentaPago && !/auxiliar/i.test(t.nombre) && t.vencido > 0)
+    .filter((t) => t.date === hoy && t.cuentaPago && t.manejaCaja && t.vencido > 0)
     .map((t) => ({ id: `entrega:${t.id}`, titulo: `Entregar el turno ${t.nombre} (arqueo en Caja)`, tarde: t.vencido }));
 }

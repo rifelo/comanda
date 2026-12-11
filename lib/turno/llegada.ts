@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isoMonday } from "@/lib/db/assignments";
-import { esAuxiliar } from "@/lib/pagos/comprobante";
+import { esLocal, manejaCaja } from "@/lib/turno/rol";
 import { secretoCodigos, verificarCodigo } from "@/lib/payo/codigo";
 import { todayIdxOf } from "@/lib/turno/state";
 import { nowInTz, todayInTz } from "@/lib/utils";
@@ -73,7 +73,10 @@ export type TurnoDeHoy = {
   nombre: string;
   inicio: string;
   fin: string;
+  /** Does not hold the drawer (maneja_caja = false): opens on arrival, ends with a code. */
   auxiliar: boolean;
+  /** Holds the drawer (mig 0115). Always !auxiliar. */
+  manejaCaja: boolean;
   personaId: string | null;
   abiertoPor: string | null;
   cerrado: boolean;
@@ -90,7 +93,7 @@ const minutos = (hhmm: string) => {
 export async function turnosDeHoy(admin: SupabaseClient, sede: Sede): Promise<TurnoDeHoy[]> {
   const date = todayInTz(sede.tz);
   const idx = todayIdxOf(date);
-  const { data: tpls } = await admin.from("checklist_templates").select("id, dias").eq("restaurant_id", sede.restaurantId).eq("active", true);
+  const { data: tpls } = await admin.from("checklist_templates").select("id, dias, tipo").eq("restaurant_id", sede.restaurantId).eq("active", true);
   const filas = (tpls ?? [])
     .filter((t) => (Array.isArray(t.dias) ? (t.dias as boolean[])[idx] !== false : true))
     .map((t) => ({ restaurant_id: sede.restaurantId, template_id: t.id as string, date }));
@@ -98,23 +101,26 @@ export async function turnosDeHoy(admin: SupabaseClient, sede: Sede): Promise<Tu
   const [{ data: inst }, { data: asg }] = await Promise.all([
     admin
       .from("shift_instances")
-      .select("id, template_id, status, opened_by, closed_at, template:checklist_templates!inner(name, inicio, fin, active)")
+      .select("id, template_id, status, opened_by, closed_at, template:checklist_templates!inner(name, inicio, fin, active, maneja_caja, tipo)")
       .eq("restaurant_id", sede.restaurantId)
       .eq("date", date),
     admin.from("weekly_assignments").select("template_id, member_id, puesto_id").eq("restaurant_id", sede.restaurantId).eq("week_start", isoMonday(date)).eq("dia_idx", idx),
   ]);
-  type T = { name: string; inicio: string | null; fin: string | null; active: boolean | null };
+  type T = { name: string; inicio: string | null; fin: string | null; active: boolean | null; maneja_caja: boolean | null; tipo: string | null };
   return (inst ?? [])
     .map((r) => {
       const t = (Array.isArray(r.template) ? r.template[0] : r.template) as T | null;
-      if (!t || t.active === false || !t.inicio || !t.fin) return null;
+      // The local's task list (its «jornada») is nobody's turno.
+      if (!t || t.active === false || !t.inicio || !t.fin || esLocal(t)) return null;
+      const caja = manejaCaja(t);
       const a = (asg ?? []).find((x) => x.template_id === r.template_id && !x.puesto_id);
       return {
         instanceId: r.id as string,
         nombre: t.name,
         inicio: t.inicio.slice(0, 5),
         fin: t.fin.slice(0, 5),
-        auxiliar: esAuxiliar(t.name),
+        auxiliar: !caja,
+        manejaCaja: caja,
         personaId: (a?.member_id as string | undefined) ?? null,
         abiertoPor: (r.opened_by as string | null) ?? null,
         cerrado: r.status === "closed",

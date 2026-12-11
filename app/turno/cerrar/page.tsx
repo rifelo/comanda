@@ -2,7 +2,8 @@ import { redirect } from "next/navigation";
 import { ensureTodayInstances, getTurnoBoard } from "@/lib/turno/server";
 import { loadCajaEstado } from "@/lib/caja/estado";
 import { faltaJustificar } from "@/lib/caja/arqueo";
-import { esRelevo, esTurnoCorto } from "@/lib/caja/turno";
+import { esRelevo } from "@/lib/caja/turno";
+import { manejaCaja } from "@/lib/turno/rol";
 import { cajaDelTurno } from "@/lib/turno/reads";
 import { NOMBRE_CONTEO } from "@/lib/inventario/rutina";
 import { bloques, faltanLabel, hhmm, pasosCerrar, siguientePaso, tareasCierre, turnoActual } from "@/lib/turno/hoy";
@@ -69,7 +70,7 @@ export default async function CerrarPage({ searchParams }: { searchParams: Searc
     base: { lista: !!vivo?.base_confirmada_at, monto: plata(vivo?.base_dejada_cop ?? estado.base.monto) },
     entregado: closed,
     // A short task turno («Sacar la basura») doesn't count the drawer while a real turno runs today.
-    caja: !(esTurnoCorto(shift.template) && estado.instances.some((i) => !esTurnoCorto(i))),
+    caja: manejaCaja(shift.template) || !estado.instances.some((i) => manejaCaja(i)),
     relevo: esRelevo(estado.instances, shift.instance.id),
   };
   // `?despues=arqueo` (leaving the embedded caja): the first unfinished step from there on,

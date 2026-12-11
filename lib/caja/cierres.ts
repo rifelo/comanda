@@ -218,18 +218,21 @@ export interface CajaInstance {
   template_name: string;
   inicio: string;
   fin: string;
+  /** The turno holds the drawer (mig 0115); undefined on old rows → name rule. */
+  maneja_caja?: boolean;
+  tipo?: "turno" | "local";
 }
 
 /** Today's shift instances of a sede, earliest start first, for the instance picker. */
 export async function listInstancesForCaja(db: Db, restaurantId: string, date: string): Promise<CajaInstance[]> {
   const { data } = await db
     .from("shift_instances")
-    .select("id, status, opened_at, closed_at, template:checklist_templates!inner(name, inicio, fin)")
+    .select("id, status, opened_at, closed_at, template:checklist_templates!inner(name, inicio, fin, maneja_caja, tipo)")
     .eq("restaurant_id", restaurantId)
     .eq("date", date);
   return ((data ?? []) as Array<Record<string, unknown>>)
     .map((r) => {
-      const t = r.template as { name: string; inicio: string; fin: string };
+      const t = r.template as { name: string; inicio: string; fin: string; maneja_caja?: boolean | null; tipo?: string | null };
       return {
         id: r.id as string,
         status: r.status as "open" | "closed",
@@ -238,8 +241,12 @@ export async function listInstancesForCaja(db: Db, restaurantId: string, date: s
         template_name: t.name,
         inicio: t.inicio,
         fin: t.fin,
+        ...(typeof t.maneja_caja === "boolean" ? { maneja_caja: t.maneja_caja } : {}),
+        tipo: (t.tipo === "local" ? "local" : "turno") as "turno" | "local",
       };
     })
+    // The local's task list (its «jornada») is not a turno at the register.
+    .filter((i) => i.tipo !== "local")
     .sort((a, b) => a.inicio.localeCompare(b.inicio));
 }
 

@@ -34,6 +34,28 @@ export interface ChecklistTemplate {
   fin: string;
   /** Length-7 mask, Mon-indexed (index 0 = Monday). Added 0009. */
   dias: boolean[];
+  /** 'turno' (people, pay, caja) or 'local' — the sede's own task list (0115). */
+  tipo?: "turno" | "local";
+  /** This turno answers for the drawer: arqueo, relevo, base (0115). */
+  maneja_caja?: boolean;
+  /** false = a task list that pays nobody (0108). */
+  cuenta_pago?: boolean;
+}
+
+/** States the local goes through in a day (0115). «cambio_turno» is a task moment inside «abierto». */
+export const ESTADOS_LOCAL = ["alistamiento", "abierto", "ultimo_pedido", "cierre"] as const;
+export type EstadoLocal = (typeof ESTADOS_LOCAL)[number] | "cerrado";
+export type EstadoTarea = (typeof ESTADOS_LOCAL)[number] | "cambio_turno";
+export type VinculoTarea = "verificar_insumos" | "arqueo_entrega" | "base_verificada";
+
+/** Where in the local a task is done (Máquina, Alimentos…), per sede (0115). */
+export interface SedeSeccion {
+  id: string;
+  restaurant_id: string;
+  nombre: string;
+  orden: number;
+  rol_sugerido: "preparacion" | "servicio" | null;
+  activo: boolean;
 }
 
 /** Alias for the redesign — turnos own their tasks; the table is still
@@ -121,8 +143,14 @@ export interface TemplateTask {
   dias?: boolean[] | null;
   /** Reference pictures shown when the task is opened on the tablet (mig 0080). */
   referencias?: { url: string; titulo: string }[] | null;
-  /** Tied to other work; completes itself, never by hand (mig 0084). */
-  vinculo?: "verificar_insumos" | null;
+  /** Tied to other work; completes itself, never by hand (mig 0084, 0115). */
+  vinculo?: VinculoTarea | null;
+  /** When in the local's day it is done (0115); null = by due_time only (legacy). */
+  estado?: EstadoTarea | null;
+  /** sede_secciones.id (0115). */
+  seccion_id?: string | null;
+  /** Removed from the list but kept for history (0115). */
+  archived_at?: string | null;
 }
 
 export interface ShiftInstance {
@@ -137,6 +165,14 @@ export interface ShiftInstance {
   closed_at: string | null;
   /** Closed by the app an hour after its end, nobody pressed «Entregar» (0114). */
   cierre_auto?: boolean;
+  /** Only on the local's daily instance (the «jornada», 0115). */
+  estado_local?: EstadoLocal | null;
+  abierto_at?: string | null;
+  ultimo_pedido_at?: string | null;
+  cierre_at?: string | null;
+  cerrado_at?: string | null;
+  /** Which state changes the clock made: { abierto: true, … }. */
+  estado_auto?: Record<string, boolean> | null;
   /** Admin review of a closed turno (0032). */
   reviewed_by?: string | null;
   reviewed_at?: string | null;

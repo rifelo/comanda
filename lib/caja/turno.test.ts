@@ -74,3 +74,17 @@ describe("esRelevo", () => {
     expect(esRelevo([hoy[0]], "mat")).toBe(false);
   });
 });
+
+describe("maneja_caja (mig 0115)", () => {
+  const mat = { id: "mat", status: "open" as const, inicio: "06:00", fin: "13:30", template_name: "Matutino", maneja_caja: true };
+  const noc = { id: "noc", status: "open" as const, inicio: "12:30", fin: "20:00", template_name: "Noche", maneja_caja: true };
+  const auxT = { id: "auxt", status: "open" as const, inicio: "14:00", fin: "18:00", template_name: "Barista auxiliar · tarde", maneja_caja: false };
+  it("the Noche's arqueo never lands on the later auxiliar (bug 8–10 dic)", () => {
+    expect(elegirTurnoCaja([mat, noc, auxT], {}, "auxt")).toBe("noc");
+    expect(elegirTurnoCaja([mat, noc, auxT], {})).toBe("noc");
+  });
+  it("relevo only between turnos that hold the drawer", () => {
+    expect(esRelevo([mat, noc, auxT], "mat")).toBe(true);
+    expect(esRelevo([mat, auxT], "mat")).toBe(false);
+  });
+});

@@ -263,6 +263,8 @@ export async function listShifts(
     .select("*, template_tasks(*), template_puestos(*, puesto:puestos(*))")
     .eq("restaurant_id", restaurantId)
     .eq("active", true)
+    // The local's task list (tipo 'local', mig 0115) is not a turno.
+    .neq("tipo", "local")
     .order("inicio");
   if (!data) return [];
   return data

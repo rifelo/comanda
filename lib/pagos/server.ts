@@ -93,7 +93,7 @@ export async function proximoTurnoDe(
       .eq("restaurant_id", restaurantId)
       .eq("member_id", profileId)
       .gte("week_start", desde),
-    admin.from("checklist_templates").select("id, name, inicio, fin, dias").eq("restaurant_id", restaurantId).eq("active", true),
+    admin.from("checklist_templates").select("id, name, inicio, fin, dias").eq("restaurant_id", restaurantId).eq("active", true).neq("tipo", "local"),
     admin.from("shift_instances").select("template_id").eq("restaurant_id", restaurantId).eq("date", hoy).eq("status", "closed"),
   ]);
   return proximoTurno(

@@ -30,7 +30,7 @@ const TaskSchema = z.object({
   /** Weekdays (lun=0…dom=6); null/omitted = every day the turno runs. */
   dias: z.array(z.boolean()).length(7).nullable().optional(),
   /** Completes itself with that work (mig 0084); null/omitted = ticked by hand. */
-  vinculo: z.enum(["verificar_insumos"]).nullable().optional(),
+  vinculo: z.enum(["verificar_insumos", "arqueo_entrega", "base_verificada"]).nullable().optional(),
 });
 
 const TemplatePuestoSchema = z.object({
