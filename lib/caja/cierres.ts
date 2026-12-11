@@ -302,7 +302,25 @@ export interface CierreActor {
 }
 
 /**
- * Store a cash count, signed by `actor.countedBy`. Blind on screen: the
+ * The one person an arqueo belongs to: whoever is working that turno now
+ * (started it with their Payo code, sede_presencias mig 0115), else whoever
+ * opened it, else the tablet session. Not the session first: with «Ir a la
+ * operación» the tablet can be in someone else's name.
+ */
+async function responsableDelTurno(db: Db, instanceId: string, openedBy: string | null, sesion: string): Promise<string> {
+  const { data } = await db
+    .from("sede_presencias")
+    .select("profile_id")
+    .eq("shift_instance_id", instanceId)
+    .is("salio_at", null)
+    .order("llego_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return (data as { profile_id?: string } | null)?.profile_id ?? openedBy ?? sesion;
+}
+
+/**
+ * Store a cash count, signed by the turno's person (responsableDelTurno). Blind on screen: the
  * expected cash is computed HERE, from the POS payments inside the turno's
  * window, and stored on the row so the owner sees exactly which sales were
  * compared. `db` is the service-role client (the tablet) or an RLS client
@@ -316,7 +334,7 @@ export interface CierreActor {
 export async function crearCierre(db: Db, actor: CierreActor, data: CierreInput): Promise<EnviarCierreResult> {
   const { data: inst } = await db
     .from("shift_instances")
-    .select("id, date, opened_at, closed_at, template:checklist_templates!inner(inicio)")
+    .select("id, date, opened_at, opened_by, closed_at, template:checklist_templates!inner(inicio)")
     .eq("id", data.shiftInstanceId)
     .eq("restaurant_id", actor.restaurantId)
     .maybeSingle();
@@ -332,6 +350,7 @@ export async function crearCierre(db: Db, actor: CierreActor, data: CierreInput)
   if (live) return { ok: false, error: "Ya hay un cierre de caja para este turno." };
 
   const template = inst.template as unknown as { inicio: string };
+  const responsable = await responsableDelTurno(db, inst.id as string, (inst.opened_by as string | null) ?? null, actor.countedBy);
   const { data: ultimo } = await db
     .from("caja_cierres")
     .select("ventana_hasta")
@@ -368,7 +387,7 @@ export async function crearCierre(db: Db, actor: CierreActor, data: CierreInput)
       organization_id: actor.orgId,
       restaurant_id: actor.restaurantId,
       shift_instance_id: inst.id,
-      counted_by: actor.countedBy,
+      counted_by: responsable,
       note: data.note || null,
       ventana_desde: ventana.desde,
       ventana_hasta: ventana.hasta,
