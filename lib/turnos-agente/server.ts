@@ -16,6 +16,7 @@ export async function plantillas(ctx: Ctx): Promise<(Plantilla & { dias: boolean
     .select("id, name, inicio, fin, dias, cuenta_pago")
     .eq("restaurant_id", ctx.restaurantId)
     .eq("active", true)
+    .neq("tipo", "local")
     .order("inicio");
   return ((data ?? []) as Array<{ id: string; name: string; inicio: string; fin: string; dias: boolean[] | null; cuenta_pago: boolean | null }>)
     .filter((t) => t.cuenta_pago !== false)

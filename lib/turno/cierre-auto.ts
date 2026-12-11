@@ -30,6 +30,8 @@ export interface TurnoAbierto {
   nombre: string;
   /** checklist_templates.cuenta_pago — false = a task list. */
   cuentaPago: boolean;
+  /** Holds the drawer (mig 0115). Undefined on old callers → the «auxiliar» name rule. */
+  manejaCaja?: boolean;
   openedBy: string | null;
   /** Who counted the arqueo of this turno, if any. */
   contoArqueo: string | null;
@@ -51,7 +53,8 @@ export function decidirCierre(t: TurnoAbierto, hoy: string, ahoraMin: number): D
   const dias = t.date < hoy ? Math.round((Date.parse(hoy) - Date.parse(t.date)) / 86_400_000) : 0;
   const pasaron = dias * 24 * 60 + ahoraMin - finMinutos(t.inicio, t.fin);
   if (pasaron < CIERRE_AUTO_MIN) return { cerrar: false };
-  const by = /auxiliar/i.test(t.nombre) ? t.openedBy ?? t.llegoAsignado : t.contoArqueo ?? t.openedBy ?? t.llegoAsignado;
+  const caja = t.manejaCaja ?? !/auxiliar/i.test(t.nombre);
+  const by = caja ? t.contoArqueo ?? t.openedBy ?? t.llegoAsignado : t.openedBy ?? t.llegoAsignado;
   return by ? { cerrar: true, by } : { cerrar: false };
 }
 

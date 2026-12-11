@@ -25,7 +25,7 @@ import { esRelevo } from "./turno";
 // or the service-role client (tablet).
 
 const SELECT =
-  "id, organization_id, restaurant_id, shift_instance_id, status, counted_by, submitted_at, reviewed_by, reviewed_at, note, review_note, ventana_desde, ventana_hasta, base_inicial_cop, efectivo_cop, tarjeta_cop, transferencia_cop, pagos_count, anteriores_cop, anteriores_efectivo_cop, esperado_cop, contado_cop, diferencia_cop, base_dejada_cop, denominaciones, base_denominaciones, base_exacta, base_confirmada_at, base_validada_at, base_validada_ok, base_validada_nota, base_encontrada_cop, counter:profiles!caja_cierres_counted_by_fkey(full_name), confirmer:profiles!caja_cierres_base_confirmada_by_fkey(full_name), validator:profiles!caja_cierres_base_validada_by_fkey(full_name), shift:shift_instances(date, template:checklist_templates(name))";
+  "id, organization_id, restaurant_id, shift_instance_id, status, tipo, counted_by, submitted_at, reviewed_by, reviewed_at, note, review_note, ventana_desde, ventana_hasta, base_inicial_cop, efectivo_cop, tarjeta_cop, transferencia_cop, pagos_count, anteriores_cop, anteriores_efectivo_cop, esperado_cop, contado_cop, diferencia_cop, base_dejada_cop, denominaciones, base_denominaciones, base_exacta, base_confirmada_at, base_validada_at, base_validada_ok, base_validada_nota, base_encontrada_cop, counter:profiles!caja_cierres_counted_by_fkey(full_name), confirmer:profiles!caja_cierres_base_confirmada_by_fkey(full_name), validator:profiles!caja_cierres_base_validada_by_fkey(full_name), shift:shift_instances(date, template:checklist_templates(name))";
 
 function mapLineas(v: unknown): CajaDenominacion[] {
   const arr = (Array.isArray(v) ? v : []) as Array<Record<string, unknown>>;
@@ -46,6 +46,7 @@ function mapCierre(row: Record<string, unknown>): CajaCierre {
     restaurant_id: (row.restaurant_id as string | null) ?? null,
     shift_instance_id: (row.shift_instance_id as string | null) ?? null,
     status: row.status as CajaCierre["status"],
+    tipo: row.tipo === "entrega" ? "entrega" : "cierre",
     counted_by: (row.counted_by as string | null) ?? null,
     counted_by_name: counter?.full_name ?? null,
     submitted_at: row.submitted_at as string,
@@ -218,18 +219,21 @@ export interface CajaInstance {
   template_name: string;
   inicio: string;
   fin: string;
+  /** The turno holds the drawer (mig 0115); undefined on old rows → name rule. */
+  maneja_caja?: boolean;
+  tipo?: "turno" | "local";
 }
 
 /** Today's shift instances of a sede, earliest start first, for the instance picker. */
 export async function listInstancesForCaja(db: Db, restaurantId: string, date: string): Promise<CajaInstance[]> {
   const { data } = await db
     .from("shift_instances")
-    .select("id, status, opened_at, closed_at, template:checklist_templates!inner(name, inicio, fin)")
+    .select("id, status, opened_at, closed_at, template:checklist_templates!inner(name, inicio, fin, maneja_caja, tipo)")
     .eq("restaurant_id", restaurantId)
     .eq("date", date);
   return ((data ?? []) as Array<Record<string, unknown>>)
     .map((r) => {
-      const t = r.template as { name: string; inicio: string; fin: string };
+      const t = r.template as { name: string; inicio: string; fin: string; maneja_caja?: boolean | null; tipo?: string | null };
       return {
         id: r.id as string,
         status: r.status as "open" | "closed",
@@ -238,8 +242,12 @@ export async function listInstancesForCaja(db: Db, restaurantId: string, date: s
         template_name: t.name,
         inicio: t.inicio,
         fin: t.fin,
+        ...(typeof t.maneja_caja === "boolean" ? { maneja_caja: t.maneja_caja } : {}),
+        tipo: (t.tipo === "local" ? "local" : "turno") as "turno" | "local",
       };
     })
+    // The local's task list (its «jornada») is not a turno at the register.
+    .filter((i) => i.tipo !== "local")
     .sort((a, b) => a.inicio.localeCompare(b.inicio));
 }
 
@@ -294,7 +302,25 @@ export interface CierreActor {
 }
 
 /**
- * Store a cash count, signed by `actor.countedBy`. Blind on screen: the
+ * The one person an arqueo belongs to: whoever is working that turno now
+ * (started it with their Payo code, sede_presencias mig 0115), else whoever
+ * opened it, else the tablet session. Not the session first: with «Ir a la
+ * operación» the tablet can be in someone else's name.
+ */
+async function responsableDelTurno(db: Db, instanceId: string, openedBy: string | null, sesion: string): Promise<string> {
+  const { data } = await db
+    .from("sede_presencias")
+    .select("profile_id")
+    .eq("shift_instance_id", instanceId)
+    .is("salio_at", null)
+    .order("llego_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return (data as { profile_id?: string } | null)?.profile_id ?? openedBy ?? sesion;
+}
+
+/**
+ * Store a cash count, signed by the turno's person (responsableDelTurno). Blind on screen: the
  * expected cash is computed HERE, from the POS payments inside the turno's
  * window, and stored on the row so the owner sees exactly which sales were
  * compared. `db` is the service-role client (the tablet) or an RLS client
@@ -308,7 +334,7 @@ export interface CierreActor {
 export async function crearCierre(db: Db, actor: CierreActor, data: CierreInput): Promise<EnviarCierreResult> {
   const { data: inst } = await db
     .from("shift_instances")
-    .select("id, date, opened_at, closed_at, template:checklist_templates!inner(inicio)")
+    .select("id, date, opened_at, opened_by, closed_at, template:checklist_templates!inner(inicio)")
     .eq("id", data.shiftInstanceId)
     .eq("restaurant_id", actor.restaurantId)
     .maybeSingle();
@@ -324,6 +350,7 @@ export async function crearCierre(db: Db, actor: CierreActor, data: CierreInput)
   if (live) return { ok: false, error: "Ya hay un cierre de caja para este turno." };
 
   const template = inst.template as unknown as { inicio: string };
+  const responsable = await responsableDelTurno(db, inst.id as string, (inst.opened_by as string | null) ?? null, actor.countedBy);
   const { data: ultimo } = await db
     .from("caja_cierres")
     .select("ventana_hasta")
@@ -356,10 +383,11 @@ export async function crearCierre(db: Db, actor: CierreActor, data: CierreInput)
   const { data: row, error } = await db
     .from("caja_cierres")
     .insert({
+      tipo: relevo ? "entrega" : "cierre",
       organization_id: actor.orgId,
       restaurant_id: actor.restaurantId,
       shift_instance_id: inst.id,
-      counted_by: actor.countedBy,
+      counted_by: responsable,
       note: data.note || null,
       ventana_desde: ventana.desde,
       ventana_hasta: ventana.hasta,

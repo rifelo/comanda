@@ -451,7 +451,8 @@ function CajaCard({ n, tz, className }: { n: NumerosDia; tz: string; className?:
             {caja.arqueos.map((a) => (
               <li key={a.id} className="text-[13px] leading-snug">
                 <div className="flex flex-wrap items-center gap-2">
-                  <b className="text-[14px]">{a.turno ?? "Arqueo"}</b>
+                  <b className="text-[14px]">{a.tipo === "entrega" ? "Cambio de turno" : "Cierre del día"}</b>
+                  {a.turno ? <span className="text-muted">{a.turno}</span> : null}
                   <span className="text-muted ui-num">
                     {formatTime(a.at, tz)}
                     {a.contadoPor ? ` · ${a.contadoPor}` : ""}

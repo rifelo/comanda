@@ -70,6 +70,9 @@ function ResumenRows({ r }: { r: Resumen }) {
 export function CerrarStep({
   paso,
   shift,
+  tareasShift,
+  presentes,
+  tituloTareas,
   tz,
   restaurantId,
   zonas,
@@ -85,6 +88,10 @@ export function CerrarStep({
 }: {
   paso: string;
   shift: TurnoShift;
+  /** Where the closing tasks live: the local's list (mig 0115) or the turno itself. */
+  tareasShift: TurnoShift;
+  presentes: readonly { profileId: string; nombre: string }[];
+  tituloTareas?: string;
   tz: string;
   restaurantId: string;
   zonas: Bloque<TemplateTask>[];
@@ -99,7 +106,7 @@ export function CerrarStep({
   tareasHref: string;
 }) {
   const router = useRouter();
-  const { toggle, busyId, camera } = useTareas(shift, restaurantId);
+  const { toggle, busyId, camera } = useTareas(tareasShift, restaurantId, presentes);
   const segs = React.useMemo(
     () => [
       ...zonas,
@@ -108,7 +115,7 @@ export function CerrarStep({
     ],
     [zonas, pendientesAntes],
   );
-  const firstOpen = segs.find((s) => s.tasks.some((t) => !shift.completions[t.id]))?.key ?? segs[0]?.key ?? "";
+  const firstOpen = segs.find((s) => s.tasks.some((t) => !tareasShift.completions[t.id]))?.key ?? segs[0]?.key ?? "";
   const [seg, setSeg] = React.useState(firstOpen);
   const [novOpen, setNovOpen] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
@@ -116,24 +123,24 @@ export function CerrarStep({
   if (paso === "tareas") {
     const cur = segs.find((s) => s.key === seg) ?? segs[0] ?? null;
     const total = zonas.reduce((n, z) => n + z.tasks.length, 0);
-    const hechas = zonas.reduce((n, z) => n + z.tasks.filter((t) => !!shift.completions[t.id]).length, 0);
+    const hechas = zonas.reduce((n, z) => n + z.tasks.filter((t) => !!tareasShift.completions[t.id]).length, 0);
     return (
       <Card className="flex-1 !gap-0">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3 pb-2">
-          <h2 className="ui-h1 m-0 flex-1 min-w-[200px]">Tareas de cierre</h2>
+          <h2 className="ui-h1 m-0 flex-1 min-w-[200px]">{tituloTareas ?? "Tareas de cierre"}</h2>
           {segs.length > 1 ? (
             <Segmented
               label="Bloque"
               value={cur?.key ?? ""}
               onChange={setSeg}
               options={segs.map((s) => {
-                const left = s.tasks.filter((t) => !shift.completions[t.id]).length;
+                const left = s.tasks.filter((t) => !tareasShift.completions[t.id]).length;
                 return { value: s.key, label: left === 0 ? `${s.titulo} ✓` : s.key === "antes" ? `${s.titulo} · ${left}` : s.titulo };
               })}
             />
           ) : null}
         </div>
-        {cur ? cur.tasks.map((t) => <TareaRow key={t.id} item={itemDe(t, shift)} shift={shift} tz={tz} onToggle={toggle} busy={busyId === t.id} />) : <EmptyState title="Este turno no tiene tareas de cierre" />}
+        {cur ? cur.tasks.map((t) => <TareaRow key={t.id} item={itemDe(t, tareasShift)} shift={tareasShift} tz={tz} onToggle={toggle} busy={busyId === t.id} />) : <EmptyState title="Este turno no tiene tareas de cierre" />}
         <div className="flex-1" />
         <div className="flex flex-wrap items-center justify-end gap-3 pt-3.5">
           <span className="ui-sub mr-auto">

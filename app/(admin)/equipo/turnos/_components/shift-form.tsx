@@ -5,7 +5,7 @@ import * as React from "react";
 import { createShift, deleteShift, updateShift } from "../_actions";
 import { Chip } from "@/app/(admin)/_components/chip";
 import { normDias } from "@/lib/turno/dias-tarea";
-import type { Puesto } from "@/lib/types";
+import type { Puesto, VinculoTarea } from "@/lib/types";
 import { puestoColor } from "@/lib/turno/colors";
 
 /**
@@ -39,7 +39,7 @@ type ShiftTaskDraft = {
   /** Weekdays the task applies (lun=0…dom=6); null = every day the turno runs. */
   dias: boolean[] | null;
   /** Completes itself with the verificación de insumos (mig 0084). */
-  vinculo: "verificar_insumos" | null;
+  vinculo: VinculoTarea | null;
 };
 
 /** A puesto enabled on this turno, in order, with its soft handoff gate. */
@@ -63,7 +63,7 @@ export type ShiftFormInitial = {
     requires_photo: boolean;
     puesto_id: string | null;
     dias?: boolean[] | null;
-    vinculo?: "verificar_insumos" | null;
+    vinculo?: VinculoTarea | null;
   }[];
   puestos: { puesto_id: string; position: number; waits_for_task_id: string | null }[];
 };
