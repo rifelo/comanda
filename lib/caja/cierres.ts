@@ -25,7 +25,7 @@ import { esRelevo } from "./turno";
 // or the service-role client (tablet).
 
 const SELECT =
-  "id, organization_id, restaurant_id, shift_instance_id, status, counted_by, submitted_at, reviewed_by, reviewed_at, note, review_note, ventana_desde, ventana_hasta, base_inicial_cop, efectivo_cop, tarjeta_cop, transferencia_cop, pagos_count, anteriores_cop, anteriores_efectivo_cop, esperado_cop, contado_cop, diferencia_cop, base_dejada_cop, denominaciones, base_denominaciones, base_exacta, base_confirmada_at, base_validada_at, base_validada_ok, base_validada_nota, base_encontrada_cop, counter:profiles!caja_cierres_counted_by_fkey(full_name), confirmer:profiles!caja_cierres_base_confirmada_by_fkey(full_name), validator:profiles!caja_cierres_base_validada_by_fkey(full_name), shift:shift_instances(date, template:checklist_templates(name))";
+  "id, organization_id, restaurant_id, shift_instance_id, status, tipo, counted_by, submitted_at, reviewed_by, reviewed_at, note, review_note, ventana_desde, ventana_hasta, base_inicial_cop, efectivo_cop, tarjeta_cop, transferencia_cop, pagos_count, anteriores_cop, anteriores_efectivo_cop, esperado_cop, contado_cop, diferencia_cop, base_dejada_cop, denominaciones, base_denominaciones, base_exacta, base_confirmada_at, base_validada_at, base_validada_ok, base_validada_nota, base_encontrada_cop, counter:profiles!caja_cierres_counted_by_fkey(full_name), confirmer:profiles!caja_cierres_base_confirmada_by_fkey(full_name), validator:profiles!caja_cierres_base_validada_by_fkey(full_name), shift:shift_instances(date, template:checklist_templates(name))";
 
 function mapLineas(v: unknown): CajaDenominacion[] {
   const arr = (Array.isArray(v) ? v : []) as Array<Record<string, unknown>>;
@@ -46,6 +46,7 @@ function mapCierre(row: Record<string, unknown>): CajaCierre {
     restaurant_id: (row.restaurant_id as string | null) ?? null,
     shift_instance_id: (row.shift_instance_id as string | null) ?? null,
     status: row.status as CajaCierre["status"],
+    tipo: row.tipo === "entrega" ? "entrega" : "cierre",
     counted_by: (row.counted_by as string | null) ?? null,
     counted_by_name: counter?.full_name ?? null,
     submitted_at: row.submitted_at as string,
@@ -363,6 +364,7 @@ export async function crearCierre(db: Db, actor: CierreActor, data: CierreInput)
   const { data: row, error } = await db
     .from("caja_cierres")
     .insert({
+      tipo: relevo ? "entrega" : "cierre",
       organization_id: actor.orgId,
       restaurant_id: actor.restaurantId,
       shift_instance_id: inst.id,

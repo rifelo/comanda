@@ -475,6 +475,8 @@ export interface CajaCierre {
   base_validada_ok: boolean | null;
   base_validada_nota: string | null;
   base_encontrada_cop: number | null;
+  /** «entrega» = mini-arqueo at the cambio de turno (mig 0116); «cierre» = the day's close. */
+  tipo: "entrega" | "cierre";
   /** From the embedded shift instance, when linked. */
   shift_date: string | null;
   shift_name: string | null;

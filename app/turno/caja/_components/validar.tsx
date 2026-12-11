@@ -53,7 +53,7 @@ export function ValidarBase({ cierre, tz, online, validate, onDone, onLater }: {
             <span className="cj-lab">Dejaron en el cajón</span>
             <span className="cj-slab cj-big"><span className="ui-money">{plata(base)}</span></span>
             <span className="cj-mute" style={{ fontSize: 13 }}>
-              {cierre.counted_by_name ?? "—"} · {fechaCorta(fecha)} {hora(cierre.submitted_at, tz)} · {STATUS[cierre.status]}
+              {cierre.tipo === "entrega" ? "Cambio de turno" : "Cierre del día"} · {cierre.counted_by_name ?? "—"} · {fechaCorta(fecha)} {hora(cierre.submitted_at, tz)} · {STATUS[cierre.status]}
               {cierre.base_confirmada_at ? "" : " · quien cerró no confirmó la base"}
             </span>
             {cierre.base_denominaciones.length > 0 ? (

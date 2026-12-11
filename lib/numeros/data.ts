@@ -195,6 +195,7 @@ export async function loadNumerosDia(
     .map((c) => ({
       id: c.id,
       turno: c.shift_name,
+      tipo: c.tipo,
       at: c.submitted_at,
       contadoPor: c.counted_by_name,
       status: c.status as ArqueoDia["status"],

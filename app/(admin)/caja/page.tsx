@@ -136,7 +136,7 @@ export default async function CajaAdminPage({ searchParams }: { searchParams: Pr
               {pendientes.map((c) => (
                 <div key={c.id}>
                   <div style={{ fontSize: 15, marginBottom: 6 }}>
-                    <b>{c.shift_date ? fechaCorta(c.shift_date) : fechaCorta(c.submitted_at.slice(0, 10))}</b> · {c.shift_name ?? "sin turno"} · enviado {formatTime(c.submitted_at, tz)}
+                    <b>{c.shift_date ? fechaCorta(c.shift_date) : fechaCorta(c.submitted_at.slice(0, 10))}</b> · {c.tipo === "entrega" ? "Cambio de turno" : "Cierre del día"} · {c.shift_name ?? "sin turno"} · enviado {formatTime(c.submitted_at, tz)}
                   </div>
                   <CajaCard cierre={c} window={`${formatTime(c.ventana_desde, tz)} – ${formatTime(c.ventana_hasta, tz)}`} hasCajaTask={false} />
                 </div>
@@ -182,7 +182,7 @@ export default async function CajaAdminPage({ searchParams }: { searchParams: Pr
                           ) : fechaCorta(c.submitted_at.slice(0, 10))}
                           <span className="text-muted"> {formatTime(c.submitted_at, tz)}</span>
                         </td>
-                        <td style={{ padding: "8px" }}>{c.shift_name ?? "—"}</td>
+                        <td style={{ padding: "8px" }}>{c.shift_name ?? "—"}<div className="text-muted" style={{ fontSize: 12 }}>{c.tipo === "entrega" ? "Cambio de turno" : "Cierre del día"}</div></td>
                         <td style={{ padding: "8px", whiteSpace: "nowrap" }}>{c.counted_by_name ?? "—"}</td>
                         <td className="cmd-num" style={{ padding: "8px", textAlign: "right" }}><span className="ui-money">{posMoney(c.base_inicial_cop)}</span></td>
                         <td className="cmd-num" style={{ padding: "8px", textAlign: "right", color: noPos ? "var(--muted)" : undefined }}>{noPos ? "—" : posMoney(c.efectivo_cop)}{c.anteriores_efectivo_cop > 0 && <div className="text-muted" style={{ fontSize: 12 }}>incl. <span className="ui-money">{posMoney(c.anteriores_efectivo_cop)}</span> de días anteriores</div>}</td>

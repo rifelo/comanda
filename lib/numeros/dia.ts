@@ -297,6 +297,8 @@ export function resumenDia(input: ResumenDiaInput): ResumenDia {
 export interface ArqueoDia {
   id: string;
   turno: string | null;
+  /** «entrega» (cambio de turno) or «cierre» (end of the day). */
+  tipo?: "entrega" | "cierre";
   at: string;
   contadoPor: string | null;
   status: "pendiente" | "aprobado";
