@@ -2,13 +2,16 @@ import { redirect } from "next/navigation";
 import { ensureTodayInstances, getTurnoBoard } from "@/lib/turno/server";
 import { loadCajaEstado } from "@/lib/caja/estado";
 import { cajaDelTurno } from "@/lib/turno/reads";
-import { bloques, faltanLabel, horaApertura, pasosAbrir, siguientePaso, tareaApertura, tareasApertura, turnoActual } from "@/lib/turno/hoy";
+import { bloques, faltanLabel, hhmm, horaApertura, pasosAbrir, siguientePaso, tareaApertura, tareasApertura, turnoActual } from "@/lib/turno/hoy";
 import { assignedFor } from "@/lib/turno/state";
 import { nowInTz, todayInTz } from "@/lib/utils";
 import { ahoraMs, param, requireEquipo, withQuery, type SearchParams } from "../_components/gate";
 import { FlowFrame } from "../_components/flow";
 import { conteoApertura } from "../inventario/verificar/plan";
 import { AbrirStep } from "./abrir-step";
+import { deEstados, porSeccion } from "@/lib/jornada/agrupar";
+import type { Bloque } from "@/lib/turno/hoy";
+import type { TemplateTask } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Abrir el turno · Comanda" };
@@ -42,12 +45,22 @@ export default async function AbrirPage({ searchParams }: { searchParams: Search
   if (shift.instance.status === "closed") redirect(`/turno${q}`);
 
   const { inicio, fin } = shift.template;
-  const done = (id: string) => !!shift.completions[id];
-  const bl = bloques(tareasApertura(shift.tasks, inicio, fin), 6);
-  const abrirTask = tareaApertura(shift.tasks);
-  const apertura = horaApertura(shift.tasks, inicio);
+  // The local's «Alistamiento» tasks, one step per section (mig 0115), while the local is not open yet.
+  const local = data.local && data.local.shift.tasks.length ? data.local : null;
+  const tareas = local ? local.shift : shift;
+  const done = (id: string) => !!tareas.completions[id];
+  const abrirTask = tareaApertura(tareas.tasks);
+  let bl: Bloque<TemplateTask>[];
+  if (local) {
+    const antesDeAbrir = local.estado.estado === "cerrado" || local.estado.estado === "alistamiento";
+    const alist = antesDeAbrir ? deEstados(local.shift.tasks, ["alistamiento"]).filter((t) => t.id !== abrirTask?.id) : [];
+    bl = porSeccion(alist, local.secciones).map((g, i) => ({ key: `s${i + 1}`, titulo: g.nombre, tasks: g.tasks }));
+  } else {
+    bl = bloques(tareasApertura(shift.tasks, inicio, fin), 6);
+  }
+  const apertura = local?.horas.abrir ? hhmm(local.horas.abrir) : horaApertura(shift.tasks, inicio);
   const blocksDone = bl.every((b) => b.tasks.every((t) => done(t.id)));
-  const abierto = abrirTask ? done(abrirTask.id) : !!shift.instance.opened_by && blocksDone;
+  const abierto = local ? !!shift.instance.opened_by : abrirTask ? done(abrirTask.id) : !!shift.instance.opened_by && blocksDone;
   const pasos = pasosAbrir({
     baseLista: !estado.porValidar,
     bloques: bl.map((b) => ({ key: b.key, titulo: b.titulo, total: b.tasks.length, hechas: b.tasks.filter((t) => done(t.id)).length })),
@@ -80,6 +93,9 @@ export default async function AbrirPage({ searchParams }: { searchParams: Search
         paso={actual}
         titulo={pasos.find((p) => p.key === actual)?.title ?? ""}
         shift={shift}
+        tareasShift={tareas}
+        presentes={data.presentes}
+        por={local ? ctx.actor.profileId : null}
         tz={ctx.sede.tz}
         restaurantId={ctx.restaurantId}
         bloque={bl.find((b) => b.key === actual) ?? null}

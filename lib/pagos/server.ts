@@ -1,5 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { lineaExtra } from "./extras";
 import { acumulado, proximoTurno, semanaDe, PAGOS_DESDE, type Acumulado, type ProximoTurno, type TurnoCerrado } from "./barista";
 
 export type PagoHecho = { id: string; monto: number; horas: number; turnos: number; pagadoHasta: string; createdAt: string };
@@ -44,6 +45,28 @@ async function cerradosPorPersona(admin: SupabaseClient, orgId: string, personas
     const list = out.get(r.closed_by) ?? [];
     list.push({ id: r.id, date: r.date, nombre: r.template.name, inicio: r.template.inicio, fin: r.template.fin, closedAt: r.closed_at });
     out.set(r.closed_by, list);
+  }
+  // Extra hours: in the local without a turno, ended with «Terminar» (mig 0115).
+  const [{ data: sedesTz }, ex] = await Promise.all([
+    admin.from("restaurants").select("id, timezone").in("id", sedes),
+    (() => {
+      let e = admin
+        .from("sede_presencias")
+        .select("id, profile_id, restaurant_id, fecha, llego_at, salio_at")
+        .in("restaurant_id", sedes)
+        .eq("extra", true)
+        .eq("salida_auto", false)
+        .not("salio_at", "is", null)
+        .gt("salio_at", PAGOS_DESDE);
+      if (personas) e = e.in("profile_id", personas);
+      return e;
+    })(),
+  ]);
+  const tz = new Map(((sedesTz ?? []) as Array<{ id: string; timezone: string | null }>).map((x) => [x.id, x.timezone || "America/Bogota"]));
+  for (const p of (ex.data ?? []) as Array<{ id: string; profile_id: string; restaurant_id: string; fecha: string; llego_at: string; salio_at: string }>) {
+    const l = lineaExtra(p, tz.get(p.restaurant_id) ?? "America/Bogota");
+    if (!l) continue;
+    out.set(p.profile_id, [...(out.get(p.profile_id) ?? []), l]);
   }
   return out;
 }

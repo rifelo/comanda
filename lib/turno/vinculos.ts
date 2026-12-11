@@ -2,6 +2,8 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cargarConfig, planificarDia } from "@/lib/inventario/agente/db";
 import { tareaToca } from "./dias-tarea";
+import { listInstancesForCaja } from "@/lib/caja/cierres";
+import { esRelevo } from "@/lib/caja/turno";
 export { VINCULOS, esVinculo, type Vinculo } from "./vinculo-info";
 
 /**
@@ -13,6 +15,12 @@ export { VINCULOS, esVinculo, type Vinculo } from "./vinculo-info";
  * 'verificar_insumos' — done when no inventory verification (agente_tareas)
  * is pending for the org today; while one is pending the task stays open,
  * also if it had been completed earlier (the owner asked for another count).
+ *
+ * 'arqueo_entrega' — «Mini-arqueo»: done when the turno that hands the drawer
+ * over today (relevo, lib/caja/turno esRelevo) has its arqueo (caja_cierres,
+ * not rejected); signed by whoever counted it.
+ * 'base_verificada' — done when the turno that receives it confirmed that
+ * base (caja_cierres.base_validada_at); signed by whoever confirmed it.
  */
 
 type Ctx = { admin: SupabaseClient; organizationId: string; restaurantId: string };
@@ -65,16 +73,27 @@ export async function sincronizarVinculadas(ctx: Ctx & { actorId: string }, fech
       .from("template_tasks")
       .select("id, template_id, vinculo, dias")
       .in("template_id", [...new Set(insts.map((i) => i.template_id as string))])
-      .eq("vinculo", "verificar_insumos");
-    const linked: { instanceId: string; taskId: string }[] = [];
+      .in("vinculo", ["verificar_insumos", "arqueo_entrega", "base_verificada"])
+      .is("archived_at", null);
+    const linked: { instanceId: string; taskId: string; vinculo: string }[] = [];
     for (const i of insts) {
       for (const t of tasks ?? []) {
-        if (t.template_id === i.template_id && tareaToca(t.dias, fecha)) linked.push({ instanceId: i.id as string, taskId: t.id as string });
+        if (t.template_id === i.template_id && tareaToca(t.dias, fecha)) linked.push({ instanceId: i.id as string, taskId: t.id as string, vinculo: t.vinculo as string });
       }
     }
     if (!linked.length) return;
 
-    const { pendientes, ultimaPor } = await estadoVerificacion(ctx, fecha);
+    // Real state per link: { hecho, por, nota }.
+    const estado = new Map<string, { hecho: boolean; por: string | null; nota: string }>();
+    if (linked.some((l) => l.vinculo === "verificar_insumos")) {
+      const { pendientes, ultimaPor } = await estadoVerificacion(ctx, fecha);
+      estado.set("verificar_insumos", { hecho: pendientes === 0, por: ultimaPor, nota: ultimaPor ? "Verificación de insumos terminada" : "Sin insumos por verificar hoy" });
+    }
+    if (linked.some((l) => l.vinculo === "arqueo_entrega" || l.vinculo === "base_verificada")) {
+      const r = await estadoRelevo(ctx, fecha);
+      estado.set("arqueo_entrega", { hecho: r.arqueo, por: r.arqueoPor, nota: "Mini-arqueo hecho en Caja" });
+      estado.set("base_verificada", { hecho: r.base, por: r.basePor, nota: "Base verificada en Caja" });
+    }
     const { data: comps } = await ctx.admin
       .from("task_completions")
       .select("shift_instance_id, template_task_id")
@@ -83,23 +102,35 @@ export async function sincronizarVinculadas(ctx: Ctx & { actorId: string }, fech
     const done = new Set((comps ?? []).map((c) => `${c.shift_instance_id}:${c.template_task_id}`));
 
     for (const l of linked) {
+      const e = estado.get(l.vinculo);
+      if (!e) continue;
       const isDone = done.has(`${l.instanceId}:${l.taskId}`);
-      if (pendientes === 0 && !isDone) {
+      if (e.hecho && !isDone) {
         const { error } = await ctx.admin.from("task_completions").upsert(
-          {
-            shift_instance_id: l.instanceId,
-            template_task_id: l.taskId,
-            completed_by: ultimaPor ?? ctx.actorId,
-            note: ultimaPor ? "Verificación de insumos terminada" : "Sin insumos por verificar hoy",
-          },
+          { shift_instance_id: l.instanceId, template_task_id: l.taskId, completed_by: e.por ?? ctx.actorId, note: e.nota },
           { onConflict: "shift_instance_id,template_task_id" },
         );
         if (error) console.error("[vinculos] completar", error);
-      } else if (pendientes > 0 && isDone) {
+      } else if (!e.hecho && isDone) {
         await ctx.admin.from("task_completions").delete().eq("shift_instance_id", l.instanceId).eq("template_task_id", l.taskId);
       }
     }
   } catch (e) {
     console.error("[vinculos] sincronizar", e);
   }
+}
+
+/** Today's relevo at the register: the handing-over turno's arqueo and the receiving turno's base check. */
+async function estadoRelevo(ctx: Ctx, fecha: string): Promise<{ arqueo: boolean; arqueoPor: string | null; base: boolean; basePor: string | null }> {
+  const insts = await listInstancesForCaja(ctx.admin, ctx.restaurantId, fecha);
+  const salen = insts.filter((i) => esRelevo(insts, i.id)).map((i) => i.id);
+  if (!salen.length) return { arqueo: false, arqueoPor: null, base: false, basePor: null };
+  const { data } = await ctx.admin
+    .from("caja_cierres")
+    .select("counted_by, base_validada_at, base_validada_by, created_at")
+    .in("shift_instance_id", salen)
+    .neq("status", "rechazado")
+    .order("created_at", { ascending: false });
+  const c = ((data ?? []) as Array<{ counted_by: string | null; base_validada_at: string | null; base_validada_by: string | null }>)[0];
+  return { arqueo: !!c, arqueoPor: c?.counted_by ?? null, base: !!c?.base_validada_at, basePor: c?.base_validada_by ?? null };
 }

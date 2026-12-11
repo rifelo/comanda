@@ -10,9 +10,12 @@ import { isoMonday } from "@/lib/db/assignments";
 import { todayInTz } from "@/lib/utils";
 import { todayIdxOf } from "./state";
 import { sincronizarVinculadas } from "./vinculos";
+import { jornadaDeHoy, type Jornada } from "@/lib/jornada/server";
+import { presentes as listarPresentes, type Presente } from "./presencia";
 import type {
   AdHocTask,
   ChecklistTemplate,
+  SedeSeccion,
   ShiftInstance,
   TaskCompletion,
   TemplatePuesto,
@@ -234,13 +237,28 @@ function embeddedName(v: unknown): string | null {
   return (Array.isArray(who) ? who[0]?.full_name : who?.full_name) ?? null;
 }
 
+/** The local's own task list today (mig 0115): its state, sections and the jornada's ticks. */
+export interface LocalBoard {
+  shift: TurnoShift;
+  estado: Jornada["estado"];
+  ventanas: Jornada["ventanas"];
+  cambio: Jornada["cambio"];
+  horas: Jornada["horas"];
+  secciones: SedeSeccion[];
+}
+
 export interface TurnoBoardData {
   sede: TurnoSede;
   date: string;
   todayIdx: number;
   roster: TurnoPerson[];
   assignments: WeeklyAssignment[];
+  /** People's turnos (never the local's list). */
   turnos: TurnoShift[];
+  /** The local's tasks by state and section; null when the sede has none yet. */
+  local: LocalBoard | null;
+  /** Who is in the local now: only they can be named on a task. */
+  presentes: Presente[];
 }
 
 /** Everything the tablet needs for today, in four round-trips. */
@@ -248,8 +266,18 @@ export async function getTurnoBoard(ctx: TurnoContext): Promise<TurnoBoardData> 
   const date = todayInTz(ctx.sede.tz);
   const todayIdx = todayIdxOf(date);
   const weekStart = isoMonday(date);
-  // Tasks tied to other work (verificación de insumos) tick themselves.
+  // The local's day exists (and the clock moved its state, if it had to).
+  const sedeRef = { orgId: ctx.organizationId, restaurantId: ctx.restaurantId, tz: ctx.sede.tz };
+  const jornada = await jornadaDeHoy(ctx.admin, sedeRef).catch((e) => {
+    console.error("[board] jornada", e);
+    return null;
+  });
+  // Tasks tied to other work (verificación de insumos, mini-arqueo, base) tick themselves.
   await sincronizarVinculadas({ ...ctx, actorId: ctx.actor.profileId }, date);
+  const [presentes, { data: seccionesRows }] = await Promise.all([
+    listarPresentes(ctx.admin, { orgId: ctx.organizationId, restaurantId: ctx.restaurantId, tz: ctx.sede.tz }),
+    ctx.admin.from("sede_secciones").select("id, restaurant_id, nombre, orden, rol_sugerido, activo").eq("restaurant_id", ctx.restaurantId).order("orden"),
+  ]);
 
   const [{ data: instances }, roster, { data: asg }] = await Promise.all([
     ctx.admin
@@ -352,9 +380,12 @@ export async function getTurnoBoard(ctx: TurnoContext): Promise<TurnoBoardData> 
     .map((r) => {
       const t = r.template as Record<string, unknown> | null;
       if (!t || t.active === false) return null;
-      // Only the tasks that apply today (template_tasks.dias), plus any already done.
+      // Only the tasks that apply today (template_tasks.dias), plus any already done; archived ones only if done.
+      const done = compsByShift.get(r.id as string) ?? {};
       const tasks = tareasDelDia(
-        ((t.template_tasks as TemplateTask[] | undefined) ?? []).map((x) => ({ ...x, puesto_id: x.puesto_id ?? null })),
+        ((t.template_tasks as TemplateTask[] | undefined) ?? [])
+          .filter((x) => !x.archived_at || !!done[x.id])
+          .map((x) => ({ ...x, puesto_id: x.puesto_id ?? null })),
         r.date as string,
         compsByShift.get(r.id as string) ?? {},
       ).sort((a, b) => a.order_index - b.order_index);
@@ -375,6 +406,9 @@ export async function getTurnoBoard(ctx: TurnoContext): Promise<TurnoBoardData> 
           inicio: ((t.inicio as string) ?? "").slice(0, 5),
           fin: ((t.fin as string) ?? "").slice(0, 5),
           dias: (t.dias as boolean[]) ?? [true, true, true, true, true, true, true],
+          tipo: t.tipo === "local" ? "local" : "turno",
+          maneja_caja: !!t.maneja_caja,
+          cuenta_pago: t.cuenta_pago !== false,
         } as unknown as ChecklistTemplate,
         tasks,
         puestos: normalizeTemplatePuestoRows(t.template_puestos),
@@ -383,6 +417,18 @@ export async function getTurnoBoard(ctx: TurnoContext): Promise<TurnoBoardData> 
     })
     .filter((x): x is TurnoShift => x !== null)
     .sort((a, b) => a.template.inicio.localeCompare(b.template.inicio));
+  const localShift = turnos.find((x) => x.template.tipo === "local") ?? null;
+  const local: LocalBoard | null =
+    localShift && jornada
+      ? {
+          shift: localShift,
+          estado: jornada.estado,
+          ventanas: jornada.ventanas,
+          cambio: jornada.cambio,
+          horas: jornada.horas,
+          secciones: ((seccionesRows ?? []) as SedeSeccion[]).filter((x) => x.activo),
+        }
+      : null;
 
   return {
     sede: ctx.sede,
@@ -396,6 +442,8 @@ export async function getTurnoBoard(ctx: TurnoContext): Promise<TurnoBoardData> 
       member_id: (a.member_id as string | null) ?? null,
       puesto_id: (a.puesto_id as string | null) ?? null,
     })),
-    turnos,
+    turnos: turnos.filter((x) => x.template.tipo !== "local"),
+    local,
+    presentes,
   };
 }

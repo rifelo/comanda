@@ -5,6 +5,8 @@ import { isoMonday } from "@/lib/db/assignments";
 import { todayIdxOf } from "@/lib/turno/state";
 import { nowInTz, todayInTz } from "@/lib/utils";
 import { esLocal, manejaCaja } from "./rol";
+import { cerrarPresenciasDeTurno } from "./presencia";
+import { avanzarEstado } from "@/lib/jornada/server";
 import { CIERRE_AUTO_DESDE, decidirCierre, finMinutos, minutosVencido, type TurnoAbierto } from "./cierre-auto";
 
 type Db = SupabaseClient;
@@ -51,7 +53,50 @@ export async function entregarTurno(
     .eq("status", "open")
     .select("id");
   if (error) return { ok: false, error: error.message };
-  return { ok: true, cerrado: (rows ?? []).length > 0 };
+  const cerrado = (rows ?? []).length > 0;
+  if (cerrado) await despuesDeEntregar(db, input.restaurantId, inst.id as string, { auto: input.auto, at });
+  return { ok: true, cerrado };
+}
+
+/**
+ * After a turno is handed over: its people leave the local (presences), and
+ * when it was the day's last turno at the register, the local is «Cerrado».
+ */
+async function despuesDeEntregar(db: Db, restaurantId: string, instanceId: string, opts: { auto?: boolean; at: string }): Promise<void> {
+  try {
+    await cerrarPresenciasDeTurno(db, instanceId, opts);
+    const { data: yo } = await db
+      .from("shift_instances")
+      .select("date, template:checklist_templates!inner(name, inicio, fin, tipo, maneja_caja)")
+      .eq("id", instanceId)
+      .maybeSingle();
+    const t = (Array.isArray(yo?.template) ? yo?.template[0] : yo?.template) as { name: string; inicio: string; fin: string; tipo: string | null; maneja_caja: boolean | null } | null;
+    if (!yo || !t || !manejaCaja(t)) return;
+    const { data: hoy } = await db
+      .from("shift_instances")
+      .select("id, status, template:checklist_templates!inner(name, inicio, fin, tipo, maneja_caja)")
+      .eq("restaurant_id", restaurantId)
+      .eq("date", yo.date as string);
+    const quedan = ((hoy ?? []) as Array<{ id: string; status: string; template: unknown }>).some((r) => {
+      const x = (Array.isArray(r.template) ? r.template[0] : r.template) as { name: string; inicio: string; fin: string; tipo: string | null; maneja_caja: boolean | null };
+      return r.id !== instanceId && r.status !== "closed" && manejaCaja(x) && finMinutos(x.inicio, x.fin) > finMinutos(t.inicio, t.fin);
+    });
+    if (quedan) return;
+    const { data: rest } = await db.from("restaurants").select("organization_id, timezone").eq("id", restaurantId).maybeSingle();
+    const tz = ((rest?.timezone as string | null) ?? "America/Bogota") || "America/Bogota";
+    // A turno closed after midnight (automatic close) must not close tomorrow's local.
+    if (yo.date !== todayInTz(tz)) return;
+    await avanzarEstado(
+      db,
+      { orgId: (rest?.organization_id as string) ?? "", restaurantId, tz },
+      null,
+      "cerrado",
+      null,
+      !!opts.auto,
+    );
+  } catch (e) {
+    console.error("[entrega] después", e);
+  }
 }
 
 type Abierto = TurnoAbierto & { id: string; vencido: number };

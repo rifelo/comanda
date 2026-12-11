@@ -14,6 +14,7 @@ import { FlowFrame } from "../_components/flow";
 import { loadConteoProps } from "../conteo/data";
 import { CerrarStep, Entregado, type Resumen } from "./cerrar-step";
 import { plata } from "../caja/_components/model";
+import { deEstados, porSeccion } from "@/lib/jornada/agrupar";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Cerrar el turno · Comanda" };
@@ -47,19 +48,33 @@ export default async function CerrarPage({ searchParams }: { searchParams: Searc
   const estado = await cajaDelTurno(ctx, estadoSede, shift.instance.id);
   const q = `?turno=${shift.instance.id}`;
   const { inicio, fin } = shift.template;
-  const done = (id: string) => !!shift.completions[id];
+  const relevo = esRelevo(estado.instances, shift.instance.id);
+  // The local's tasks (mig 0115): the turno that hands over sees «Cambio de turno»; the day's
+  // last turno at the register, «Último pedido» + «Cierre» by section, with earlier leftovers as a notice.
+  const local = data.local && data.local.shift.tasks.length && manejaCaja(shift.template) ? data.local : null;
+  const tareas = local ? local.shift : shift;
+  const done = (id: string) => !!tareas.completions[id];
 
-  const cierreTasks = tareasCierre(shift.tasks, inicio, fin);
-  const cierreIds = new Set(cierreTasks.map((t) => t.id));
-  // Anything else still open (opening leftovers, mid-turno rounds) shows as its own segment.
-  const pendientesAntes = shift.tasks.filter((t) => !cierreIds.has(t.id) && !done(t.id));
-  const zonas = bloques(cierreTasks, 6, "z");
+  let cierreTasks;
+  let pendientesAntes;
+  let zonas;
+  if (local) {
+    cierreTasks = deEstados(local.shift.tasks, relevo ? ["cambio_turno"] : ["ultimo_pedido", "cierre"]);
+    pendientesAntes = relevo ? [] : deEstados(local.shift.tasks, ["alistamiento", "abierto", "cambio_turno"]).filter((t) => !done(t.id) && !t.vinculo);
+    zonas = porSeccion(cierreTasks, local.secciones).map((g, i) => ({ key: `z${i + 1}`, titulo: g.nombre, tasks: g.tasks }));
+  } else {
+    cierreTasks = tareasCierre(shift.tasks, inicio, fin);
+    const cierreIds = new Set(cierreTasks.map((t) => t.id));
+    // Anything else still open (opening leftovers, mid-turno rounds) shows as its own segment.
+    pendientesAntes = shift.tasks.filter((t) => !cierreIds.has(t.id) && !done(t.id));
+    zonas = bloques(cierreTasks, 6, "z");
+  }
 
   const cierre = estado.existing[shift.instance.id];
   const vivo = cierre && cierre.status !== "rechazado" ? cierre : null;
   const debeConteo = false;
   const closed = shift.instance.status === "closed";
-  const prog = turnoProgress(shift.tasks, shift.completions);
+  const prog = local ? { done: cierreTasks.filter((t) => done(t.id)).length, total: cierreTasks.length } : turnoProgress(shift.tasks, shift.completions);
 
   const pedido = param(sp, "paso");
   const estadoPasos = {
@@ -71,7 +86,7 @@ export default async function CerrarPage({ searchParams }: { searchParams: Searc
     entregado: closed,
     // A short task turno («Sacar la basura») doesn't count the drawer while a real turno runs today.
     caja: manejaCaja(shift.template) || !estado.instances.some((i) => manejaCaja(i)),
-    relevo: esRelevo(estado.instances, shift.instance.id),
+    relevo,
   };
   // `?despues=arqueo` (leaving the embedded caja): the first unfinished step from there on,
   // so a skipped count doesn't pull the person back once the cash is done.
@@ -119,6 +134,9 @@ export default async function CerrarPage({ searchParams }: { searchParams: Searc
       <CerrarStep
         paso={actual}
         shift={shift}
+        tareasShift={tareas}
+        presentes={data.presentes}
+        tituloTareas={local ? (relevo ? "Cambio de turno" : "Último pedido y cierre") : undefined}
         tz={ctx.sede.tz}
         restaurantId={ctx.restaurantId}
         zonas={zonas}

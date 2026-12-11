@@ -5,6 +5,7 @@ import { secretoCodigos, verificarCodigo } from "@/lib/payo/codigo";
 import { todayIdxOf } from "@/lib/turno/state";
 import { nowInTz, todayInTz } from "@/lib/utils";
 import { esRelevo } from "@/lib/caja/turno";
+import { presentes } from "./presencia";
 
 /**
  * «Llegué» with the Payo code (lib/payo/codigo.ts) on the shop tablet: check
@@ -77,6 +78,9 @@ export type TurnoDeHoy = {
   auxiliar: boolean;
   /** Holds the drawer (mig 0115). Always !auxiliar. */
   manejaCaja: boolean;
+  /** Paid turno (false = a task list like «Mise en place»). */
+  cuentaPago: boolean;
+  templateId: string;
   personaId: string | null;
   abiertoPor: string | null;
   cerrado: boolean;
@@ -101,12 +105,12 @@ export async function turnosDeHoy(admin: SupabaseClient, sede: Sede): Promise<Tu
   const [{ data: inst }, { data: asg }] = await Promise.all([
     admin
       .from("shift_instances")
-      .select("id, template_id, status, opened_by, closed_at, template:checklist_templates!inner(name, inicio, fin, active, maneja_caja, tipo)")
+      .select("id, template_id, status, opened_by, closed_at, template:checklist_templates!inner(name, inicio, fin, active, maneja_caja, tipo, cuenta_pago)")
       .eq("restaurant_id", sede.restaurantId)
       .eq("date", date),
     admin.from("weekly_assignments").select("template_id, member_id, puesto_id").eq("restaurant_id", sede.restaurantId).eq("week_start", isoMonday(date)).eq("dia_idx", idx),
   ]);
-  type T = { name: string; inicio: string | null; fin: string | null; active: boolean | null; maneja_caja: boolean | null; tipo: string | null };
+  type T = { name: string; inicio: string | null; fin: string | null; active: boolean | null; maneja_caja: boolean | null; tipo: string | null; cuenta_pago: boolean | null };
   return (inst ?? [])
     .map((r) => {
       const t = (Array.isArray(r.template) ? r.template[0] : r.template) as T | null;
@@ -121,6 +125,8 @@ export async function turnosDeHoy(admin: SupabaseClient, sede: Sede): Promise<Tu
         fin: t.fin.slice(0, 5),
         auxiliar: !caja,
         manejaCaja: caja,
+        cuentaPago: t.cuenta_pago !== false,
+        templateId: r.template_id as string,
         personaId: (a?.member_id as string | undefined) ?? null,
         abiertoPor: (r.opened_by as string | null) ?? null,
         cerrado: r.status === "closed",
@@ -224,6 +230,8 @@ export type FilaEquipo = {
   entrego: string | null;
   /** Main turno whose person arrived while the turno before still holds the drawer. */
   esperaA: string | null;
+  /** Someone in the local without a turno: instanceId is the presence id (mig 0115). */
+  presencia?: { extra: boolean };
 };
 
 /** The tablet's «Turnos» on the tablet: who is scheduled, who arrived, which turno is open. */
@@ -231,7 +239,9 @@ export async function equipoDeHoy(admin: SupabaseClient, sede: Sede): Promise<Fi
   const date = todayInTz(sede.tz);
   const todos = await turnosDeHoy(admin, sede);
   const turnos = todos.filter((t) => t.personaId);
-  const ids = [...new Set(turnos.map((t) => t.personaId as string))];
+  // In the local without a turno of their own (extra, or the owner).
+  const sinTurno = (await presentes(admin, sede)).filter((p) => !p.instanceId);
+  const ids = [...new Set([...turnos.map((t) => t.personaId as string), ...sinTurno.map((p) => p.profileId)])];
   if (!ids.length) return [];
   const [{ data: perfiles }, { data: accesos }] = await Promise.all([
     admin.from("profiles").select("id, full_name").in("id", ids),
@@ -254,7 +264,26 @@ export async function equipoDeHoy(admin: SupabaseClient, sede: Sede): Promise<Fi
   }
   const llegoA = (t: TurnoDeHoy) => (llegadas.get(t.personaId as string) ?? []).find((h) => enVentana(t, h)) ?? null;
   const nombre = new Map((perfiles ?? []).map((p) => [p.id as string, (p.full_name as string | null) ?? ""]));
-  return turnos.map((t) => ({
+  const extras: FilaEquipo[] = sinTurno.map((p) => {
+    const llego = nowInTz(sede.tz, new Date(p.llegoAt));
+    return {
+      instanceId: p.id,
+      turno: p.extra ? "Extra" : "En el local",
+      horario: `desde ${llego}`,
+      inicio: llego,
+      fin: "",
+      auxiliar: true,
+      personaId: p.profileId,
+      persona: nombre.get(p.profileId) ?? p.nombre,
+      llego,
+      abierto: true,
+      cerrado: false,
+      entrego: null,
+      esperaA: null,
+      presencia: { extra: p.extra },
+    };
+  });
+  return [...turnos.map((t) => ({
     instanceId: t.instanceId,
     turno: t.nombre,
     horario: `${t.inicio}–${t.fin}`,
@@ -269,5 +298,43 @@ export async function equipoDeHoy(admin: SupabaseClient, sede: Sede): Promise<Fi
     entrego: t.cerradoAt ? nowInTz(sede.tz, new Date(t.cerradoAt)) : null,
     // Only once they arrived: before that the row just says «Por llegar».
     esperaA: t.auxiliar || t.abiertoPor || t.cerrado || !llegoA(t) ? null : (relevoPendiente(todos, t, t.personaId as string)?.nombre ?? null),
-  }));
+  })), ...extras];
+}
+
+/**
+ * A paid turno of today with nobody on it now, that someone arriving without
+ * a turno can cover: unassigned and within its window, or already started and
+ * its person has not arrived (no open presence, not opened). Earliest first.
+ */
+export function turnoLibre(hoy: readonly TurnoDeHoy[], presentes: ReadonlySet<string>, ahora: string): TurnoDeHoy | null {
+  const n = minutos(ahora);
+  return (
+    hoy
+      .filter((t) => t.cuentaPago && !t.cerrado && !t.abiertoPor && enVentana(t, ahora))
+      .filter((t) => !t.personaId || (n >= minutos(t.inicio) && !presentes.has(t.personaId)))
+      .sort((a, b) => minutos(a.inicio) - minutos(b.inicio))[0] ?? null
+  );
+}
+
+/** «¿Cubres el turno …?» → sí: the day's cell in the weekly schedule goes to this person. */
+export async function cubrirTurno(admin: SupabaseClient, sede: Sede, t: TurnoDeHoy, profileId: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const date = todayInTz(sede.tz);
+  const cell = { restaurant_id: sede.restaurantId, week_start: isoMonday(date), template_id: t.templateId, dia_idx: todayIdxOf(date) };
+  const { data: fila } = await admin
+    .from("weekly_assignments")
+    .select("id, member_id")
+    .eq("restaurant_id", cell.restaurant_id)
+    .eq("week_start", cell.week_start)
+    .eq("template_id", cell.template_id)
+    .eq("dia_idx", cell.dia_idx)
+    .is("puesto_id", null)
+    .maybeSingle();
+  // Someone took it in the meantime.
+  if (fila && fila.member_id && fila.member_id !== t.personaId) return { ok: false, error: "Ese turno ya lo tomó alguien más." };
+  const { error } = fila
+    ? await admin.from("weekly_assignments").update({ member_id: profileId }).eq("id", fila.id)
+    : await admin.from("weekly_assignments").insert({ ...cell, member_id: profileId });
+  if (error) return { ok: false, error: error.message };
+  console.info("[llegada] cubre", { turno: t.nombre, de: t.personaId, por: profileId });
+  return { ok: true };
 }

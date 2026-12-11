@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button, Card, Keypad, Pill, Sheet, toast } from "@/components/ui";
 import type { FilaEquipo } from "@/lib/turno/llegada";
 import { LoginClock } from "@/app/login/clock";
-import { empezarTurno, entrarEnTablet, irALaOperacion, terminarTurno, type Resultado } from "./actions";
+import { empezarTurno, irALaOperacion, terminarTurno, type Pregunta, type Resultado } from "./actions";
 
 type Persona = { id: string; name: string; initials: string };
 type Pedido =
@@ -54,6 +54,8 @@ export function TurnosTablet({
   const [codigo, setCodigo] = React.useState("");
   const [fallo, setFallo] = React.useState<string | null>(null);
   const [enviando, setEnviando] = React.useState(false);
+  /** «¿Cubres el turno …?» — asked before the code is spent; the same code answers it. */
+  const [pregunta, setPregunta] = React.useState<(Pregunta & { profileId: string; codigo: string; nombre: string }) | null>(null);
 
   // Someone else may start or end on another screen (the POS): keep the list fresh.
   React.useEffect(() => {
@@ -89,20 +91,44 @@ export function TurnosTablet({
     setEnviando(true);
     setFallo(null);
     let r: Resultado;
-    if (pedido.tipo === "empezar") r = await empezarTurno({ profileId: pedido.fila.personaId, codigo: valor, next });
-    else if (pedido.tipo === "terminar") r = await terminarTurno({ profileId: pedido.fila.personaId, codigo: valor, instanceId: pedido.fila.instanceId });
-    else r = await entrarEnTablet({ profileId: pedido.persona.id, codigo: valor, next });
+    const profileId = pedido.tipo === "entrar" ? pedido.persona.id : (pedido.fila.personaId as string);
+    if (pedido.tipo === "terminar") r = await terminarTurno({ profileId, codigo: valor, instanceId: pedido.fila.instanceId, presencia: !!pedido.fila.presencia });
+    // «Empezar» from a row or from «¿No estás en el horario?»: the server decides (turno, cover or extra).
+    else r = await empezarTurno({ profileId, codigo: valor, next });
     setEnviando(false);
+    if (!r.ok && "pregunta" in r) {
+      setPedido(null);
+      setPregunta({ ...r.pregunta, profileId, codigo: valor, nombre: pedido.tipo === "entrar" ? primero(pedido.persona.name) : primero(pedido.fila.persona) });
+      return;
+    }
+    terminar(r);
+  }
+
+  function terminar(r: Resultado) {
     if (!r.ok) {
       setFallo(r.error);
       setCodigo("");
       return;
     }
     setPedido(null);
-    toast(r.mensaje, "ok", 5000);
+    setPregunta(null);
+    toast(r.mensaje, "ok", 6000);
     // A full navigation: the tablet may now be in this person's name.
     if (r.ir) window.location.assign(r.ir);
     else router.refresh();
+  }
+
+  async function responder(cubre: boolean) {
+    if (!pregunta || enviando) return;
+    setEnviando(true);
+    const r = await empezarTurno({ profileId: pregunta.profileId, codigo: pregunta.codigo, next, ...(cubre ? { cubrir: pregunta.instanceId } : { extra: true }) });
+    setEnviando(false);
+    if (!r.ok) {
+      setPregunta(null);
+      toast(r.error, "late", 6000);
+      return;
+    }
+    terminar(r);
   }
 
   function tecla(k: string) {
@@ -121,7 +147,7 @@ export function TurnosTablet({
       ? `${nombre}, empieza tu turno`
       : pedido.tipo === "terminar"
         ? `${nombre}, termina tu turno`
-        : `Hola, ${nombre}`;
+        : `${nombre}, empieza aquí`;
 
   return (
     <main className="min-h-dvh bg-bg text-text">
@@ -180,7 +206,7 @@ export function TurnosTablet({
         </Card>
 
         <button type="button" onClick={() => setElegir(true)} className="self-center min-h-11 px-4 text-[15px] font-semibold underline underline-offset-4 text-muted">
-          ¿No estás en el horario de hoy? Entra con tu código
+          ¿No estás en el horario de hoy? Empieza aquí con tu código
         </button>
       </div>
 
@@ -204,7 +230,7 @@ export function TurnosTablet({
         <div className="flex flex-col gap-4">
           <p className="m-0 text-[15px]">
             Escribe los 4 números que te muestra Payo en tu celular
-            {pedido && pedido.tipo !== "entrar" ? ` (${pedido.fila.turno} ${pedido.fila.horario})` : ""}.
+            {pedido && pedido.tipo !== "entrar" && !pedido.fila.presencia ? ` (${pedido.fila.turno} ${pedido.fila.horario})` : ""}.
           </p>
           <p
             className="m-0 text-center tabular-nums text-[40px] leading-[48px] tracking-[0.4em]"
@@ -223,6 +249,21 @@ export function TurnosTablet({
           {enviando ? <p className="m-0 text-center text-[14px] text-muted">Revisando…</p> : null}
         </div>
       </Sheet>
+      <Sheet open={!!pregunta} onClose={() => setPregunta(null)} side="center" title={pregunta ? `${pregunta.nombre}, ¿cubres el ${pregunta.turno}?` : ""}>
+        {pregunta ? (
+          <div className="flex flex-col gap-4">
+            <p className="m-0 text-[16px]">
+              El turno {pregunta.turno} ({pregunta.horario}) no tiene a nadie ahora. Si lo cubres, queda a tu nombre y se te paga como turno.
+            </p>
+            <Button size="lg" block onClick={() => void responder(true)} loading={enviando}>
+              Sí, lo cubro
+            </Button>
+            <Button size="lg" block variant="ghost" onClick={() => void responder(false)} disabled={enviando}>
+              No, solo vengo a ayudar (horas extra)
+            </Button>
+          </div>
+        ) : null}
+      </Sheet>
     </main>
   );
 }
@@ -230,7 +271,14 @@ export function TurnosTablet({
 function Fila({ f, onEmpezar, onTerminar }: { f: FilaEquipo; onEmpezar: () => void; onTerminar: () => void }) {
   let estado: React.ReactNode;
   let accion: React.ReactNode = null;
-  if (f.cerrado) {
+  if (f.presencia) {
+    estado = <span className="text-ok font-semibold">En el local · llegó {f.llego ? hm(f.llego) : ""}</span>;
+    accion = (
+      <Button variant="strong" size="md" onClick={onTerminar}>
+        Terminar
+      </Button>
+    );
+  } else if (f.cerrado) {
     estado = <Pill tone="ok">Entregó{f.entrego ? ` a las ${hm(f.entrego)}` : ""}</Pill>;
   } else if (f.abierto) {
     estado = <span className="text-ok font-semibold">Trabajando{f.llego ? ` · llegó ${hm(f.llego)}` : ""}</span>;
@@ -261,7 +309,7 @@ function Fila({ f, onEmpezar, onTerminar }: { f: FilaEquipo; onEmpezar: () => vo
       <div className="flex-1 min-w-0">
         <p className="m-0 text-[18px] font-semibold truncate">{primero(f.persona)}</p>
         <p className="m-0 text-[14px] text-muted truncate">
-          {f.turno} · {hm(f.inicio)}–{hm(f.fin)}
+          {f.presencia ? (f.presencia.extra ? "Sin turno · horas extra" : "Sin turno") : `${f.turno} · ${hm(f.inicio)}–${hm(f.fin)}`}
         </p>
         <div className="mt-1 text-[14px]">{estado}</div>
       </div>

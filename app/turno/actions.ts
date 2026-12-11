@@ -3,6 +3,8 @@
 import { entregarTurno } from "@/lib/turno/entrega";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { marcarEstado } from "@/lib/jornada/server";
+import { estaPresente, presentes } from "@/lib/turno/presencia";
 import { requireTurnoContext, type TurnoContext } from "@/lib/turno/server";
 import { tareasPendientes } from "@/lib/inventario/agente/db";
 import { todayInTz } from "@/lib/utils";
@@ -22,6 +24,8 @@ const Ids = z.object({
 const CompleteSchema = Ids.extend({
   photo_url: z.string().url().optional(),
   note: z.string().max(500).optional(),
+  /** Who did it (someone in the local now, mig 0115); required on the local's tasks. */
+  por: z.string().uuid().optional(),
 });
 const ShiftOnly = z.object({ shift_instance_id: z.string().uuid() });
 const AdHocSchema = ShiftOnly.extend({ id: z.string().uuid(), done: z.boolean() });
@@ -32,7 +36,7 @@ type Simple = { ok: true } | { ok: false; error: string };
 async function ownInstance(ctx: TurnoContext, shiftInstanceId: string) {
   const { data } = await ctx.admin
     .from("shift_instances")
-    .select("id, restaurant_id, status, opened_by, date")
+    .select("id, restaurant_id, status, opened_by, date, template:checklist_templates!inner(tipo)")
     .eq("id", shiftInstanceId)
     .eq("restaurant_id", ctx.restaurantId)
     .maybeSingle();
@@ -56,7 +60,17 @@ function revalidate(date?: string) {
   if (date) revalidatePath(`/hoy/${date}`);
 }
 
-/** Mark a task done as the signed-in person (upsert, so a retry is harmless). */
+const esLocalInst = (inst: { template?: unknown }) => {
+  const t = (Array.isArray(inst.template) ? inst.template[0] : inst.template) as { tipo?: string } | null;
+  return t?.tipo === "local";
+};
+const sedeDe = (ctx: TurnoContext) => ({ orgId: ctx.organizationId, restaurantId: ctx.restaurantId, tz: ctx.sede.tz });
+
+/**
+ * Mark a task done (upsert, so a retry is harmless). On the local's tasks it
+ * is signed by `por`, someone in the local now (started in «Turnos»); on a
+ * turno's own tasks, by `por` when given, else the signed-in person.
+ */
 export async function completeTaskAs(input: unknown): Promise<Simple> {
   const parsed = CompleteSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Datos inválidos." };
@@ -65,19 +79,24 @@ export async function completeTaskAs(input: unknown): Promise<Simple> {
     const inst = await ownInstance(ctx, parsed.data.shift_instance_id);
     if (!inst) return { ok: false, error: "Turno no encontrado." };
     if (inst.status === "closed") return { ok: false, error: "El turno ya está cerrado." };
-    if (await esVinculada(ctx, parsed.data.template_task_id)) return { ok: false, error: "Esta tarea se marca sola al terminar la verificación de insumos." };
+    if (await esVinculada(ctx, parsed.data.template_task_id)) return { ok: false, error: "Esta tarea se marca sola: toca para ir a donde se hace." };
+    const local = esLocalInst(inst);
+    if (local && !parsed.data.por) return { ok: false, error: "Elige quién hizo la tarea." };
+    if (parsed.data.por && !(await estaPresente(ctx.admin, sedeDe(ctx), parsed.data.por))) {
+      return { ok: false, error: "Esa persona no está en el local. Empieza el turno en «Turnos» para marcar tareas." };
+    }
     const { error } = await ctx.admin.from("task_completions").upsert(
       {
         shift_instance_id: parsed.data.shift_instance_id,
         template_task_id: parsed.data.template_task_id,
-        completed_by: ctx.actor.profileId,
+        completed_by: parsed.data.por ?? ctx.actor.profileId,
         photo_url: parsed.data.photo_url ?? null,
         note: parsed.data.note ?? null,
       },
       { onConflict: "shift_instance_id,template_task_id" },
     );
     if (error) return { ok: false, error: error.message };
-    if (!inst.opened_by) {
+    if (!inst.opened_by && !local) {
       await ctx.admin
         .from("shift_instances")
         .update({ opened_by: ctx.actor.profileId, opened_at: new Date().toISOString() })
@@ -90,7 +109,7 @@ export async function completeTaskAs(input: unknown): Promise<Simple> {
   }
 }
 
-/** Undo a completion — anyone on the tablet may, it's a shared device. */
+/** Undo a completion — anyone on the tablet may (shared device); on the local's tasks only while someone is in the local. */
 export async function uncompleteTaskAs(input: unknown): Promise<Simple> {
   const parsed = Ids.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Datos inválidos." };
@@ -99,7 +118,10 @@ export async function uncompleteTaskAs(input: unknown): Promise<Simple> {
     const inst = await ownInstance(ctx, parsed.data.shift_instance_id);
     if (!inst) return { ok: false, error: "Turno no encontrado." };
     if (inst.status === "closed") return { ok: false, error: "El turno ya está cerrado." };
-    if (await esVinculada(ctx, parsed.data.template_task_id)) return { ok: false, error: "Esta tarea se marca sola con la verificación de insumos." };
+    if (await esVinculada(ctx, parsed.data.template_task_id)) return { ok: false, error: "Esta tarea se marca sola: toca para ir a donde se hace." };
+    if (esLocalInst(inst) && !(await presentes(ctx.admin, sedeDe(ctx))).length) {
+      return { ok: false, error: "Nadie ha empezado turno: empieza en «Turnos» para cambiar las tareas." };
+    }
     const { error } = await ctx.admin
       .from("task_completions")
       .delete()
@@ -233,6 +255,8 @@ export async function abrirTurnoAs(input: unknown): Promise<Simple> {
         .is("opened_by", null);
       if (error) return { ok: false, error: error.message };
     }
+    // «Abrir al público»: the local is open (the next turnos' opening changes nothing).
+    await marcarEstado(ctx.admin, { orgId: ctx.organizationId, restaurantId: ctx.restaurantId, tz: ctx.sede.tz }, "abierto", ctx.actor.profileId);
     revalidate(inst.date as string);
     return { ok: true };
   } catch (err) {
@@ -254,5 +278,21 @@ export async function closeTurnoAs(input: unknown): Promise<Simple> {
     return { ok: true };
   } catch (err) {
     return fail(err, "No se pudo cerrar el turno.");
+  }
+}
+
+const AvanzarSchema = z.object({ a: z.enum(["ultimo_pedido", "cierre"]) });
+
+/** «Último pedido» / «Empezar cierre»: move the local forward now (never back). */
+export async function avanzarLocalAs(input: unknown): Promise<Simple> {
+  const parsed = AvanzarSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Datos inválidos." };
+  try {
+    const ctx = await requireTurnoContext();
+    await marcarEstado(ctx.admin, sedeDe(ctx), parsed.data.a, ctx.actor.profileId);
+    revalidate(todayInTz(ctx.sede.tz));
+    return { ok: true };
+  } catch (err) {
+    return fail(err, "No se pudo cambiar el estado del local.");
   }
 }

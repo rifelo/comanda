@@ -13,11 +13,15 @@ import { TareaRow, useTareas } from "../_components/tareas";
 import type { ConteoApertura } from "../inventario/verificar/plan";
 
 const itemDe = (t: TemplateTask, shift: TurnoShift): ItemTarea => ({ kind: "tarea", id: t.id, task: t, estado: shift.completions[t.id] ? "hecha" : "pendiente", tarde: 0 });
+type PresenteLite = { profileId: string; nombre: string };
 
 export function AbrirStep({
   paso,
   titulo,
   shift,
+  tareasShift,
+  presentes,
+  por,
   tz,
   restaurantId,
   bloque,
@@ -33,6 +37,11 @@ export function AbrirStep({
   paso: string;
   titulo: string;
   shift: TurnoShift;
+  /** Where the opening tasks live: the local's list (mig 0115) or the turno itself. */
+  tareasShift: TurnoShift;
+  presentes: readonly PresenteLite[];
+  /** Who ticks «Abrir al público» on the local's list (the person opening). */
+  por: string | null;
   tz: string;
   restaurantId: string;
   bloque: Bloque<TemplateTask> | null;
@@ -46,7 +55,7 @@ export function AbrirStep({
   hoyHref: string;
 }) {
   const router = useRouter();
-  const { toggle, busyId, camera } = useTareas(shift, restaurantId);
+  const { toggle, busyId, camera } = useTareas(tareasShift, restaurantId, presentes);
   const [busy, setBusy] = React.useState(false);
 
   if (paso === "base") {
@@ -112,7 +121,7 @@ export function AbrirStep({
   }
 
   if (bloque) {
-    const hechas = bloque.tasks.filter((t) => !!shift.completions[t.id]).length;
+    const hechas = bloque.tasks.filter((t) => !!tareasShift.completions[t.id]).length;
     const listo = hechas === bloque.tasks.length;
     return (
       <Card className="flex-1 !gap-0">
@@ -123,7 +132,7 @@ export function AbrirStep({
           </span>
         </div>
         {bloque.tasks.map((t) => (
-          <TareaRow key={t.id} item={itemDe(t, shift)} shift={shift} tz={tz} onToggle={toggle} busy={busyId === t.id} />
+          <TareaRow key={t.id} item={itemDe(t, tareasShift)} shift={tareasShift} tz={tz} onToggle={toggle} busy={busyId === t.id} />
         ))}
         <div className="flex-1" />
         <div className="flex justify-end pt-3.5">
@@ -139,7 +148,7 @@ export function AbrirStep({
   }
 
   // «Abrir al público»
-  const abrirHecha = abrirTask ? !!shift.completions[abrirTask.id] : true;
+  const abrirHecha = abrirTask ? !!tareasShift.completions[abrirTask.id] : true;
   const necesitaFoto = !!abrirTask && abrirTask.requires_photo && !abrirHecha;
   const faltaConteo = conteo.pendientes > 0;
   async function abrir() {
@@ -147,7 +156,7 @@ export function AbrirStep({
     setBusy(true);
     try {
       if (abrirTask && !abrirHecha) {
-        const r = await completeTaskAs({ shift_instance_id: shift.instance.id, template_task_id: abrirTask.id });
+        const r = await completeTaskAs({ shift_instance_id: tareasShift.instance.id, template_task_id: abrirTask.id, ...(por ? { por } : {}) });
         if (!r.ok) throw new Error(r.error);
       }
       const r = await abrirTurnoAs({ shift_instance_id: shift.instance.id });
@@ -174,7 +183,7 @@ export function AbrirStep({
       ) : null}
       {abrirTask ? (
         <div>
-          <TareaRow item={itemDe(abrirTask, shift)} shift={shift} tz={tz} onToggle={toggle} busy={busyId === abrirTask.id} />
+          <TareaRow item={itemDe(abrirTask, tareasShift)} shift={tareasShift} tz={tz} onToggle={toggle} busy={busyId === abrirTask.id} />
         </div>
       ) : (
         <p className="ui-sub m-0">Cuando todo esté listo, abre las puertas.</p>
