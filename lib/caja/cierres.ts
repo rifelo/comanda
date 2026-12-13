@@ -19,6 +19,7 @@ import {
 import { BASE_CAJA_COP, planBase, type PlanBase } from "./base";
 import { sumMovimientosVentana } from "./movimientos-db";
 import { esRelevo } from "./turno";
+import { todayInTz } from "@/lib/utils";
 
 // DB helpers for cash closes (caja_cierres, 0037). Same shape as
 // lib/inventario/conteos.ts: they take either the RLS client (admin panel)
@@ -77,8 +78,9 @@ function mapCierre(row: Record<string, unknown>): CajaCierre {
     base_validada_ok: (row.base_validada_ok as boolean | null) ?? null,
     base_validada_nota: (row.base_validada_nota as string | null) ?? null,
     base_encontrada_cop: row.base_encontrada_cop == null ? null : Number(row.base_encontrada_cop),
-    shift_date: shift?.date ?? null,
-    shift_name: shift?.template?.name ?? null,
+    // A «Nuevo conteo» has no turno: the local day it was sent (the UTC date is already tomorrow at night).
+    shift_date: shift?.date ?? (row.shift_instance_id ? null : todayInTz("America/Bogota", new Date(row.submitted_at as string))),
+    shift_name: shift?.template?.name ?? (row.shift_instance_id ? null : "Nuevo conteo"),
   };
 }
 
@@ -256,6 +258,7 @@ export async function listInstancesForCaja(db: Db, restaurantId: string, date: s
 // ---------------------------------------------------------------------------
 
 const VALID = new Set<number>(DENOMINACIONES_COP);
+const NUEVO_CONTEO_MIN_MS = 2 * 60_000;
 
 export const CierreInputSchema = z.object({
   shiftInstanceId: z.string().uuid(),
@@ -266,6 +269,12 @@ export const CierreInputSchema = z.object({
   baseInicial: z.number().int().min(0).max(50_000_000),
   baseDejada: z.number().int().min(0).max(50_000_000),
   note: z.string().trim().max(300).optional(),
+  /**
+   * «Nuevo conteo»: the turno already has its arqueo and the drawer is counted
+   * again (the late arqueo of the night before took today's turno). Stored
+   * without a turno, from the last arqueo until now; the earlier one stays.
+   */
+  nuevo: z.boolean().optional(),
 });
 export type CierreInput = z.infer<typeof CierreInputSchema>;
 
@@ -339,6 +348,7 @@ export async function crearCierre(db: Db, actor: CierreActor, data: CierreInput)
     .eq("restaurant_id", actor.restaurantId)
     .maybeSingle();
   if (!inst) return { ok: false, error: "Turno no encontrado." };
+  const nuevo = data.nuevo === true;
 
   const { data: live } = await db
     .from("caja_cierres")
@@ -347,24 +357,30 @@ export async function crearCierre(db: Db, actor: CierreActor, data: CierreInput)
     .neq("status", "rechazado")
     .limit(1)
     .maybeSingle();
-  if (live) return { ok: false, error: "Ya hay un cierre de caja para este turno." };
+  if (live && !nuevo) return { ok: false, error: "Ya hay un cierre de caja para este turno." };
+  if (!live && nuevo) return { ok: false, error: "Este turno todavía no tiene arqueo: haz el arqueo del turno." };
 
   const template = inst.template as unknown as { inicio: string };
-  const responsable = await responsableDelTurno(db, inst.id as string, (inst.opened_by as string | null) ?? null, actor.countedBy);
+  // A new count belongs to whoever is counting: the turno may be long closed.
+  const responsable = nuevo ? actor.countedBy : await responsableDelTurno(db, inst.id as string, (inst.opened_by as string | null) ?? null, actor.countedBy);
   const { data: ultimo } = await db
     .from("caja_cierres")
-    .select("ventana_hasta")
+    .select("ventana_hasta, shift_instance_id, submitted_at")
     .eq("restaurant_id", actor.restaurantId)
     .neq("status", "rechazado")
     .order("ventana_hasta", { ascending: false })
     .limit(1)
     .maybeSingle();
+  // No turno = no unique index: a double tap or a resend must not count twice.
+  if (nuevo && ultimo && !ultimo.shift_instance_id && Date.now() - Date.parse(ultimo.submitted_at as string) < NUEVO_CONTEO_MIN_MS) {
+    return { ok: false, error: "Este conteo ya se envió hace un momento. Vuelve a Caja para verlo." };
+  }
   const delTurno = ventanaTurno({
     date: inst.date as string,
     inicio: template.inicio,
     tz: actor.tz,
     opened_at: (inst.opened_at as string | null) ?? null,
-    closed_at: (inst.closed_at as string | null) ?? null,
+    closed_at: nuevo ? null : ((inst.closed_at as string | null) ?? null),
   });
   const ventana = ventanaDesdeUltimo(delTurno, (ultimo?.ventana_hasta as string | undefined) ?? null);
   const win = { orgId: actor.orgId, restaurantId: actor.restaurantId, desde: ventana.desde, hasta: ventana.hasta };
@@ -376,7 +392,7 @@ export async function crearCierre(db: Db, actor: CierreActor, data: CierreInput)
   const diferencia = diferenciaCaja(contado, esperado);
   // The house float; the tablet can lower it afterwards (ajustarBase) when the pieces don't reach.
   // A relevo (Matutino → Noche) leaves everything: nothing goes to the owner mid-day.
-  const relevo = esRelevo(await listInstancesForCaja(db, actor.restaurantId, inst.date as string), inst.id as string);
+  const relevo = !nuevo && esRelevo(await listInstancesForCaja(db, actor.restaurantId, inst.date as string), inst.id as string);
   const baseDejada = relevo ? contado : BASE_CAJA_COP;
   const plan = planBase(denominaciones, baseDejada);
 
@@ -386,7 +402,7 @@ export async function crearCierre(db: Db, actor: CierreActor, data: CierreInput)
       tipo: relevo ? "entrega" : "cierre",
       organization_id: actor.orgId,
       restaurant_id: actor.restaurantId,
-      shift_instance_id: inst.id,
+      shift_instance_id: nuevo ? null : inst.id,
       counted_by: responsable,
       note: data.note || null,
       ventana_desde: ventana.desde,

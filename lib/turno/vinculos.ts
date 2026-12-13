@@ -127,10 +127,10 @@ async function estadoRelevo(ctx: Ctx, fecha: string): Promise<{ arqueo: boolean;
   if (!salen.length) return { arqueo: false, arqueoPor: null, base: false, basePor: null };
   const { data } = await ctx.admin
     .from("caja_cierres")
-    .select("counted_by, base_validada_at, base_validada_by, created_at")
+    .select("counted_by, base_validada_at, base_validada_by, submitted_at")
     .in("shift_instance_id", salen)
     .neq("status", "rechazado")
-    .order("created_at", { ascending: false });
+    .order("submitted_at", { ascending: false });
   const c = ((data ?? []) as Array<{ counted_by: string | null; base_validada_at: string | null; base_validada_by: string | null }>)[0];
   return { arqueo: !!c, arqueoPor: c?.counted_by ?? null, base: !!c?.base_validada_at, basePor: c?.base_validada_by ?? null };
 }

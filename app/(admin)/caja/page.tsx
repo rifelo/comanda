@@ -136,7 +136,7 @@ export default async function CajaAdminPage({ searchParams }: { searchParams: Pr
               {pendientes.map((c) => (
                 <div key={c.id}>
                   <div style={{ fontSize: 15, marginBottom: 6 }}>
-                    <b>{c.shift_date ? fechaCorta(c.shift_date) : fechaCorta(c.submitted_at.slice(0, 10))}</b> · {c.tipo === "entrega" ? "Cambio de turno" : "Cierre del día"} · {c.shift_name ?? "sin turno"} · enviado {formatTime(c.submitted_at, tz)}
+                    <b>{c.shift_date ? fechaCorta(c.shift_date) : fechaCorta(c.submitted_at.slice(0, 10))}</b> · {c.tipo === "entrega" ? "Cambio de turno" : "Cierre del día"} · {c.shift_name ?? "Nuevo conteo"} · enviado {formatTime(c.submitted_at, tz)}
                   </div>
                   <CajaCard cierre={c} window={`${formatTime(c.ventana_desde, tz)} – ${formatTime(c.ventana_hasta, tz)}`} hasCajaTask={false} />
                 </div>
