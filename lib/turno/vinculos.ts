@@ -2,8 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cargarConfig, planificarDia } from "@/lib/inventario/agente/db";
 import { tareaToca } from "./dias-tarea";
-import { listInstancesForCaja } from "@/lib/caja/cierres";
-import { esRelevo } from "@/lib/caja/turno";
+import { localToUtc } from "@/lib/caja/arqueo";
 export { VINCULOS, esVinculo, type Vinculo } from "./vinculo-info";
 
 /**
@@ -16,11 +15,11 @@ export { VINCULOS, esVinculo, type Vinculo } from "./vinculo-info";
  * is pending for the org today; while one is pending the task stays open,
  * also if it had been completed earlier (the owner asked for another count).
  *
- * 'arqueo_entrega' — «Mini-arqueo»: done when the turno that hands the drawer
- * over today (relevo, lib/caja/turno esRelevo) has its arqueo (caja_cierres,
- * not rejected); signed by whoever counted it.
- * 'base_verificada' — done when the turno that receives it confirmed that
- * base (caja_cierres.base_validada_at); signed by whoever confirmed it.
+ * 'arqueo_entrega' — «Mini-arqueo»: done when today has a «Cambio de turno»
+ * count in Caja (caja_cierres tipo 'entrega', not rejected); signed by
+ * whoever counted it. The caja stands on its own (docs/independizar/PLAN.md).
+ * 'base_verificada' — done when that count was received («Recibir la caja»,
+ * caja_cierres.base_validada_at); signed by whoever received it.
  */
 
 type Ctx = { admin: SupabaseClient; organizationId: string; restaurantId: string };
@@ -122,14 +121,18 @@ export async function sincronizarVinculadas(ctx: Ctx & { actorId: string }, fech
 
 /** Today's relevo at the register: the handing-over turno's arqueo and the receiving turno's base check. */
 async function estadoRelevo(ctx: Ctx, fecha: string): Promise<{ arqueo: boolean; arqueoPor: string | null; base: boolean; basePor: string | null }> {
-  const insts = await listInstancesForCaja(ctx.admin, ctx.restaurantId, fecha);
-  const salen = insts.filter((i) => esRelevo(insts, i.id)).map((i) => i.id);
-  if (!salen.length) return { arqueo: false, arqueoPor: null, base: false, basePor: null };
+  const { data: rest } = await ctx.admin.from("restaurants").select("timezone").eq("id", ctx.restaurantId).maybeSingle();
+  const tz = ((rest?.timezone as string | null) ?? "America/Bogota") || "America/Bogota";
+  const desde = localToUtc(fecha, "00:00", tz);
+  const hasta = new Date(desde.getTime() + 24 * 3600_000);
   const { data } = await ctx.admin
     .from("caja_cierres")
     .select("counted_by, base_validada_at, base_validada_by, submitted_at")
-    .in("shift_instance_id", salen)
+    .eq("restaurant_id", ctx.restaurantId)
+    .eq("tipo", "entrega")
     .neq("status", "rechazado")
+    .gte("submitted_at", desde.toISOString())
+    .lt("submitted_at", hasta.toISOString())
     .order("submitted_at", { ascending: false });
   const c = ((data ?? []) as Array<{ counted_by: string | null; base_validada_at: string | null; base_validada_by: string | null }>)[0];
   return { arqueo: !!c, arqueoPor: c?.counted_by ?? null, base: !!c?.base_validada_at, basePor: c?.base_validada_by ?? null };

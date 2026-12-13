@@ -28,8 +28,10 @@ export const NOMBRE_ESTADO: Record<EstadoLocal | "cambio_turno", string> = {
 
 /** The button that moves the local to the next state, by current state. */
 export const SIGUIENTE: Partial<Record<EstadoLocal, { a: EstadoLocal; boton: string }>> = {
+  alistamiento: { a: "abierto", boton: "Abrir al público" },
   abierto: { a: "ultimo_pedido", boton: "Último pedido" },
   ultimo_pedido: { a: "cierre", boton: "Empezar cierre" },
+  cierre: { a: "cerrado", boton: "Cerrar el local" },
 };
 
 export type HorasSede = { abrir: string | null; ultimoPedido: string | null; cierre: string | null };

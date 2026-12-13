@@ -93,6 +93,16 @@ describe("porAtender", () => {
 
   it("singular labels", () => {
     const items = porAtender({ ...base, arqueosPorAprobar: 1, conteosPorAprobar: 1, sugerencias: 1, base: { estado: "por_validar", turno: "Noche" } }, fmt);
-    expect(items.map((i) => i.title)).toEqual(["1 arqueo por aprobar", "Base por validar", "1 conteo por aprobar", "1 sugerencia del equipo"]);
+    expect(items.map((i) => i.title)).toEqual(["1 arqueo por aprobar", "Caja por recibir", "1 conteo por aprobar", "1 sugerencia del equipo"]);
+  });
+});
+
+describe("porAtender · turnos sin arqueo", () => {
+  it("a register turno that ended without a count is urgent for the owner", () => {
+    const items = porAtender(
+      { date: "2026-12-12", turnosPorRevisar: 0, arqueosPorAprobar: 0, base: { estado: null, turno: null }, agotado: 0, bajo: 0, pedidosAbiertos: 0, pedidosViejos: 0, porCobrar: 0, conteosPorAprobar: 0, costosPorRevisar: 0, sugerencias: 0, sinArqueo: ["Pipe · Matutino"] },
+      String,
+    );
+    expect(items[0]).toMatchObject({ id: "sin-arqueo", title: "1 turno terminó sin contar la caja", sub: "Pipe · Matutino", tone: "late" });
   });
 });

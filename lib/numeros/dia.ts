@@ -298,7 +298,7 @@ export interface ArqueoDia {
   id: string;
   turno: string | null;
   /** «entrega» (cambio de turno) or «cierre» (end of the day). */
-  tipo?: "entrega" | "cierre";
+  tipo?: "entrega" | "cierre" | "revision";
   at: string;
   contadoPor: string | null;
   status: "pendiente" | "aprobado";

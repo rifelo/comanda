@@ -31,6 +31,13 @@ function item(t: TemplateTask, local: LocalBoard, now: string): ItemTarea {
   };
 }
 
+const TOAST_ESTADO: Partial<Record<EstadoLocal, string>> = {
+  abierto: "Abierto al público.",
+  ultimo_pedido: "Último pedido: ya puedes ir limpiando lo que no se usa.",
+  cierre: "Cierre: apagar, lavar, arqueo y seguridad.",
+  cerrado: "Local cerrado por hoy.",
+};
+
 /**
  * The local's state (Alistamiento, Abierto…), since when, whether the clock
  * moved it, the «cambio de turno» window, who is in the local, and the
@@ -44,11 +51,18 @@ export function EstadoLocalBar({ local, presentes }: { local: LocalBoard; presen
   async function avanzar(a: EstadoLocal) {
     if (busy) return;
     if (a === "cierre" && !window.confirm("¿Empezar el cierre del local?")) return;
+    if (a === "cerrado") {
+      // Pending closing tasks: a warning, never a block.
+      const faltan = local.shift.tasks.filter((t) => (t.estado === "cierre" || t.estado === "ultimo_pedido") && !local.shift.completions[t.id]).length;
+      const msg = faltan ? `Faltan ${faltan === 1 ? "1 tarea" : `${faltan} tareas`} de cierre. ¿Cerrar el local igual?` : "¿Cerrar el local por hoy?";
+      if (!window.confirm(msg)) return;
+    }
     setBusy(true);
     const r = await avanzarLocalAs({ a });
     setBusy(false);
     if (!r.ok) toast(r.error, "late", 4500);
-    else toast(a === "ultimo_pedido" ? "Último pedido: ya puedes ir limpiando lo que no se usa." : "Cierre: apagar, lavar, arqueo y seguridad.", "ok", 4000);
+    else if (r.aviso) toast(r.aviso, "late", 8000);
+    else toast(TOAST_ESTADO[a] ?? "Listo.", "ok", 4000);
     router.refresh();
   }
   const tono = e.estado === "abierto" ? "ok" : e.estado === "cerrado" ? "neutral" : "brand";

@@ -33,8 +33,6 @@ export interface TurnoAbierto {
   /** Holds the drawer (mig 0115). Undefined on old callers → the «auxiliar» name rule. */
   manejaCaja?: boolean;
   openedBy: string | null;
-  /** Who counted the arqueo of this turno, if any. */
-  contoArqueo: string | null;
   /** The person scheduled on it, when they marked «Llegué» today. */
   llegoAsignado: string | null;
 }
@@ -43,8 +41,8 @@ export type Decision = { cerrar: false } | { cerrar: true; by: string | null };
 
 /**
  * `hoy` is today in the sede, `ahoraMin` minutes since its midnight.
- * Paid turnos close at fin + CIERRE_AUTO_MIN with the person who counted the
- * arqueo, else who opened it, else the scheduled person who arrived; with no
+ * Paid turnos close at fin + CIERRE_AUTO_MIN with who opened it, else the
+ * scheduled person who arrived — the caja plays no part (docs/independizar); with no
  * evidence of anyone they stay open for the owner. Task lists close the day after.
  */
 export function decidirCierre(t: TurnoAbierto, hoy: string, ahoraMin: number): Decision {
@@ -53,8 +51,7 @@ export function decidirCierre(t: TurnoAbierto, hoy: string, ahoraMin: number): D
   const dias = t.date < hoy ? Math.round((Date.parse(hoy) - Date.parse(t.date)) / 86_400_000) : 0;
   const pasaron = dias * 24 * 60 + ahoraMin - finMinutos(t.inicio, t.fin);
   if (pasaron < CIERRE_AUTO_MIN) return { cerrar: false };
-  const caja = t.manejaCaja ?? !/auxiliar/i.test(t.nombre);
-  const by = caja ? t.contoArqueo ?? t.openedBy ?? t.llegoAsignado : t.openedBy ?? t.llegoAsignado;
+  const by = t.openedBy ?? t.llegoAsignado;
   return by ? { cerrar: true, by } : { cerrar: false };
 }
 

@@ -295,8 +295,8 @@ export function ChatScreen({
       <footer className="shrink-0 px-3 pt-2.5 pb-[max(16px,env(safe-area-inset-bottom))] max-w-2xl w-full mx-auto flex flex-col gap-2.5">
         <div className="flex gap-2 overflow-x-auto -mx-3 px-3 [scrollbar-width:none]">
           {t && !t.cerrado ? (
-            <Link href={t.abierto ? `/turno${q}` : `/turno/abrir${q}`} className={pill}>
-              <ClipboardCheck size={16} /> {t.abierto ? "Ir al turno" : "Abrir turno"}
+            <Link href={t.abierto ? `/turno${q}` : "/turno/equipo"} className={pill}>
+              <ClipboardCheck size={16} /> {t.abierto ? "Ir al turno" : "Empezar turno"}
             </Link>
           ) : null}
           <button type="button" className={pill} onClick={() => void enviar("¿Cuánto llevo?")} disabled={enviando}>

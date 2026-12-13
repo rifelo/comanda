@@ -4,7 +4,6 @@ import { esLocal, manejaCaja } from "@/lib/turno/rol";
 import { secretoCodigos, verificarCodigo } from "@/lib/payo/codigo";
 import { todayIdxOf } from "@/lib/turno/state";
 import { nowInTz, todayInTz } from "@/lib/utils";
-import { esRelevo } from "@/lib/caja/turno";
 import { presentes } from "./presencia";
 
 /**
@@ -83,6 +82,8 @@ export type TurnoDeHoy = {
   templateId: string;
   personaId: string | null;
   abiertoPor: string | null;
+  /** ISO, when it was started. */
+  abiertoAt: string | null;
   cerrado: boolean;
   /** ISO, when it was handed over. */
   cerradoAt: string | null;
@@ -105,7 +106,7 @@ export async function turnosDeHoy(admin: SupabaseClient, sede: Sede): Promise<Tu
   const [{ data: inst }, { data: asg }] = await Promise.all([
     admin
       .from("shift_instances")
-      .select("id, template_id, status, opened_by, closed_at, template:checklist_templates!inner(name, inicio, fin, active, maneja_caja, tipo, cuenta_pago)")
+      .select("id, template_id, status, opened_by, opened_at, closed_at, template:checklist_templates!inner(name, inicio, fin, active, maneja_caja, tipo, cuenta_pago)")
       .eq("restaurant_id", sede.restaurantId)
       .eq("date", date),
     admin.from("weekly_assignments").select("template_id, member_id, puesto_id").eq("restaurant_id", sede.restaurantId).eq("week_start", isoMonday(date)).eq("dia_idx", idx),
@@ -129,6 +130,7 @@ export async function turnosDeHoy(admin: SupabaseClient, sede: Sede): Promise<Tu
         templateId: r.template_id as string,
         personaId: (a?.member_id as string | undefined) ?? null,
         abiertoPor: (r.opened_by as string | null) ?? null,
+        abiertoAt: (r.opened_at as string | null) ?? null,
         cerrado: r.status === "closed",
         cerradoAt: (r.closed_at as string | null) ?? null,
       };
@@ -157,27 +159,20 @@ export async function turnoEnCurso(admin: SupabaseClient, sede: Sede): Promise<T
 }
 
 export type ResultadoLlegada = {
-  /** Auxiliar turnos opened just now. */
+  /** Turnos opened just now. */
   abiertos: string[];
-  /** The turno before still holds the drawer: the tablet stays with it until the relevo. */
-  esperaRelevo: { turno: string; siguiente: string } | null;
-  /** The main turno this person still has to open through «Abrir el turno». */
-  principal: { instanceId: string; nombre: string } | null;
 };
 
-/** The earlier main turno, opened by someone else, that still has to hand the drawer to `p`. */
-function relevoPendiente(hoy: TurnoDeHoy[], p: TurnoDeHoy, profileId: string): TurnoDeHoy | undefined {
-  return hoy.find(
-    (t) => t.instanceId !== p.instanceId && !t.auxiliar && !t.cerrado && !!t.abiertoPor && t.abiertoPor !== profileId && minutos(t.inicio) < minutos(p.inicio) && esRelevo(hoy, t.instanceId),
-  );
-}
-
-/** Open what belongs to this person now. */
+/**
+ * Open what belongs to this person now — every turno, at the register or
+ * not: a turno is attendance and pay, it no longer waits for the caja
+ * (docs/independizar/PLAN.md).
+ */
 export async function abrirAlLlegar(admin: SupabaseClient, sede: Sede, profileId: string): Promise<ResultadoLlegada> {
   const ahora = nowInTz(sede.tz);
   const mios = (await turnosDeHoy(admin, sede)).filter((t) => t.personaId === profileId && !t.cerrado && enVentana(t, ahora));
   const abiertos: string[] = [];
-  for (const t of mios.filter((x) => x.auxiliar && !x.abiertoPor)) {
+  for (const t of mios.filter((x) => !x.abiertoPor)) {
     const { error } = await admin
       .from("shift_instances")
       .update({ opened_by: profileId, opened_at: new Date().toISOString() })
@@ -186,31 +181,19 @@ export async function abrirAlLlegar(admin: SupabaseClient, sede: Sede, profileId
     if (error) console.error("[llegada] abrir", error.message);
     else abiertos.push(t.nombre);
   }
-  const p = mios.find((x) => !x.auxiliar && !x.abiertoPor);
-  // Relevo: while the turno before (Matutino) still holds the drawer, the tablet
-  // stays with it; this person takes it once that turno hands the caja over.
-  const antes = p ? relevoPendiente(await turnosDeHoy(admin, sede), p, profileId) : undefined;
-  return {
-    abiertos,
-    principal: p && !antes ? { instanceId: p.instanceId, nombre: p.nombre } : null,
-    esperaRelevo: p && antes ? { turno: antes.nombre, siguiente: p.nombre } : null,
-  };
+  return { abiertos };
 }
 
-/** «Terminar turno»: hand over an auxiliar turno (pay counts it under this person). */
-export async function cerrarAuxiliar(admin: SupabaseClient, sede: Sede, profileId: string, instanceId: string): Promise<{ ok: true; nombre: string } | { ok: false; error: string }> {
-  const t = (await turnosDeHoy(admin, sede)).find((x) => x.instanceId === instanceId);
-  if (!t || !t.auxiliar) return { ok: false, error: "Ese turno no se entrega así: usa «Cerrar el turno»." };
-  if (t.cerrado) return { ok: false, error: "Ese turno ya se entregó." };
-  if (t.personaId !== profileId && t.abiertoPor !== profileId) return { ok: false, error: "Ese turno no es tuyo." };
-  const now = new Date().toISOString();
-  const { error } = await admin
-    .from("shift_instances")
-    .update({ status: "closed", closed_by: profileId, closed_at: now, ...(t.abiertoPor ? {} : { opened_by: profileId, opened_at: now }) })
-    .eq("id", instanceId)
-    .eq("status", "open");
-  if (error) return { ok: false, error: error.message };
-  return { ok: true, nombre: t.nombre };
+/**
+ * «Terminar turno» at the register: did this person count the caja since
+ * the turno started? Without it the tablet warns «Falta el arqueo» (and the
+ * owner sees it in /hoy), but the turno ends anyway.
+ */
+export async function faltaArqueo(admin: SupabaseClient, restaurantId: string, profileId: string, desde: string | null): Promise<boolean> {
+  let q = admin.from("caja_cierres").select("id", { count: "exact", head: true }).eq("restaurant_id", restaurantId).eq("counted_by", profileId).neq("status", "rechazado");
+  if (desde) q = q.gte("submitted_at", desde);
+  const { count } = await q;
+  return (count ?? 0) === 0;
 }
 
 export type FilaEquipo = {
@@ -228,8 +211,6 @@ export type FilaEquipo = {
   cerrado: boolean;
   /** «1:32», when it was handed over. */
   entrego: string | null;
-  /** Main turno whose person arrived while the turno before still holds the drawer. */
-  esperaA: string | null;
   /** Someone in the local without a turno: instanceId is the presence id (mig 0115). */
   presencia?: { extra: boolean };
 };
@@ -279,7 +260,6 @@ export async function equipoDeHoy(admin: SupabaseClient, sede: Sede): Promise<Fi
       abierto: true,
       cerrado: false,
       entrego: null,
-      esperaA: null,
       presencia: { extra: p.extra },
     };
   });
@@ -296,8 +276,6 @@ export async function equipoDeHoy(admin: SupabaseClient, sede: Sede): Promise<Fi
     abierto: !!t.abiertoPor,
     cerrado: t.cerrado,
     entrego: t.cerradoAt ? nowInTz(sede.tz, new Date(t.cerradoAt)) : null,
-    // Only once they arrived: before that the row just says «Por llegar».
-    esperaA: t.auxiliar || t.abiertoPor || t.cerrado || !llegoA(t) ? null : (relevoPendiente(todos, t, t.personaId as string)?.nombre ?? null),
   })), ...extras];
 }
 

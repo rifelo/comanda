@@ -1,6 +1,6 @@
 import "server-only";
 import { esperadoCaja } from "@/lib/caja/arqueo";
-import { loadCajaEstado, recentrarCaja, type CajaEstado } from "@/lib/caja/estado";
+import { loadCajaEstado, type CajaEstado } from "@/lib/caja/estado";
 import { loadAcabando } from "@/lib/inventario/acabando-db";
 import { buildInsumos, marcado } from "@/lib/inventario/acabando";
 import { tareasDelDia } from "@/lib/turno/dias-tarea";
@@ -20,7 +20,7 @@ import type { TurnoBoardData, TurnoContext, TurnoShift } from "./server";
 
 /** «Debería haber en caja» exactly as /turno/caja computes it (server rows only, no offline queue). */
 export function esperadoDe(estado: CajaEstado): number {
-  const t0 = estado.ventana?.desde ? Date.parse(estado.ventana.desde) : 0;
+  const t0 = Date.parse(estado.ventana.desde);
   let ingresos = 0;
   let salidas = 0;
   for (const m of estado.movimientos) {
@@ -29,16 +29,6 @@ export function esperadoDe(estado: CajaEstado): number {
     else salidas += m.monto;
   }
   return esperadoCaja(estado.baseInicial, estado.pagos.efectivo, ingresos, salidas);
-}
-
-/**
- * The caja state re-centred on one turno — the one the person is on
- * (lib/caja/estado `recentrarCaja`). Without it the caja would guess «the
- * open turno that started last», which on a day with overlapping turnos or
- * task-only ones («Limpieza semanal máquina») is not the drawer in play.
- */
-export function cajaDelTurno(ctx: TurnoContext, estado: CajaEstado, instanceId: string | null): Promise<CajaEstado> {
-  return recentrarCaja(ctx.admin, { orgId: ctx.organizationId, restaurantId: ctx.restaurantId, tz: ctx.sede.tz, today: estado.today }, estado, instanceId);
 }
 
 /** The turno the person is on (same pick as Hoy, Abrir and Cerrar). */
@@ -55,8 +45,8 @@ export interface HoyExtras {
 }
 
 /**
- * Caja + «se están acabando» for the Hoy screen. Loads in parallel with the
- * board; `enfocar(instanceId)` then centres the cash on the turno Hoy shows.
+ * Caja + «se están acabando» for the Hoy screen. The caja is the sede's, not
+ * a turno's: `enfocar` stays so the screen loads both in parallel with the board.
  */
 export async function loadHoyExtras(ctx: TurnoContext): Promise<{ enfocar: (instanceId: string | null) => Promise<HoyExtras> }> {
   const today = todayInTz(ctx.sede.tz);
@@ -67,15 +57,11 @@ export async function loadHoyExtras(ctx: TurnoContext): Promise<{ enfocar: (inst
   const marcados = buildInsumos({ ...acab, today })
     .filter(marcado)
     .sort((a, b) => (a.marca === b.marca ? a.name.localeCompare(b.name, "es") : a.marca === "agotado" ? -1 : 1));
-  return {
-    enfocar: async (instanceId) => {
-      const e = instanceId ? await cajaDelTurno(ctx, estado, instanceId) : estado;
-      return {
-        caja: { esperado: esperadoDe(e), porValidar: !!e.porValidar },
-        acabando: { n: marcados.length, nombres: marcados.map((x) => x.name) },
-      };
-    },
+  const extras: HoyExtras = {
+    caja: { esperado: esperadoDe(estado), porValidar: !!estado.porValidar },
+    acabando: { n: marcados.length, nombres: marcados.map((x) => x.name) },
   };
+  return { enfocar: async () => extras };
 }
 
 /**

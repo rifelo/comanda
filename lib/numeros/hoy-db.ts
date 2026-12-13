@@ -99,7 +99,7 @@ export async function loadPorAtender(
       return fallback;
     }
   };
-  const [faltantes, conteos, costos, cierres, arqueos, sugerencias, descuentos, pagosWhatsapp, segundaRevision, reemplazos, comprobantes] = await Promise.all([
+  const [faltantes, conteos, costos, cierres, arqueos, sugerencias, descuentos, pagosWhatsapp, segundaRevision, reemplazos, comprobantes, sinArqueo] = await Promise.all([
     safe(countFaltantesAbiertos(db, scope.orgId), { agotado: 0, bajo: 0 }),
     safe(loadConteosPanel(db, scope.orgId, scope.tz), null),
     safe(getCostosPendientes(db, scope.orgId), null),
@@ -152,11 +152,12 @@ export async function loadPorAtender(
       }),
       undefined,
     ),
+    safe(loadSinArqueo(db, scope), []),
   ]);
   const last = cierres[0] ?? null;
   return {
     arqueosPorAprobar: arqueos,
-    base: { estado: estadoBase(last), turno: last?.shift_name ?? null },
+    base: { estado: estadoBase(last), turno: last?.counted_by_name?.split(" ")[0] ?? last?.shift_name ?? null },
     agotado: faltantes.agotado,
     bajo: faltantes.bajo,
     conteosPorAprobar: conteos?.pendientes.length ?? 0,
@@ -167,7 +168,41 @@ export async function loadPorAtender(
     segundaRevision,
     reemplazos,
     comprobantes,
+    sinArqueo,
   };
+}
+
+/**
+ * Today's turnos at the register that ended with no count of the caja by the
+ * person who ended them, between their start and end (+15 min): the tablet
+ * only warned «Falta el arqueo» (docs/independizar/PLAN.md).
+ */
+async function loadSinArqueo(db: Db, scope: { sedeId: string; tz: string }): Promise<string[]> {
+  const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: scope.tz }).format(new Date());
+  const { data: turnos } = await db
+    .from("shift_instances")
+    .select("id, opened_at, closed_at, closed_by, cierre_auto, closer:profiles!shift_instances_closed_by_fkey(full_name), template:checklist_templates!inner(name, maneja_caja)")
+    .eq("restaurant_id", scope.sedeId)
+    .eq("date", hoy)
+    .eq("status", "closed")
+    .eq("template.maneja_caja", true)
+    .not("closed_by", "is", null);
+  const filas = (turnos ?? []) as Array<Record<string, unknown>>;
+  if (!filas.length) return [];
+  const { data: conteos } = await db
+    .from("caja_cierres")
+    .select("counted_by, submitted_at")
+    .eq("restaurant_id", scope.sedeId)
+    .neq("status", "rechazado")
+    .gte("submitted_at", new Date(Date.now() - 30 * 3600_000).toISOString());
+  const uno = <T,>(v: T | T[]): T => (Array.isArray(v) ? v[0] : v);
+  return filas
+    .filter((t) => {
+      const desde = Date.parse((t.opened_at as string | null) ?? "1970-01-01");
+      const hasta = Date.parse(t.closed_at as string) + 15 * 60_000;
+      return !(conteos ?? []).some((c) => c.counted_by === t.closed_by && Date.parse(c.submitted_at as string) >= desde && Date.parse(c.submitted_at as string) <= hasta);
+    })
+    .map((t) => `${(uno(t.closer as { full_name: string | null })?.full_name ?? "—").split(" ")[0]} · ${uno(t.template as { name: string }).name}${t.cierre_auto ? " (cierre automático)" : ""}`);
 }
 
 /** Payo cover requests of the sede: accepted in the last 24 h (with the latest as text) and still open. */

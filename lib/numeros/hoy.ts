@@ -83,6 +83,8 @@ export interface PorAtenderInput {
   segundaRevision?: number;
   /** Payo (mig 0109): covers accepted in the last 24 h and requests nobody took yet. */
   reemplazos?: { cubiertos: number; ultimo: string | null; abiertos: number };
+  /** Today's turnos at the register that ended without a count by their person («Pipe · Matutino»). */
+  sinArqueo?: string[];
   /** Weekly pay receipts made in the last 3 days (mig 0111): how many and the total to pay. */
   comprobantes?: { personas: number; total: number };
 }
@@ -114,7 +116,10 @@ export function porAtender(c: PorAtenderInput, fmt: (cop: number) => string): Po
     late.push({ id: "segunda-revision", title: n(c.segundaRevision ?? 0, "conteo necesita segunda revisión", "conteos necesitan segunda revisión"), sub: "Pide otro conteo o cuéntalo tú", href: "/inventario/conteos?estado=revisar", tone: "late" });
   }
   if (c.base.estado === "no_cuadro") {
-    late.push({ id: "base", title: "La base no cuadró", sub: `${c.base.turno ? `Base de ${c.base.turno}` : "Último cierre"}: revisa la caja`, href: "/caja", tone: "late" });
+    late.push({ id: "base", title: "La caja no cuadró al recibirla", sub: `${c.base.turno ? `La dejó ${c.base.turno}` : "Último conteo"}: revisa la caja`, href: "/caja", tone: "late" });
+  }
+  if (c.sinArqueo?.length) {
+    late.push({ id: "sin-arqueo", title: n(c.sinArqueo.length, "turno terminó sin contar la caja", "turnos terminaron sin contar la caja"), sub: c.sinArqueo.join(" · "), href: "/caja", tone: "late" });
   }
   if (c.agotado > 0) {
     late.push({
@@ -137,7 +142,7 @@ export function porAtender(c: PorAtenderInput, fmt: (cop: number) => string): Po
     rest.push({ id: "arqueos", title: n(c.arqueosPorAprobar, "arqueo por aprobar", "arqueos por aprobar"), sub: "Lo que contó el equipo al cerrar", href: "/caja", tone: "neutral" });
   }
   if (c.base.estado === "por_validar") {
-    rest.push({ id: "base", title: "Base por validar", sub: `${c.base.turno ? `La dejó ${c.base.turno}` : "La dejó el último cierre"}; la valida quien abre`, href: "/caja", tone: "neutral" });
+    rest.push({ id: "base", title: "Caja por recibir", sub: `${c.base.turno ? `La dejó ${c.base.turno}` : "La dejó el último conteo"}; la recibe quien sigue, con su código`, href: "/caja", tone: "neutral" });
   }
   if (c.conteosPorAprobar > 0) {
     rest.push({ id: "conteos", title: n(c.conteosPorAprobar, "conteo por aprobar", "conteos por aprobar"), sub: "Conteo de inventario del equipo", href: "/inventario/conteos", tone: "neutral" });
