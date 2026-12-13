@@ -99,6 +99,8 @@ export function ArqueoFlow(props: {
   onSalir: () => void;
   /** Label of the button that leaves once the base is confirmed (inside the close flow: «Siguiente: entregar»). */
   salirLabel?: string;
+  /** Where the count in progress is kept; a «Nuevo conteo» has its own. */
+  borradorId?: string;
   /** Mini-arqueo de entrega (lib/caja/turno esRelevo): the whole drawer stays for the next turno. */
   relevo?: boolean;
 }) {
@@ -125,14 +127,14 @@ export function ArqueoFlow(props: {
   return <Base {...props} data={data} steps={steps("base")} onBack={resultado ? () => setPaso("resultado") : props.onSalir} />;
 }
 
-function Conteo({ today, tz, actorName, online, instanceId, instanceName, baseInicial, baseInicialHint, baseDejadaSugerida, movimientos, pendiente, enviar, onSalir, steps, relevo }: Parameters<typeof ArqueoFlow>[0] & { steps: Array<{ label: string; s: StepState }> }) {
+function Conteo({ today, tz, actorName, online, instanceId, instanceName, baseInicial, baseInicialHint, baseDejadaSugerida, movimientos, pendiente, enviar, onSalir, steps, relevo, borradorId }: Parameters<typeof ArqueoFlow>[0] & { steps: Array<{ label: string; s: StepState }> }) {
   const [cant, setCant] = React.useState<Record<string, number>>({});
   const [baseIni, setBaseIni] = React.useState<number>(baseInicial);
   const [editBase, setEditBase] = React.useState(false);
   const [sending, setSending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const loaded = React.useRef(false);
-  const key = instanceId ? draftKey(today, instanceId) : null;
+  const key = instanceId ? draftKey(today, borradorId ?? instanceId) : null;
 
   // Counting takes minutes: a reload or a lost tab must not lose it.
   React.useEffect(() => {

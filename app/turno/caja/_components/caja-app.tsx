@@ -8,6 +8,7 @@ import { esRelevo } from "@/lib/caja/turno";
 import { MOTIVO_CAJA, porConfirmar } from "@/lib/caja/movimientos";
 import type { CierreInput } from "@/lib/caja/cierres";
 import type { CajaEstado } from "@/lib/caja/estado";
+import type { CajaCierre } from "@/lib/types";
 import { fechaCorta, todayInTz } from "@/lib/utils";
 import {
   adjuntarFotoMovimientoCaja,
@@ -42,6 +43,7 @@ function leerCierrePend(): CierreInput | null {
     return null;
   }
 }
+const borradorDe = (c: Pick<CierreInput, "shiftInstanceId" | "nuevo">) => (c.nuevo ? `${c.shiftInstanceId}:nuevo` : c.shiftInstanceId);
 function guardarCierrePend(c: CierreInput | null) {
   try {
     if (c) window.localStorage.setItem(CIERRE_KEY, JSON.stringify(c));
@@ -81,6 +83,10 @@ export function CajaApp({ estado, tz, actor, inicial, flow }: {
   const [flash, setFlash] = React.useState<{ text: string; tone: "ok" | "bad" } | null>(null);
   const [resultado, setResultado] = React.useState<{ r: ResultadoCierre; contadas: CierreInput["denominaciones"] } | null>(null);
   const [cierrePend, setCierrePend] = React.useState<CierreInput | null>(null);
+  /** The arqueo on screen is a «Nuevo conteo», not the turno's own. */
+  const [extra, setExtra] = React.useState(false);
+  /** …and the one it picks up halfway: held here, since confirming its base takes it out of «a medias». */
+  const [retomado, setRetomado] = React.useState<CajaCierre | null>(null);
   const cargada = React.useRef(false);
   const enviando = React.useRef(false);
 
@@ -184,7 +190,7 @@ export function CajaApp({ estado, tz, actor, inicial, flow }: {
       try {
         const r = await enviarCierreCaja(input);
         if (!r.ok) return r;
-        writeDraft(draftKey(estado.today, input.shiftInstanceId), null);
+        writeDraft(draftKey(estado.today, borradorDe(input)), null);
         setResultado({ r, contadas: input.denominaciones });
         router.refresh();
         return { ok: true };
@@ -206,7 +212,8 @@ export function CajaApp({ estado, tz, actor, inicial, flow }: {
         setCierrePend(null);
         guardarCierrePend(null);
         if (r.ok) {
-          writeDraft(draftKey(estado.today, cierrePend.shiftInstanceId), null);
+          writeDraft(draftKey(estado.today, borradorDe(cierrePend)), null);
+          setExtra(cierrePend.nuevo === true);
           setResultado({ r, contadas: cierrePend.denominaciones });
           setFlash({ text: "Volvió el internet: el arqueo se envió.", tone: "ok" });
           router.refresh();
@@ -256,6 +263,22 @@ export function CajaApp({ estado, tz, actor, inicial, flow }: {
   const arqueoBtn = vivo
     ? { label: "Ver arqueo enviado", sub: vivo.base_confirmada_at ? "Base confirmada ✓" : "Falta confirmar la base", hot: !vivo.base_confirmada_at, onClick: () => setView("arqueo") }
     : { label: "Hacer arqueo", sub: !inst ? "Sin turno hoy" : falta ? `Falta ${falta} para cerrar` : now ? "Ya es hora de cerrar" : "", hot: !!inst && cerca, onClick: () => setView("arqueo") };
+
+  // Counted already but the drawer has to be counted again: a new count from
+  // the last arqueo until now. One sent and left halfway is finished first.
+  const aMedias = prev && !prev.shift_instance_id && prev.status === "pendiente" && !prev.base_confirmada_at ? prev : null;
+  const nuevoBtn = flow || !vivo || !vivo.base_confirmada_at || cierrePend
+    ? null
+    : {
+        label: aMedias ? "Terminar el nuevo conteo" : "Nuevo conteo",
+        sub: aMedias ? "Falta confirmar la base" : prev ? `Desde el último arqueo · ${hora(prev.submitted_at, tz)}` : "",
+        hot: !!aMedias,
+        onClick: () => {
+          setRetomado(aMedias);
+          setExtra(true);
+          setView("arqueo");
+        },
+      };
 
   const notaBase = prev?.base_validada_at && todayInTz(tz, new Date(prev.base_validada_at)) === estado.today && prev.shift_instance_id !== estado.instanceId
     ? { at: prev.base_validada_at, text: `${prev.base_validada_by_name?.split(" ")[0] ?? "Alguien"} ${prev.base_validada_ok ? `validó la base: ${plata(prev.base_dejada_cop)} ✓` : `encontró ${plata(prev.base_encontrada_cop ?? 0)} en la base (dejaron ${plata(prev.base_dejada_cop)})`}` }
@@ -322,6 +345,7 @@ export function CajaApp({ estado, tz, actor, inicial, flow }: {
           desglose={{ baseInicial: estado.baseInicial, efectivo: estado.pagos.efectivo, pagos: estado.pagos.count, ...suma, enEspera, desde: estado.ventana?.desde ?? null }}
           estado={lineas}
           arqueo={arqueoBtn}
+          nuevo={nuevoBtn}
           rows={rows}
           tz={tz}
           online={online}
@@ -336,21 +360,23 @@ export function CajaApp({ estado, tz, actor, inicial, flow }: {
         <EntradaFlow actorName={actor.name} online={online} onCancel={() => setView("inicio")} onRegistrar={registrar} />
       ) : (
         <ArqueoFlow
+          key={extra ? "nuevo" : "turno"}
           today={estado.today}
           tz={tz}
           actorName={actor.name}
           online={online}
           instanceId={inst?.id ?? null}
-          instanceName={inst ? `${inst.template_name} · ${inst.inicio.slice(0, 5)}–${inst.fin.slice(0, 5)}` : null}
-          cierre={vivo}
+          borradorId={inst && extra ? borradorDe({ shiftInstanceId: inst.id, nuevo: true }) : undefined}
+          instanceName={extra ? "Nuevo conteo" : inst ? `${inst.template_name} · ${inst.inicio.slice(0, 5)}–${inst.fin.slice(0, 5)}` : null}
+          cierre={extra ? retomado : vivo}
           baseInicial={estado.baseInicial}
           baseInicialHint={baseHint}
           baseDejadaSugerida={BASE_CAJA_COP}
-          relevo={inst ? esRelevo(estado.instances, inst.id) : false}
+          relevo={inst && !extra ? esRelevo(estado.instances, inst.id) : false}
           movimientos={rows}
           resultado={resultado}
           pendiente={!!cierrePend}
-          enviar={enviarCierre}
+          enviar={extra ? (input) => enviarCierre({ ...input, nuevo: true }) : enviarCierre}
           guardarNota={(cierreId, nota) => notaCierreCaja({ cierreId, nota }).catch(() => ({ ok: false as const, error: "Sin conexión. Intenta otra vez." }))}
           confirmar={(cierreId) =>
             confirmarBaseCaja({ cierreId, entregar: !flow })
@@ -368,6 +394,8 @@ export function CajaApp({ estado, tz, actor, inicial, flow }: {
               return;
             }
             setResultado(null);
+            setExtra(false);
+            setRetomado(null);
             setView("inicio");
             router.refresh();
           }}

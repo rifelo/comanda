@@ -6,6 +6,7 @@ import { localToUtc, ventanaDesdeUltimo, ventanaTurno, type ResumenPagos } from 
 import { baseSugerida, getCierreByInstance, listCierresSede, listInstancesForCaja, sumPagosVentana, type BaseSugerida, type CajaInstance } from "./cierres";
 import { comprasPorPagar, listMovimientos, type CajaMovimiento, type CompraPorPagar } from "./movimientos-db";
 import { elegirTurnoCaja } from "./turno";
+import { todayInTz } from "@/lib/utils";
 
 /** Everything the Caja screen on the tablet needs, loaded at once (lib/caja/estado.ts). */
 export interface CajaEstado {
@@ -34,6 +35,9 @@ export interface CajaEstado {
 }
 
 
+/** A «Nuevo conteo» made today: its base is for tomorrow's first turno, nobody validates it tonight. */
+const esConteoDeHoy = (c: CajaCierre, tz: string, today: string) => !c.shift_instance_id && todayInTz(tz, new Date(c.submitted_at)) === today;
+
 type Scope = { orgId: string; restaurantId: string; tz: string; today: string };
 
 /** The fields of CajaEstado that depend on which turno it is about. */
@@ -42,12 +46,13 @@ type Centro = Pick<CajaEstado, "instanceId" | "finAt" | "ventana" | "pagos" | "p
 async function centrar(db: SupabaseClient, scope: Scope, instances: CajaInstance[], base: BaseSugerida, instanceId: string | null, existing: Record<string, CajaCierre> = {}): Promise<Centro> {
   const { orgId, restaurantId, tz, today } = scope;
   const inst = instances.find((i) => i.id === instanceId) ?? null;
-  // Already counted: the window that arqueo used. Else since the last arqueo of the sede.
+  // Since the last arqueo of the sede, which is also where `base` comes from.
+  // Once this turno was counted, until now: what came in after that count.
   const propio = inst && existing[inst.id]?.status !== "rechazado" ? existing[inst.id] : undefined;
   const ventana = !inst
     ? null
     : propio
-      ? { desde: propio.ventana_desde, hasta: propio.ventana_hasta }
+      ? { desde: base.cierre?.ventana_hasta ?? propio.ventana_hasta, hasta: new Date().toISOString() }
       : ventanaDesdeUltimo(ventanaTurno({ date: today, inicio: inst.inicio, tz, opened_at: inst.opened_at, closed_at: inst.closed_at }), base.cierre?.ventana_hasta ?? null);
   const pagos = ventana ? await sumPagosVentana(db, { orgId, restaurantId, desde: ventana.desde, hasta: ventana.hasta, tz }) : { efectivo: 0, datafono: 0, transferencia: 0, count: 0 };
   const prev = base.cierre;
@@ -56,7 +61,7 @@ async function centrar(db: SupabaseClient, scope: Scope, instances: CajaInstance
     finAt: inst ? localToUtc(today, inst.fin.slice(0, 5), tz).toISOString() : null,
     ventana,
     pagos,
-    porValidar: prev && !prev.base_validada_at && prev.shift_instance_id !== instanceId ? prev : null,
+    porValidar: prev && !prev.base_validada_at && prev.shift_instance_id !== instanceId && !esConteoDeHoy(prev, tz, today) ? prev : null,
   };
 }
 

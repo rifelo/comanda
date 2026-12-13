@@ -18,11 +18,13 @@ export interface LineaEstado {
  * it's computed), the state of the turno, «+ Entrada» / «− Salida», the
  * arqueo, and today's movements — each opens its detail.
  */
-export function Inicio({ esperado, desglose, estado, arqueo, rows, tz, online, notaBase, onEntrada, onSalida, onOpen }: {
+export function Inicio({ esperado, desglose, estado, arqueo, nuevo, rows, tz, online, notaBase, onEntrada, onSalida, onOpen }: {
   esperado: number;
   desglose: { baseInicial: number; efectivo: number; pagos: number; ingresos: number; salidas: number; nIngresos: number; nSalidas: number; enEspera: number; desde: string | null };
   estado: LineaEstado[];
   arqueo: { label: string; sub: string; hot: boolean; onClick: () => void };
+  /** «Nuevo conteo», once the turno already has its arqueo. */
+  nuevo: { label: string; sub: string; hot: boolean; onClick: () => void } | null;
   rows: MovVista[];
   tz: string;
   online: boolean;
@@ -81,6 +83,12 @@ export function Inicio({ esperado, desglose, estado, arqueo, rows, tz, online, n
           <span className="cj-arqueo-l"><IcoCajon /><span className="cj-slab">{arqueo.label}</span></span>
           <small>{arqueo.sub}</small>
         </button>
+        {nuevo && (
+          <button type="button" className="cj-arqueo" data-hot={nuevo.hot ? "1" : undefined} onClick={nuevo.onClick}>
+            <span className="cj-arqueo-l"><IcoCajon /><span className="cj-slab">{nuevo.label}</span></span>
+            <small>{nuevo.sub}</small>
+          </button>
+        )}
       </section>
 
       <section className="cj-col">
