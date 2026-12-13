@@ -1,21 +1,21 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { faltaJustificar, localToUtc } from "@/lib/caja/arqueo";
+import { localToUtc } from "@/lib/caja/arqueo";
 import { isoMonday } from "@/lib/db/assignments";
 import { todayIdxOf } from "@/lib/turno/state";
 import { nowInTz, todayInTz } from "@/lib/utils";
 import { esLocal, manejaCaja } from "./rol";
 import { cerrarPresenciasDeTurno } from "./presencia";
-import { avanzarEstado } from "@/lib/jornada/server";
 import { CIERRE_AUTO_DESDE, decidirCierre, finMinutos, minutosVencido, type TurnoAbierto } from "./cierre-auto";
 
 type Db = SupabaseClient;
 
 /**
  * Hand a turno over in someone's name: status closed, closed_by = `by` (who
- * gets paid for it). An arqueo with an unexplained difference keeps it open,
- * except for the automatic backup close (`auto`), which is marked so the
- * owner sees it in Hoy. A turno already closed is left as it is.
+ * gets paid for it). The caja plays no part (docs/independizar/PLAN.md): a
+ * count is the caja's, never a condition to end a turno. The automatic
+ * backup close (`auto`) is marked so the owner sees it in Hoy. A turno
+ * already closed is left as it is.
  */
 export async function entregarTurno(
   db: Db,
@@ -29,16 +29,6 @@ export async function entregarTurno(
     .maybeSingle();
   if (!inst) return { ok: false, error: "Turno no encontrado." };
   if (inst.status !== "open") return { ok: true, cerrado: false };
-  if (!input.auto) {
-    const { data: cierres } = await db
-      .from("caja_cierres")
-      .select("status, diferencia_cop, note, pagos_count, esperado_cop, base_inicial_cop")
-      .eq("shift_instance_id", inst.id)
-      .neq("status", "rechazado");
-    if ((cierres ?? []).some((c) => faltaJustificar(c as Parameters<typeof faltaJustificar>[0]))) {
-      return { ok: false, error: "El arqueo tiene una diferencia sin justificar: explica qué pasó en Caja antes de cerrar el turno." };
-    }
-  }
   const at = input.at ?? new Date().toISOString();
   const { data: rows, error } = await db
     .from("shift_instances")
@@ -54,49 +44,9 @@ export async function entregarTurno(
     .select("id");
   if (error) return { ok: false, error: error.message };
   const cerrado = (rows ?? []).length > 0;
-  if (cerrado) await despuesDeEntregar(db, input.restaurantId, inst.id as string, { auto: input.auto, at });
+  // Its people leave the local. The local's state is its own buttons' (never «Cerrado» from here).
+  if (cerrado) await cerrarPresenciasDeTurno(db, inst.id as string, { auto: input.auto, at }).catch((e) => console.error("[entrega] presencias", e));
   return { ok: true, cerrado };
-}
-
-/**
- * After a turno is handed over: its people leave the local (presences), and
- * when it was the day's last turno at the register, the local is «Cerrado».
- */
-async function despuesDeEntregar(db: Db, restaurantId: string, instanceId: string, opts: { auto?: boolean; at: string }): Promise<void> {
-  try {
-    await cerrarPresenciasDeTurno(db, instanceId, opts);
-    const { data: yo } = await db
-      .from("shift_instances")
-      .select("date, template:checklist_templates!inner(name, inicio, fin, tipo, maneja_caja)")
-      .eq("id", instanceId)
-      .maybeSingle();
-    const t = (Array.isArray(yo?.template) ? yo?.template[0] : yo?.template) as { name: string; inicio: string; fin: string; tipo: string | null; maneja_caja: boolean | null } | null;
-    if (!yo || !t || !manejaCaja(t)) return;
-    const { data: hoy } = await db
-      .from("shift_instances")
-      .select("id, status, template:checklist_templates!inner(name, inicio, fin, tipo, maneja_caja)")
-      .eq("restaurant_id", restaurantId)
-      .eq("date", yo.date as string);
-    const quedan = ((hoy ?? []) as Array<{ id: string; status: string; template: unknown }>).some((r) => {
-      const x = (Array.isArray(r.template) ? r.template[0] : r.template) as { name: string; inicio: string; fin: string; tipo: string | null; maneja_caja: boolean | null };
-      return r.id !== instanceId && r.status !== "closed" && manejaCaja(x) && finMinutos(x.inicio, x.fin) > finMinutos(t.inicio, t.fin);
-    });
-    if (quedan) return;
-    const { data: rest } = await db.from("restaurants").select("organization_id, timezone").eq("id", restaurantId).maybeSingle();
-    const tz = ((rest?.timezone as string | null) ?? "America/Bogota") || "America/Bogota";
-    // A turno closed after midnight (automatic close) must not close tomorrow's local.
-    if (yo.date !== todayInTz(tz)) return;
-    await avanzarEstado(
-      db,
-      { orgId: (rest?.organization_id as string) ?? "", restaurantId, tz },
-      null,
-      "cerrado",
-      null,
-      !!opts.auto,
-    );
-  } catch (e) {
-    console.error("[entrega] después", e);
-  }
 }
 
 type Abierto = TurnoAbierto & { id: string; vencido: number };
@@ -115,11 +65,8 @@ async function abiertos(db: Db, restaurantId: string, tz: string): Promise<{ hoy
     .lte("date", hoy);
   const filas = (inst ?? []) as Array<Record<string, unknown>>;
   if (!filas.length) return { hoy, ahoraMin, turnos: [] };
-  const ids = filas.map((r) => r.id as string);
   const fechas = [...new Set(filas.map((r) => r.date as string))];
-  const [{ data: cierres }, asignaciones] = await Promise.all([
-    db.from("caja_cierres").select("shift_instance_id, counted_by").in("shift_instance_id", ids).neq("status", "rechazado"),
-    Promise.all(
+  const asignaciones = await Promise.all(
       fechas.map(async (date) => {
         const { data } = await db
           .from("weekly_assignments")
@@ -129,15 +76,13 @@ async function abiertos(db: Db, restaurantId: string, tz: string): Promise<{ hoy
           .eq("dia_idx", todayIdxOf(date));
         return (data ?? []).filter((a) => !a.puesto_id).map((a) => ({ date, template_id: a.template_id as string, member_id: a.member_id as string }));
       }),
-    ).then((x) => x.flat()),
-  ]);
+  ).then((x) => x.flat());
   const personas = [...new Set(asignaciones.map((a) => a.member_id))];
   const desde = localToUtc(fechas.sort()[0], "00:00", tz).toISOString();
   const { data: accesos } = personas.length
     ? await db.from("turno_accesos").select("profile_id, created_at").eq("restaurant_id", restaurantId).eq("ok", true).in("profile_id", personas).gte("created_at", desde)
     : { data: [] };
   const llego = new Set((accesos ?? []).map((a) => `${a.profile_id}:${todayInTz(tz, new Date(a.created_at as string))}`));
-  const conto = new Map((cierres ?? []).map((c) => [c.shift_instance_id as string, c.counted_by as string]));
   const turnos = filas.map((r) => {
     const t = (Array.isArray(r.template) ? r.template[0] : r.template) as { name: string; inicio: string; fin: string; cuenta_pago: boolean | null; maneja_caja: boolean | null; tipo: string | null };
     const date = r.date as string;
@@ -150,7 +95,6 @@ async function abiertos(db: Db, restaurantId: string, tz: string): Promise<{ hoy
       cuentaPago: t.cuenta_pago !== false && !esLocal(t),
       manejaCaja: manejaCaja(t),
       openedBy: (r.opened_by as string | null) ?? null,
-      contoArqueo: conto.get(r.id as string) ?? null,
       llegoAsignado: asignado && llego.has(`${asignado}:${date}`) ? asignado : null,
     };
     return { ...base, id: r.id as string, vencido: minutosVencido(base, hoy, ahoraMin) };
@@ -185,10 +129,10 @@ export async function cerrarVencidos(db: Db, restaurantId: string, tz: string): 
   return n;
 }
 
-/** Paid main turnos past their end and not handed over: the register's «Falta entregar el turno». */
+/** Paid main turnos past their end and not ended: the register's «Falta terminar el turno». */
 export async function turnosPorEntregar(db: Db, restaurantId: string, tz: string): Promise<{ id: string; titulo: string; tarde: number }[]> {
   const { turnos, hoy } = await abiertos(db, restaurantId, tz);
   return turnos
     .filter((t) => t.date === hoy && t.cuentaPago && t.manejaCaja && t.vencido > 0)
-    .map((t) => ({ id: `entrega:${t.id}`, titulo: `Entregar el turno ${t.nombre} (arqueo en Caja)`, tarde: t.vencido }));
+    .map((t) => ({ id: `entrega:${t.id}`, titulo: `Terminar el turno ${t.nombre} (en Turnos)`, tarde: t.vencido }));
 }

@@ -456,6 +456,9 @@ export interface CajaCierre {
   /** Payments for orders from an earlier day («Por cobrar»), already inside the totals above (mig 0106). */
   anteriores_cop: number;
   anteriores_efectivo_cop: number;
+  /** Cash brought in / taken out during the window (caja_movimientos). */
+  ingresos_cop: number;
+  salidas_cop: number;
   esperado_cop: number;
   contado_cop: number;
   /** contado - esperado; negative = missing. */
@@ -475,8 +478,12 @@ export interface CajaCierre {
   base_validada_ok: boolean | null;
   base_validada_nota: string | null;
   base_encontrada_cop: number | null;
-  /** «entrega» = mini-arqueo at the cambio de turno (mig 0116); «cierre» = the day's close. */
-  tipo: "entrega" | "cierre";
+  /** «entrega» = cambio de turno (mig 0116); «cierre» = the day's close; «revision» = a check in between (mig 0117). */
+  tipo: "entrega" | "cierre" | "revision";
+  /** profiles.id of whoever counted. */
+  counted_by_id?: string | null;
+  /** Pieces whoever received the drawer counted, blind (mig 0117). */
+  base_validada_denominaciones?: CajaDenominacion[];
   /** From the embedded shift instance, when linked. */
   shift_date: string | null;
   shift_name: string | null;

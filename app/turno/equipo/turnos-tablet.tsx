@@ -112,7 +112,7 @@ export function TurnosTablet({
     }
     setPedido(null);
     setPregunta(null);
-    toast(r.mensaje, "ok", 6000);
+    toast(r.mensaje, r.aviso ? "late" : "ok", r.aviso ? 9000 : 6000);
     // A full navigation: the tablet may now be in this person's name.
     if (r.ir) window.location.assign(r.ir);
     else router.refresh();
@@ -279,7 +279,7 @@ function Fila({ f, onEmpezar, onTerminar }: { f: FilaEquipo; onEmpezar: () => vo
       </Button>
     );
   } else if (f.cerrado) {
-    estado = <Pill tone="ok">Entregó{f.entrego ? ` a las ${hm(f.entrego)}` : ""}</Pill>;
+    estado = <Pill tone="ok">Terminó{f.entrego ? ` a las ${hm(f.entrego)}` : ""}</Pill>;
   } else if (f.abierto) {
     estado = <span className="text-ok font-semibold">Trabajando{f.llego ? ` · llegó ${hm(f.llego)}` : ""}</span>;
     accion = (
@@ -288,11 +288,7 @@ function Fila({ f, onEmpezar, onTerminar }: { f: FilaEquipo; onEmpezar: () => vo
       </Button>
     );
   } else {
-    estado = f.esperaA ? (
-      <span>
-        Llegó {f.llego ? hm(f.llego) : ""} · espera la entrega del {f.esperaA}
-      </span>
-    ) : f.llego ? (
+    estado = f.llego ? (
       <span>Llegó {hm(f.llego)} · falta abrir el turno</span>
     ) : (
       <span className="text-muted">Por llegar · empieza {hm(f.inicio)}</span>

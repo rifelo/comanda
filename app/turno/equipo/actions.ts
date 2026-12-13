@@ -7,12 +7,13 @@ import { getAuth } from "@/lib/neon/auth";
 import { getPosDeviceFromCookie } from "@/lib/pos/devices";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { landingFor, listRosterForSede, resolveSedeId, safeNext } from "@/lib/auth-person";
-import { abrirAlLlegar, cerrarAuxiliar, cubrirTurno, enVentana, sedeRef, turnoEnCurso, turnoLibre, turnosDeHoy, validarCodigo, type Sede } from "@/lib/turno/llegada";
+import { abrirAlLlegar, cubrirTurno, enVentana, faltaArqueo, sedeRef, turnoEnCurso, turnoLibre, turnosDeHoy, validarCodigo, type Sede } from "@/lib/turno/llegada";
 import { cerrarPresencia, cerrarPresenciasDeTurno, presentes, registrarPresencia } from "@/lib/turno/presencia";
 import { entregarTurno } from "@/lib/turno/entrega";
-import { esRelevo } from "@/lib/caja/turno";
 import { marcarEstado } from "@/lib/jornada/server";
-import { nowInTz } from "@/lib/utils";
+import { nowInTz, todayInTz } from "@/lib/utils";
+import { baseSugerida } from "@/lib/caja/cierres";
+import { porRecibir } from "@/lib/caja/estado";
 
 /**
  * «Turnos» on the shop tablet (/turno/equipo): each person starts and ends
@@ -20,16 +21,15 @@ import { nowInTz } from "@/lib/utils";
  * way in on a paired device. No session is needed to use it; a good code
  * puts the tablet in that person's name when they have to work on it.
  *
- *   · Empezar, main turno (Matutino, Noche…) → «Abrir el turno» (base, count, tasks).
- *     While the turno before still holds the drawer, only the arrival is saved.
- *   · Empezar, auxiliar → opens right away; the tablet stays with whoever is on it.
- *   · Terminar, main turno → «Cerrar el turno» (arqueo, entrega) in their name.
- *   · Terminar, auxiliar → handed over right here.
+ *   · Empezar → their turno opens right away (Matutino, Noche or auxiliar):
+ *     a turno is attendance and pay; the caja and the tasks are their own
+ *     tools (docs/independizar/PLAN.md).
+ *   · Terminar → the turno ends right here, in their name. At the register,
+ *     without a count of theirs since it started, the tablet warns «Falta el
+ *     arqueo» (the owner sees it in /hoy) — it never blocks.
  *   · Nobody on the schedule for this person now → «¿Cubres el turno …?» when a
  *     paid turno has nobody (asked before the code is spent); else they start
  *     as «extra»: in the local, can tick tasks, paid by real hours.
- *   · Terminar, a turno that hands the drawer over (relevo) → closes right here
- *     once its mini-arqueo is in Caja; without it, to «Cerrar el turno».
  *   · Entrar → the owner just signs in (staff start instead).
  *   · Ir a la operación → no code: the tablet goes to «Hoy» in the name of whoever
  *     opened the main turno running now (owner's call, 2026-12-09); with none open
@@ -40,7 +40,8 @@ import { nowInTz } from "@/lib/utils";
 
 export type Pregunta = { instanceId: string; turno: string; horario: string };
 export type Resultado =
-  | { ok: true; mensaje: string; ir?: string }
+  /** `aviso`: it went through, but something is missing (the caja wasn't counted). */
+  | { ok: true; mensaje: string; ir?: string; aviso?: boolean }
   | { ok: false; error: string }
   /** No turno for this person now, but one has nobody: ask «¿Lo cubres?» (code not spent yet). */
   | { ok: false; error: string; pregunta: Pregunta };
@@ -169,21 +170,16 @@ async function llegar(t: Tableta, profileId: string, ahoraSi: Awaited<ReturnType
   revalidatePath("/turno/equipo");
   const hola = saludo ? `${saludo} ` : "";
 
-  if (r.principal) {
+  // A turno at the register takes the tablet; if the drawer is waiting to be received, straight to Caja.
+  const principal = ahoraSi.find((x) => x.manejaCaja);
+  if (principal) {
     await ponerEnTablet(profileId);
-    return { ok: true, mensaje: `${hola}Hola, ${t.nombre}. Abre el turno ${r.principal.nombre}.`, ir: `/turno/abrir?turno=${r.principal.instanceId}` };
-  }
-  if (r.esperaRelevo) {
-    return {
-      ok: true,
-      mensaje: `${hola}Llegó ${t.nombre}: ya puedes marcar tareas. El ${r.esperaRelevo.turno} hace el mini-arqueo y te entrega la caja; después toca «Empezar turno» otra vez para verificar la base.`,
-    };
-  }
-  // Their main turno is already open (opened earlier, on another device, or before someone else used the tablet).
-  const abierto = ahoraSi.find((x) => !x.auxiliar && !!x.abiertoPor && (x.abiertoPor === profileId || x.personaId === profileId));
-  if (abierto) {
-    await ponerEnTablet(profileId);
-    return { ok: true, mensaje: `${hola}Hola otra vez, ${t.nombre}.`, ir: `/turno?turno=${abierto.instanceId}` };
+    const porRecibirCaja = porRecibir((await baseSugerida(t.admin, t.sede.restaurantId)).cierre, t.sede.tz, todayInTz(t.sede.tz));
+    const yaAbierto = !!principal.abiertoPor && !r.abiertos.length;
+    const saludoTurno = yaAbierto ? `Hola otra vez, ${t.nombre}.` : `Listo, ${t.nombre}: ${principal.nombre} empezó.`;
+    return porRecibirCaja
+      ? { ok: true, mensaje: `${hola}${saludoTurno} Recibe la caja: cuéntala antes de vender en efectivo.`, ir: "/turno/caja" }
+      : { ok: true, mensaje: `${hola}${saludoTurno}`, ir: "/turno" };
   }
   const msg = `${hola}${r.abiertos.length ? `Listo, ${t.nombre}: ${r.abiertos.join(" y ")} empezó.` : `Llegó ${t.nombre}.`}`;
   if (!(await hayAlguien())) {
@@ -221,41 +217,20 @@ export async function terminarTurno(input: unknown): Promise<Resultado> {
     if (turno.personaId !== profileId && turno.abiertoPor !== profileId) return { ok: false, error: "Ese turno no es tuyo." };
     if (!turno.abiertoPor) return { ok: false, error: "Ese turno no se ha empezado." };
 
-    if (!turno.auxiliar && esRelevo(hoy, instanceId)) {
-      // Relevo: with the mini-arqueo in Caja the turno closes right here (hours and money count).
-      const { data: arqueo } = await t.admin.from("caja_cierres").select("id").eq("shift_instance_id", instanceId).neq("status", "rechazado").limit(1);
-      const v = await validarCodigo(t.admin, t.sede, t.deviceId, profileId, codigo);
-      if (!v.ok) return v;
-      if (!arqueo?.length) {
-        await ponerEnTablet(profileId);
-        return { ok: true, mensaje: `${t.nombre}, primero haz el mini-arqueo para entregar el ${turno.nombre}.`, ir: `/turno/cerrar?turno=${turno.instanceId}` };
-      }
-      const r = await entregarTurno(t.admin, { restaurantId: t.sede.restaurantId, instanceId, by: profileId });
-      if (!r.ok) {
-        await ponerEnTablet(profileId);
-        return { ok: true, mensaje: r.error, ir: `/turno/caja?turno=${turno.instanceId}` };
-      }
-      await cerrarPresencia(t.admin, t.sede, profileId);
-      revalidatePath("/turno");
-      revalidatePath("/turno/equipo");
-      return { ok: true, mensaje: `${t.nombre} entregó el ${turno.nombre}. Sus horas quedan sumadas. ¡Gracias!` };
-    }
-
     const v = await validarCodigo(t.admin, t.sede, t.deviceId, profileId, codigo);
     if (!v.ok) return v;
-
-    if (!turno.auxiliar) {
-      // The day's last turno at the register: arqueo final, base for tomorrow and «Entregar», as this person.
-      await ponerEnTablet(profileId);
-      return { ok: true, mensaje: `${t.nombre}, cierra el ${turno.nombre}.`, ir: `/turno/cerrar?turno=${turno.instanceId}` };
-    }
-    const r = await cerrarAuxiliar(t.admin, t.sede, profileId, instanceId);
+    const sinArqueo = turno.manejaCaja && (await faltaArqueo(t.admin, t.sede.restaurantId, profileId, turno.abiertoAt));
+    const r = await entregarTurno(t.admin, { restaurantId: t.sede.restaurantId, instanceId, by: profileId });
     if (!r.ok) return r;
     await cerrarPresenciasDeTurno(t.admin, instanceId);
     await cerrarPresencia(t.admin, t.sede, profileId);
     revalidatePath("/turno");
     revalidatePath("/turno/equipo");
-    return { ok: true, mensaje: `${t.nombre} entregó ${r.nombre}. ¡Gracias!` };
+    revalidatePath("/turno/caja");
+    if (sinArqueo) {
+      return { ok: true, mensaje: `${t.nombre} terminó el ${turno.nombre}. Falta el arqueo: la caja quedó sin contar. Quien sigue debe contarla en Caja.`, aviso: true };
+    }
+    return { ok: true, mensaje: `${t.nombre} terminó el ${turno.nombre}. Sus horas quedan sumadas. ¡Gracias!` };
   } catch (err) {
     return falla(err, "No se pudo terminar el turno. Intenta otra vez.");
   }

@@ -9,16 +9,14 @@ import {
   entregaCaja,
   esperadoCaja,
   faltaJustificar,
-  ventanaDesdeUltimo,
   NOTA_DIFERENCIA_MIN,
   resumenConAnteriores,
   totalContado,
-  ventanaTurno,
+  localToUtc,
   type ResumenPagos,
 } from "./arqueo";
 import { BASE_CAJA_COP, planBase, type PlanBase } from "./base";
 import { sumMovimientosVentana } from "./movimientos-db";
-import { esRelevo } from "./turno";
 import { todayInTz } from "@/lib/utils";
 
 // DB helpers for cash closes (caja_cierres, 0037). Same shape as
@@ -26,7 +24,7 @@ import { todayInTz } from "@/lib/utils";
 // or the service-role client (tablet).
 
 const SELECT =
-  "id, organization_id, restaurant_id, shift_instance_id, status, tipo, counted_by, submitted_at, reviewed_by, reviewed_at, note, review_note, ventana_desde, ventana_hasta, base_inicial_cop, efectivo_cop, tarjeta_cop, transferencia_cop, pagos_count, anteriores_cop, anteriores_efectivo_cop, esperado_cop, contado_cop, diferencia_cop, base_dejada_cop, denominaciones, base_denominaciones, base_exacta, base_confirmada_at, base_validada_at, base_validada_ok, base_validada_nota, base_encontrada_cop, counter:profiles!caja_cierres_counted_by_fkey(full_name), confirmer:profiles!caja_cierres_base_confirmada_by_fkey(full_name), validator:profiles!caja_cierres_base_validada_by_fkey(full_name), shift:shift_instances(date, template:checklist_templates(name))";
+  "id, organization_id, restaurant_id, shift_instance_id, status, tipo, counted_by, submitted_at, reviewed_by, reviewed_at, note, review_note, ventana_desde, ventana_hasta, base_inicial_cop, efectivo_cop, tarjeta_cop, transferencia_cop, pagos_count, anteriores_cop, anteriores_efectivo_cop, ingresos_cop, salidas_cop, esperado_cop, contado_cop, diferencia_cop, base_dejada_cop, denominaciones, base_denominaciones, base_exacta, base_confirmada_at, base_validada_at, base_validada_ok, base_validada_nota, base_encontrada_cop, base_validada_denominaciones, counter:profiles!caja_cierres_counted_by_fkey(full_name), confirmer:profiles!caja_cierres_base_confirmada_by_fkey(full_name), validator:profiles!caja_cierres_base_validada_by_fkey(full_name), shift:shift_instances(date, template:checklist_templates(name))";
 
 function mapLineas(v: unknown): CajaDenominacion[] {
   const arr = (Array.isArray(v) ? v : []) as Array<Record<string, unknown>>;
@@ -47,7 +45,8 @@ function mapCierre(row: Record<string, unknown>): CajaCierre {
     restaurant_id: (row.restaurant_id as string | null) ?? null,
     shift_instance_id: (row.shift_instance_id as string | null) ?? null,
     status: row.status as CajaCierre["status"],
-    tipo: row.tipo === "entrega" ? "entrega" : "cierre",
+    tipo: row.tipo === "entrega" || row.tipo === "revision" ? row.tipo : "cierre",
+    base_validada_denominaciones: mapLineas(row.base_validada_denominaciones),
     counted_by: (row.counted_by as string | null) ?? null,
     counted_by_name: counter?.full_name ?? null,
     submitted_at: row.submitted_at as string,
@@ -64,6 +63,8 @@ function mapCierre(row: Record<string, unknown>): CajaCierre {
     pagos_count: Number(row.pagos_count ?? 0),
     anteriores_cop: Number(row.anteriores_cop ?? 0),
     anteriores_efectivo_cop: Number(row.anteriores_efectivo_cop ?? 0),
+    ingresos_cop: Number(row.ingresos_cop ?? 0),
+    salidas_cop: Number(row.salidas_cop ?? 0),
     esperado_cop: Number(row.esperado_cop ?? 0),
     contado_cop: Number(row.contado_cop ?? 0),
     diferencia_cop: Number(row.diferencia_cop ?? 0),
@@ -80,7 +81,7 @@ function mapCierre(row: Record<string, unknown>): CajaCierre {
     base_encontrada_cop: row.base_encontrada_cop == null ? null : Number(row.base_encontrada_cop),
     // A «Nuevo conteo» has no turno: the local day it was sent (the UTC date is already tomorrow at night).
     shift_date: shift?.date ?? (row.shift_instance_id ? null : todayInTz("America/Bogota", new Date(row.submitted_at as string))),
-    shift_name: shift?.template?.name ?? (row.shift_instance_id ? null : "Nuevo conteo"),
+    shift_name: shift?.template?.name ?? null,
   };
 }
 
@@ -141,7 +142,7 @@ export async function baseSugerida(db: Db, restaurantId: string): Promise<BaseSu
     .select(SELECT)
     .eq("restaurant_id", restaurantId)
     .neq("status", "rechazado")
-    .order("submitted_at", { ascending: false })
+    .order("ventana_hasta", { ascending: false })
     .limit(1)
     .maybeSingle();
   if (!data) return { monto: 0, fecha: null, turno: null, counted_by_name: null, cierre: null };
@@ -213,68 +214,33 @@ export async function sumPagosVentana(
   return resumenConAnteriores([...conFilas, ...sinFilas], input.tz);
 }
 
-export interface CajaInstance {
-  id: string;
-  status: "open" | "closed";
-  opened_at: string | null;
-  closed_at: string | null;
-  template_name: string;
-  inicio: string;
-  fin: string;
-  /** The turno holds the drawer (mig 0115); undefined on old rows → name rule. */
-  maneja_caja?: boolean;
-  tipo?: "turno" | "local";
-}
-
-/** Today's shift instances of a sede, earliest start first, for the instance picker. */
-export async function listInstancesForCaja(db: Db, restaurantId: string, date: string): Promise<CajaInstance[]> {
-  const { data } = await db
-    .from("shift_instances")
-    .select("id, status, opened_at, closed_at, template:checklist_templates!inner(name, inicio, fin, maneja_caja, tipo)")
-    .eq("restaurant_id", restaurantId)
-    .eq("date", date);
-  return ((data ?? []) as Array<Record<string, unknown>>)
-    .map((r) => {
-      const t = r.template as { name: string; inicio: string; fin: string; maneja_caja?: boolean | null; tipo?: string | null };
-      return {
-        id: r.id as string,
-        status: r.status as "open" | "closed",
-        opened_at: (r.opened_at as string | null) ?? null,
-        closed_at: (r.closed_at as string | null) ?? null,
-        template_name: t.name,
-        inicio: t.inicio,
-        fin: t.fin,
-        ...(typeof t.maneja_caja === "boolean" ? { maneja_caja: t.maneja_caja } : {}),
-        tipo: (t.tipo === "local" ? "local" : "turno") as "turno" | "local",
-      };
-    })
-    // The local's task list (its «jornada») is not a turno at the register.
-    .filter((i) => i.tipo !== "local")
-    .sort((a, b) => a.inicio.localeCompare(b.inicio));
-}
 
 // ---------------------------------------------------------------------------
 // Creating a cierre (shared by the tablet and the staff shift screen)
 // ---------------------------------------------------------------------------
 
 const VALID = new Set<number>(DENOMINACIONES_COP);
-const NUEVO_CONTEO_MIN_MS = 2 * 60_000;
+
+/** What a count is for (mig 0116/0117). The person counting says it; nothing is guessed from the turnos. */
+export const TIPOS_CONTEO = ["entrega", "cierre", "revision"] as const;
+export type TipoConteo = (typeof TIPOS_CONTEO)[number];
+
+const Denominaciones = z
+  .array(z.object({ valor: z.number().int().positive(), cantidad: z.number().int().min(0).max(100_000) }))
+  .max(20)
+  .refine((list) => list.every((d) => VALID.has(d.valor)), "denominación desconocida");
 
 export const CierreInputSchema = z.object({
-  shiftInstanceId: z.string().uuid(),
-  denominaciones: z
-    .array(z.object({ valor: z.number().int().positive(), cantidad: z.number().int().min(0).max(100_000) }))
-    .max(20)
-    .refine((list) => list.every((d) => VALID.has(d.valor)), "denominación desconocida"),
+  /** The tablet's id for this count: a resend (offline queue, double tap) returns the stored one. */
+  clientRef: z.string().min(8).max(64),
+  tipo: z.enum(TIPOS_CONTEO),
+  /** Who counts, on the shared tablet: the signature their Payo code earned (lib/caja/firma). Without it, the session's person. */
+  firma: z.string().max(200).optional(),
+  /** When it was counted (ISO): a count sent later from the offline queue closes its window then. */
+  contadoAt: z.string().datetime({ offset: true }).optional(),
+  denominaciones: Denominaciones,
   baseInicial: z.number().int().min(0).max(50_000_000),
-  baseDejada: z.number().int().min(0).max(50_000_000),
   note: z.string().trim().max(300).optional(),
-  /**
-   * «Nuevo conteo»: the turno already has its arqueo and the drawer is counted
-   * again (the late arqueo of the night before took today's turno). Stored
-   * without a turno, from the last arqueo until now; the earlier one stays.
-   */
-  nuevo: z.boolean().optional(),
 });
 export type CierreInput = z.infer<typeof CierreInputSchema>;
 
@@ -282,6 +248,7 @@ export type EnviarCierreResult =
   | {
       ok: true;
       cierreId: string;
+      tipo: TipoConteo;
       contado: number;
       esperado: number;
       diferencia: number;
@@ -295,10 +262,10 @@ export type EnviarCierreResult =
       ventana: { desde: string; hasta: string };
       /** Plan de base: which pieces stay in the drawer (lib/caja/base.ts). */
       plan: PlanBase;
-      /** YYYY-MM-DD of the turno, for revalidating /hoy/[date]. */
+      /** YYYY-MM-DD in the sede, for revalidating /hoy/[date]. */
       shiftDate: string;
-      /** Mini-arqueo de entrega: the whole drawer stays for the next turno. */
-      relevo: boolean;
+      /** Whoever counted (profiles.id), for the screen. */
+      countedBy: string;
     }
   | { ok: false; error: string };
 
@@ -306,83 +273,50 @@ export interface CierreActor {
   orgId: string;
   restaurantId: string;
   tz: string;
-  /** profiles.id of whoever counted. */
+  /** profiles.id of whoever counted (checked by the caller: Payo code on the tablet, session on a phone). */
   countedBy: string;
 }
 
-/**
- * The one person an arqueo belongs to: whoever is working that turno now
- * (started it with their Payo code, sede_presencias mig 0115), else whoever
- * opened it, else the tablet session. Not the session first: with «Ir a la
- * operación» the tablet can be in someone else's name.
- */
-async function responsableDelTurno(db: Db, instanceId: string, openedBy: string | null, sesion: string): Promise<string> {
-  const { data } = await db
-    .from("sede_presencias")
-    .select("profile_id")
-    .eq("shift_instance_id", instanceId)
-    .is("salio_at", null)
-    .order("llego_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  return (data as { profile_id?: string } | null)?.profile_id ?? openedBy ?? sesion;
+/** A count stays valid this long in the offline queue. */
+const CONTEO_VIGENTE_MS = 12 * 3600_000;
+
+/** When the count closes its window: when it was counted, if that is believable; else now. */
+export function cuandoSeConto(contadoAt: string | undefined, ahora = Date.now()): number {
+  const t = contadoAt ? Date.parse(contadoAt) : NaN;
+  return Number.isFinite(t) && t <= ahora + 60_000 && ahora - t <= CONTEO_VIGENTE_MS ? Math.min(t, ahora) : ahora;
 }
 
 /**
- * Store a cash count, signed by the turno's person (responsableDelTurno). Blind on screen: the
- * expected cash is computed HERE, from the POS payments inside the turno's
- * window, and stored on the row so the owner sees exactly which sales were
- * compared. `db` is the service-role client (the tablet) or an RLS client
- * that can already see the instance; the instance must belong to the sede.
- *
- * Window: the instance's `date` is a wall-clock day in the sede's timezone
- * and `inicio` a time on that day. It runs from `opened_at` (the first tick)
- * or the scheduled start when nobody ticked anything, until `closed_at` or
- * now. The helper never inverts the window.
+ * Store a count of the drawer (docs/independizar/PLAN.md): an event of the
+ * caja, not of a turno. Blind on screen: the expected cash is computed HERE,
+ * from everything since the last count of the sede (its window end) until
+ * this one, and stored on the row so the owner sees exactly what was
+ * compared. Without any earlier count, since the sede's midnight.
+ *   · entrega  — cambio de turno: everything stays in the drawer, the next
+ *                person receives it («Recibir la caja»).
+ *   · cierre   — end of the day: the house base stays, the rest is the entrega.
+ *   · revision — a count in between: nothing moves, nobody has to receive it.
+ * It never closes a turno nor the local.
  */
 export async function crearCierre(db: Db, actor: CierreActor, data: CierreInput): Promise<EnviarCierreResult> {
-  const { data: inst } = await db
-    .from("shift_instances")
-    .select("id, date, opened_at, opened_by, closed_at, template:checklist_templates!inner(inicio)")
-    .eq("id", data.shiftInstanceId)
-    .eq("restaurant_id", actor.restaurantId)
-    .maybeSingle();
-  if (!inst) return { ok: false, error: "Turno no encontrado." };
-  const nuevo = data.nuevo === true;
+  const { data: previo } = await db.from("caja_cierres").select("id").eq("restaurant_id", actor.restaurantId).eq("client_ref", data.clientRef).maybeSingle();
+  if (previo) return resultadoDe(db, actor, previo.id as string, data.denominaciones);
 
-  const { data: live } = await db
-    .from("caja_cierres")
-    .select("id")
-    .eq("shift_instance_id", inst.id)
-    .neq("status", "rechazado")
-    .limit(1)
-    .maybeSingle();
-  if (live && !nuevo) return { ok: false, error: "Ya hay un cierre de caja para este turno." };
-  if (!live && nuevo) return { ok: false, error: "Este turno todavía no tiene arqueo: haz el arqueo del turno." };
-
-  const template = inst.template as unknown as { inicio: string };
-  // A new count belongs to whoever is counting: the turno may be long closed.
-  const responsable = nuevo ? actor.countedBy : await responsableDelTurno(db, inst.id as string, (inst.opened_by as string | null) ?? null, actor.countedBy);
+  const hasta = new Date(cuandoSeConto(data.contadoAt));
   const { data: ultimo } = await db
     .from("caja_cierres")
-    .select("ventana_hasta, shift_instance_id, submitted_at")
+    .select("ventana_hasta")
     .eq("restaurant_id", actor.restaurantId)
     .neq("status", "rechazado")
+    .lt("ventana_hasta", hasta.toISOString())
     .order("ventana_hasta", { ascending: false })
     .limit(1)
     .maybeSingle();
-  // No turno = no unique index: a double tap or a resend must not count twice.
-  if (nuevo && ultimo && !ultimo.shift_instance_id && Date.now() - Date.parse(ultimo.submitted_at as string) < NUEVO_CONTEO_MIN_MS) {
-    return { ok: false, error: "Este conteo ya se envió hace un momento. Vuelve a Caja para verlo." };
-  }
-  const delTurno = ventanaTurno({
-    date: inst.date as string,
-    inicio: template.inicio,
-    tz: actor.tz,
-    opened_at: (inst.opened_at as string | null) ?? null,
-    closed_at: nuevo ? null : ((inst.closed_at as string | null) ?? null),
-  });
-  const ventana = ventanaDesdeUltimo(delTurno, (ultimo?.ventana_hasta as string | undefined) ?? null);
+  const hoy = todayInTz(actor.tz, hasta);
+  const ventana = {
+    desde: (ultimo?.ventana_hasta ? new Date(ultimo.ventana_hasta as string) : localToUtc(hoy, "00:00", actor.tz)).toISOString(),
+    hasta: hasta.toISOString(),
+  };
   const win = { orgId: actor.orgId, restaurantId: actor.restaurantId, desde: ventana.desde, hasta: ventana.hasta };
   const [pagos, mov] = await Promise.all([sumPagosVentana(db, { ...win, tz: actor.tz }), sumMovimientosVentana(db, win)]);
 
@@ -390,20 +324,20 @@ export async function crearCierre(db: Db, actor: CierreActor, data: CierreInput)
   const contado = totalContado(denominaciones);
   const esperado = esperadoCaja(data.baseInicial, pagos.efectivo, mov.ingresos, mov.salidas);
   const diferencia = diferenciaCaja(contado, esperado);
-  // The house float; the tablet can lower it afterwards (ajustarBase) when the pieces don't reach.
-  // A relevo (Matutino → Noche) leaves everything: nothing goes to the owner mid-day.
-  const relevo = !nuevo && esRelevo(await listInstancesForCaja(db, actor.restaurantId, inst.date as string), inst.id as string);
-  const baseDejada = relevo ? contado : BASE_CAJA_COP;
+  // Only the day's close takes money out; the other counts leave everything.
+  const baseDejada = data.tipo === "cierre" ? BASE_CAJA_COP : contado;
   const plan = planBase(denominaciones, baseDejada);
+  const ahora = new Date().toISOString();
 
   const { data: row, error } = await db
     .from("caja_cierres")
     .insert({
-      tipo: relevo ? "entrega" : "cierre",
+      tipo: data.tipo,
+      client_ref: data.clientRef,
       organization_id: actor.orgId,
       restaurant_id: actor.restaurantId,
-      shift_instance_id: nuevo ? null : inst.id,
-      counted_by: responsable,
+      shift_instance_id: null,
+      counted_by: actor.countedBy,
       note: data.note || null,
       ventana_desde: ventana.desde,
       ventana_hasta: ventana.hasta,
@@ -423,18 +357,25 @@ export async function crearCierre(db: Db, actor: CierreActor, data: CierreInput)
       denominaciones,
       base_denominaciones: plan.lineas,
       base_exacta: plan.exacto,
+      // A check in between moves nothing: nobody arms a base nor receives it.
+      ...(data.tipo === "revision"
+        ? { base_confirmada_at: ahora, base_confirmada_by: actor.countedBy, base_validada_at: ahora, base_validada_by: actor.countedBy, base_validada_ok: true }
+        : {}),
     })
     .select("id")
     .single();
   if (error || !row) {
-    // 23505 = the partial unique index: someone sent one a moment ago.
-    if (error?.code === "23505") return { ok: false, error: "Ya hay un cierre de caja para este turno." };
+    if (error?.code === "23505") {
+      const { data: again } = await db.from("caja_cierres").select("id").eq("restaurant_id", actor.restaurantId).eq("client_ref", data.clientRef).maybeSingle();
+      if (again) return resultadoDe(db, actor, again.id as string, data.denominaciones);
+    }
     console.error("[crearCierre] insert:", error);
-    return { ok: false, error: "No se pudo guardar el cierre." };
+    return { ok: false, error: "No se pudo guardar el conteo." };
   }
   return {
     ok: true,
     cierreId: row.id as string,
+    tipo: data.tipo,
     contado,
     esperado,
     diferencia,
@@ -446,8 +387,34 @@ export async function crearCierre(db: Db, actor: CierreActor, data: CierreInput)
     salidas: mov.salidas,
     ventana,
     plan,
-    shiftDate: inst.date as string,
-    relevo,
+    shiftDate: hoy,
+    countedBy: actor.countedBy,
+  };
+}
+
+/** The result of a count already stored (a resend of the same clientRef). */
+async function resultadoDe(db: Db, actor: CierreActor, id: string, contadas: CierreInput["denominaciones"]): Promise<EnviarCierreResult> {
+  const c = await getCierre(db, actor.orgId, id);
+  if (!c) return { ok: false, error: "No se encontró el conteo." };
+  const pagos = await sumPagosVentana(db, { orgId: actor.orgId, restaurantId: actor.restaurantId, desde: c.ventana_desde, hasta: c.ventana_hasta, tz: actor.tz });
+  const plan = planBase(c.denominaciones.length ? c.denominaciones : contadas, c.base_dejada_cop);
+  return {
+    ok: true,
+    cierreId: c.id,
+    tipo: c.tipo,
+    contado: c.contado_cop,
+    esperado: c.esperado_cop,
+    diferencia: c.diferencia_cop,
+    baseInicial: c.base_inicial_cop,
+    baseDejada: c.base_dejada_cop,
+    entrega: entregaCaja(c.contado_cop, c.base_dejada_cop),
+    pagos,
+    ingresos: c.ingresos_cop,
+    salidas: c.salidas_cop,
+    ventana: { desde: c.ventana_desde, hasta: c.ventana_hasta },
+    plan,
+    shiftDate: c.shift_date ?? todayInTz(actor.tz, new Date(c.submitted_at)),
+    countedBy: c.counted_by ?? actor.countedBy,
   };
 }
 
@@ -487,10 +454,21 @@ export interface ValidarBaseInput {
   /** What was actually found when it does not match (COP). */
   encontrado?: number;
   nota?: string;
+  /** «Recibir la caja» is counted blind: the pieces found. */
+  denominaciones?: CajaDenominacion[];
 }
 
 /** Whoever opens the next turno records whether the base was found as planned. */
 export async function validarBase(db: Db, scope: { restaurantId: string; by: string }, input: ValidarBaseInput): Promise<BaseActionResult> {
+  if (input.denominaciones) {
+    // Counted blind: the server compares, the screen only shows the result after.
+    const { data: c } = await db.from("caja_cierres").select("base_dejada_cop").eq("id", input.cierreId).eq("restaurant_id", scope.restaurantId).maybeSingle();
+    if (!c) return { ok: false, error: "No se encontró la caja que dejaron." };
+    const encontrado = totalContado(input.denominaciones);
+    const ok = encontrado === Number(c.base_dejada_cop);
+    if (!ok && (input.nota?.trim().length ?? 0) < 3) return { ok: false, error: "No coincide: cuenta qué pasó." };
+    input = { ...input, ok, encontrado: ok ? undefined : encontrado };
+  }
   const { data, error } = await db
     .from("caja_cierres")
     .update({
@@ -499,6 +477,7 @@ export async function validarBase(db: Db, scope: { restaurantId: string; by: str
       base_validada_ok: input.ok,
       base_validada_nota: input.nota?.trim() || null,
       base_encontrada_cop: input.ok ? null : (input.encontrado ?? null),
+      ...(input.denominaciones ? { base_validada_denominaciones: input.denominaciones.filter((d) => d.cantidad > 0) } : {}),
     })
     .eq("id", input.cierreId)
     .eq("restaurant_id", scope.restaurantId)

@@ -1,7 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireTurnoContext } from "@/lib/turno/server";
+import { requireTurnoContext, type TurnoContext } from "@/lib/turno/server";
+import { getPosDeviceFromCookie } from "@/lib/pos/devices";
+import { listRosterForSede } from "@/lib/auth-person";
+import { validarCodigo } from "@/lib/turno/llegada";
+import { secretoCodigos } from "@/lib/payo/codigo";
+import { firmar, leerFirma } from "@/lib/caja/firma";
 import { z } from "zod";
 import { ajustarBase, CierreInputSchema, confirmarBase, crearCierre, notaCierre, validarBase, type BaseActionResult, type EnviarCierreResult } from "@/lib/caja/cierres";
 import type { PlanBase } from "@/lib/caja/base";
@@ -9,12 +14,46 @@ import { DENOMINACIONES_COP } from "@/lib/caja/arqueo";
 import { errorMovimiento, MOTIVOS_CAJA } from "@/lib/caja/movimientos";
 import { adjuntarFoto, anularMovimiento, CAJA_FOTOS, crearMovimiento, marcarCompraPagada, turnoAbierto, urlFoto } from "@/lib/caja/movimientos-db";
 import { todayInTz } from "@/lib/utils";
-import { entregarTurno } from "@/lib/turno/entrega";
+
+const VALID_DEN = new Set<number>(DENOMINACIONES_COP);
+
+const FirmarSchema = z.object({ profileId: z.string().uuid(), codigo: z.string().regex(/^\d{4}$/) });
 
 /**
- * Store the cash count from the shared tablet, signed by the person logged
- * in on it. The device cookie authorises the sede; the count itself is
- * `crearCierre` (shared with the staff shift screen).
+ * «¿Quién cuenta?» / «¿Quién recibe?»: the person types their Payo code once
+ * (online) and gets a signature for the count or the reception, so it is in
+ * their name even when the tablet is in someone else's, and it can still be
+ * sent later from the offline queue (lib/caja/firma).
+ */
+export async function firmarCaja(input: unknown): Promise<{ ok: true; firma: string; nombre: string } | { ok: false; error: string }> {
+  const parsed = FirmarSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Escribe los 4 números de Payo." };
+  let ctx;
+  try {
+    ctx = await requireTurnoContext();
+  } catch {
+    return { ok: false, error: "Sin acceso. Inicia sesión otra vez en el tablet." };
+  }
+  const { profileId, codigo } = parsed.data;
+  const persona = (await listRosterForSede(ctx.admin, ctx.organizationId, ctx.restaurantId)).find((p) => p.id === profileId);
+  if (!persona) return { ok: false, error: "Esa persona no está en el equipo de esta sede." };
+  const device = await getPosDeviceFromCookie();
+  const v = await validarCodigo(ctx.admin, { orgId: ctx.organizationId, restaurantId: ctx.restaurantId, tz: ctx.sede.tz }, device?.id ?? null, profileId, codigo);
+  if (!v.ok) return v;
+  return { ok: true, firma: firmar(secretoCodigos(), profileId, ctx.restaurantId, Date.now()), nombre: persona.name };
+}
+
+/** Whoever the signature names; without one, the person in session. Null when the signature is bad or expired. */
+function quienFirma(ctx: TurnoContext, firma: string | undefined): string | null {
+  if (!firma) return ctx.actor.profileId;
+  return leerFirma(secretoCodigos(), firma, ctx.restaurantId, Date.now());
+}
+
+/**
+ * Store a count of the drawer (docs/independizar/PLAN.md): an event of the
+ * caja signed by whoever counted, «Cambio de turno», «Cierre del día» or
+ * «Solo revisar». It never closes a turno. The device cookie authorises the
+ * sede; the count itself is `crearCierre`.
  */
 export async function enviarCierreCaja(input: unknown): Promise<EnviarCierreResult> {
   const parsed = CierreInputSchema.safeParse(input);
@@ -28,11 +67,9 @@ export async function enviarCierreCaja(input: unknown): Promise<EnviarCierreResu
   } catch {
     return { ok: false, error: "Sin acceso. Inicia sesión otra vez en el tablet." };
   }
-  const res = await crearCierre(
-    ctx.admin,
-    { orgId: ctx.organizationId, restaurantId: ctx.restaurantId, tz: ctx.sede.tz, countedBy: ctx.actor.profileId },
-    parsed.data,
-  );
+  const countedBy = quienFirma(ctx, parsed.data.firma);
+  if (!countedBy) return { ok: false, error: "La firma de quien contó venció. Vuelve a escribir tu código de Payo." };
+  const res = await crearCierre(ctx.admin, { orgId: ctx.organizationId, restaurantId: ctx.restaurantId, tz: ctx.sede.tz, countedBy }, parsed.data);
   if (res.ok) {
     revalidatePath("/turno/caja");
     revalidatePath("/turno");
@@ -42,13 +79,17 @@ export async function enviarCierreCaja(input: unknown): Promise<EnviarCierreResu
   return res;
 }
 
-// `entregar: false` inside «Cerrar el turno»: its last step (novedades + recibo) hands over.
-const ConfirmarSchema = z.object({ cierreId: z.string().uuid(), entregar: z.boolean().optional() });
+const ConfirmarSchema = z.object({ cierreId: z.string().uuid() });
 const ValidarSchema = z.object({
   cierreId: z.string().uuid(),
   ok: z.boolean(),
   encontrado: z.number().int().min(0).max(50_000_000).optional(),
   nota: z.string().trim().max(300).optional(),
+  denominaciones: z
+    .array(z.object({ valor: z.number().int().refine((v) => VALID_DEN.has(v)), cantidad: z.number().int().min(0).max(100_000) }))
+    .max(20)
+    .optional(),
+  firma: z.string().max(200).optional(),
 });
 
 function afterBase() {
@@ -57,32 +98,25 @@ function afterBase() {
   revalidatePath("/caja");
 }
 
-/** Whoever closed confirms the planned base is set aside in the drawer. */
+/** Whoever counted confirms the base (or the whole drawer, at a cambio de turno) is set aside. Closes nothing else. */
 export async function confirmarBaseCaja(input: unknown): Promise<BaseActionResult> {
   const parsed = ConfirmarSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Cierre inválido." };
+  if (!parsed.success) return { ok: false, error: "Conteo inválido." };
   let ctx;
   try {
     ctx = await requireTurnoContext();
   } catch {
     return { ok: false, error: "Sin acceso. Inicia sesión otra vez en el tablet." };
   }
-  const r = await confirmarBase(ctx.admin, { restaurantId: ctx.restaurantId, by: ctx.actor.profileId }, parsed.data.cierreId);
-  if (r.ok) {
-    // The base confirmed is the handover: the turno closes in this person's
-    // name (the Noche at the end of the day, the Matutino at the relevo).
-    const { data: c } = await ctx.admin.from("caja_cierres").select("shift_instance_id").eq("id", parsed.data.cierreId).maybeSingle();
-    if (c?.shift_instance_id && parsed.data.entregar !== false) {
-      const e = await entregarTurno(ctx.admin, { restaurantId: ctx.restaurantId, instanceId: c.shift_instance_id as string, by: ctx.actor.profileId });
-      if (!e.ok) console.warn("[confirmarBaseCaja] entregar:", e.error);
-    }
-    afterBase();
-    revalidatePath("/turno/cerrar");
-  }
+  // Signed by whoever counted it, not by whoever holds the tablet.
+  const { data: c } = await ctx.admin.from("caja_cierres").select("counted_by").eq("id", parsed.data.cierreId).eq("restaurant_id", ctx.restaurantId).maybeSingle();
+  const by = (c?.counted_by as string | null) ?? ctx.actor.profileId;
+  const r = await confirmarBase(ctx.admin, { restaurantId: ctx.restaurantId, by }, parsed.data.cierreId);
+  if (r.ok) afterBase();
   return r;
 }
 
-/** Whoever opens the next turno records whether the base was found as planned. */
+/** «Recibir la caja»: whoever takes the drawer counts it blind and signs with their code. */
 export async function validarBaseCaja(input: unknown): Promise<BaseActionResult> {
   const parsed = ValidarSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Validación inválida." };
@@ -92,7 +126,9 @@ export async function validarBaseCaja(input: unknown): Promise<BaseActionResult>
   } catch {
     return { ok: false, error: "Sin acceso. Inicia sesión otra vez en el tablet." };
   }
-  const r = await validarBase(ctx.admin, { restaurantId: ctx.restaurantId, by: ctx.actor.profileId }, parsed.data);
+  const by = quienFirma(ctx, parsed.data.firma);
+  if (!by) return { ok: false, error: "La firma de quien recibe venció. Vuelve a escribir tu código de Payo." };
+  const r = await validarBase(ctx.admin, { restaurantId: ctx.restaurantId, by }, parsed.data);
   if (r.ok) afterBase();
   return r;
 }
@@ -136,7 +172,6 @@ export async function ajustarBaseCaja(input: unknown): Promise<{ ok: true; plan:
 // ---------------------------------------------------------------------------
 
 const MAX_FOTO = 4 * 1024 * 1024;
-const VALID_DEN = new Set<number>(DENOMINACIONES_COP);
 
 /**
  * One photo for a movement (factura, comprobante, recibo), shrunk by the

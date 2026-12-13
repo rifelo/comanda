@@ -106,3 +106,11 @@
 - **Conteos de días anteriores:** quedan con turno; los reportes deben aceptar los dos casos.
 - **Sin el bloqueo del relevo**, puede quedar la caja sin contar entre turnos. Se compensa con el aviso, «Por atender» y el recordatorio de la POS.
 - **Pago del Matutino:** hoy puede depender de quién contó el arqueo (cierre automático). Después depende solo de las presencias. Hay que revisar los días de transición en el comprobante semanal.
+
+## Estado (12-dic-2026, rama `dev`)
+- **Hecho en dev, sin desplegar:** fases 1 y 2 completas, y de las fases 3 y 4 lo que dependía de ellas:
+  - «Abrir al público» (pide el conteo de inventario) y «Cerrar el local» (solo avisa) en la barra del local.
+  - Quitados `/turno/abrir` y `/turno/cerrar` (redirigen a «Hoy»), porque usaban la Caja vieja.
+  - «Hoy» enlaza a Caja («Contar la caja», «Recibe la caja») y a Turnos.
+- **Migración 0117** aplicada en dev. En prod falta la autorización del dueño; va **antes** del código.
+- **Pendiente:** tarjetas completas de «Hoy» (fase 4), procedimientos (fase 5).

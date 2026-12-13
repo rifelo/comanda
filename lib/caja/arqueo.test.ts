@@ -108,12 +108,13 @@ describe("faltaJustificar", () => {
     expect(faltaJustificar({ ...c, note: "  " })).toBe(true);
     expect(faltaJustificar({ ...c, diferencia_cop: -500 })).toBe(true);
   });
-  it("explained, square, rejected or with nothing to compare: it doesn't", () => {
+  it("explained, square or rejected: it doesn't", () => {
     expect(faltaJustificar({ ...c, note: "Di mal una vuelta" })).toBe(false);
     expect(faltaJustificar({ ...c, diferencia_cop: 0 })).toBe(false);
     expect(faltaJustificar({ ...c, status: "rechazado" })).toBe(false);
-    expect(faltaJustificar({ ...c, pagos_count: 0, esperado_cop: 179400 })).toBe(false);
-    // No sales but a movement: still comparable.
+  });
+  it("with no sales the drawer is still compared against its base", () => {
+    expect(faltaJustificar({ ...c, pagos_count: 0, esperado_cop: 179400 })).toBe(true);
     expect(faltaJustificar({ ...c, pagos_count: 0, esperado_cop: 196400 })).toBe(true);
   });
 });

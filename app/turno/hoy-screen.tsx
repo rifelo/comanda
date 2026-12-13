@@ -16,9 +16,7 @@ import {
 import { cn } from "@/lib/utils";
 import {
   ahora,
-  faltanLabel,
   hhmm,
-  horaApertura,
   listaTareas,
   type ItemTarea,
 } from "@/lib/turno/hoy";
@@ -150,14 +148,6 @@ export function HoyScreen({
     : 0;
   const tarjetaTurno = !local || lista.pendientes.length > 0;
   const closed = shift?.instance.status === "closed";
-  const opened = !!shift?.instance.opened_by;
-  const apertura = data.local?.horas.abrir
-    ? hhmm(data.local.horas.abrir)
-    : shift
-      ? horaApertura(shift.tasks, shift.template.inicio)
-      : "";
-  // Before anyone opened it and still before the doors open (or barely after): offer the guided opening.
-  const ofrecerAbrir = !!shift && !closed && !opened;
   const q = shift ? `?turno=${shift.instance.id}` : "";
 
   const row = (it: ItemTarea) => (
@@ -208,14 +198,6 @@ export function HoyScreen({
             <div className="flex-1 min-w-0 flex flex-col gap-4 sm:gap-5">
               {local ? (
                 <>
-                  {ofrecerAbrir ? (
-                    <LinkCard
-                      href={`/turno/abrir${q}`}
-                      title="Abrir el turno"
-                      sub={`${apertura ? `Abres al público a las ${apertura} · ${faltanLabel(now, apertura).toLowerCase()}` : "Base, conteo y alistamiento"}`}
-                      className="bg-brand-soft border-transparent"
-                    />
-                  ) : null}
                   <LocalAhora
                     local={local}
                     presentes={data.presentes}
@@ -253,14 +235,6 @@ export function HoyScreen({
                     ) : null}
                   </div>
 
-                  {ofrecerAbrir && !local ? (
-                    <LinkCard
-                      href={`/turno/abrir${q}`}
-                      title="Abrir el turno"
-                      sub={`${apertura ? `Abres al público a las ${apertura} · ${faltanLabel(now, apertura).toLowerCase()}` : "Base, encendido y tareas de apertura"}`}
-                      className="bg-brand-soft border-transparent mb-2"
-                    />
-                  ) : null}
 
                   {top.destacada ? (
                     <div
@@ -347,7 +321,9 @@ export function HoyScreen({
                   className="text-[40px] sm:text-[48px] font-bold leading-none tracking-[-0.02em]"
                 />
                 {extras.caja.porValidar ? (
-                  <Pill tone="brand">Falta validar la base</Pill>
+                  <Link href="/turno/caja" className="no-underline self-start">
+                    <Pill tone="brand">Recibe la caja →</Pill>
+                  </Link>
                 ) : null}
                 <div className="grid grid-cols-2 gap-2.5">
                   <Link
@@ -363,6 +339,9 @@ export function HoyScreen({
                     − Salida
                   </Link>
                 </div>
+                <Link href="/turno/caja?mov=contar" className={buttonClass({ variant: "ghost" })}>
+                  Contar la caja
+                </Link>
               </Card>
 
               <LinkCard
@@ -382,16 +361,16 @@ export function HoyScreen({
 
               {closed ? (
                 <LinkCard
-                  href={`/turno/cerrar${q}&paso=fin`}
-                  title="Turno entregado"
-                  sub={`${shift.template.name} · lo cerró ${shift.closed_by_name?.split(" ")[0] ?? "—"}`}
+                  href="/turno/equipo"
+                  title="Turno terminado"
+                  sub={`${shift.template.name} · lo terminó ${shift.closed_by_name?.split(" ")[0] ?? "—"}`}
                   tone="ok"
                 />
               ) : (
                 <LinkCard
-                  href={`/turno/cerrar${q}`}
-                  title={`Cierre a las ${hhmm(shift.template.fin)}`}
-                  sub="Tareas, conteo, arqueo y entrega"
+                  href="/turno/equipo"
+                  title={`Termina a las ${hhmm(shift.template.fin)}`}
+                  sub="Termínalo en «Turnos» con tu código"
                 />
               )}
             </div>

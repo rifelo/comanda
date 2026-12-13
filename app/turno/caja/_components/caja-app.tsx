@@ -2,9 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { BASE_CAJA_COP } from "@/lib/caja/base";
 import { esperadoCaja } from "@/lib/caja/arqueo";
-import { esRelevo } from "@/lib/caja/turno";
 import { MOTIVO_CAJA, porConfirmar } from "@/lib/caja/movimientos";
 import type { CierreInput } from "@/lib/caja/cierres";
 import type { CajaEstado } from "@/lib/caja/estado";
@@ -16,18 +14,20 @@ import {
   anularMovimientoCaja,
   confirmarBaseCaja,
   enviarCierreCaja,
+  firmarCaja,
   fotoMovimientoCaja,
   notaCierreCaja,
   registrarMovimientoCaja,
   validarBaseCaja,
 } from "../actions";
-import { ArqueoFlow, draftKey, writeDraft, type ResultadoCierre } from "./arqueo";
+import { ArqueoFlow, draftKey, TIPO_CONTEO, writeDraft, type ResultadoCierre } from "./arqueo";
+import type { Persona } from "./firma";
 import { CAJA_CSS } from "./caja-css";
 import { DetalleMovimiento } from "./detalle";
 import { EntradaFlow } from "./entrada";
 import { IcoCheck, IcoNube } from "./icons";
 import { Inicio, type LineaEstado } from "./inicio";
-import { faltaPara, guardarCola, hora, leerCola, nuevoRef, plata, sumaVentana, unirMovimientos, type MovPendiente } from "./model";
+import { guardarCola, hora, leerCola, nuevoRef, plata, sumaVentana, unirMovimientos, type MovPendiente } from "./model";
 import { subirDataUrl } from "./parts";
 import { SalidaFlow, type NuevoMovimiento } from "./salida";
 import { ValidarBase } from "./validar";
@@ -38,12 +38,13 @@ const CIERRE_KEY = "caja:cierre-pendiente";
 function leerCierrePend(): CierreInput | null {
   try {
     const raw = window.localStorage.getItem(CIERRE_KEY);
-    return raw ? (JSON.parse(raw) as CierreInput) : null;
+    const c = raw ? (JSON.parse(raw) as CierreInput) : null;
+    // A count saved by the old screen (per turno) can't be sent any more: count again.
+    return c?.clientRef && c.tipo ? c : null;
   } catch {
     return null;
   }
 }
-const borradorDe = (c: Pick<CierreInput, "shiftInstanceId" | "nuevo">) => (c.nuevo ? `${c.shiftInstanceId}:nuevo` : c.shiftInstanceId);
 function guardarCierrePend(c: CierreInput | null) {
   try {
     if (c) window.localStorage.setItem(CIERRE_KEY, JSON.stringify(c));
@@ -56,20 +57,21 @@ function guardarCierrePend(c: CierreInput | null) {
 /**
  * The Caja module on the shop tablet (/turno/caja): one client screen so it
  * keeps working when the internet drops — movements wait in a localStorage
- * queue (photos too) and go out on their own; the arqueo count waits the
- * same way. Server data comes from lib/caja/estado.ts and refreshes after
- * every write.
+ * queue (photos too) and go out on their own; a count waits the same way.
+ * The caja stands on its own (docs/independizar/PLAN.md): counts are signed
+ * by whoever counts, with their Payo code, and never close a turno. Server
+ * data comes from lib/caja/estado.ts and refreshes after every write.
  */
-/** Embedded in a guided flow (/turno/abrir step 1, /turno/cerrar steps 3–4): where «done» and «cancel» go. */
-export type CajaFlow = { doneHref: string; cancelHref: string; doneLabel: string };
-
-export function CajaApp({ estado, tz, actor, inicial, flow }: {
+export function CajaApp({ estado, tz, actor, inicial, personas, enTablet }: {
   estado: CajaEstado;
   tz: string;
   actor: { name: string; isAdmin: boolean };
-  /** First screen: home, a new movement (Hoy's «+ Entrada / − Salida») or the arqueo. */
+  /** First screen: home, a new movement (Hoy's «+ Entrada / − Salida») or a count. */
   inicial?: View;
-  flow?: CajaFlow;
+  /** Who can sign a count or a reception: the people in the local first. */
+  personas: Persona[];
+  /** The shared tablet (device cookie): counts are signed with a Payo code. */
+  enTablet: boolean;
 }) {
   const router = useRouter();
   const [view, setView] = React.useState<View>(inicial ?? "inicio");
@@ -83,9 +85,7 @@ export function CajaApp({ estado, tz, actor, inicial, flow }: {
   const [flash, setFlash] = React.useState<{ text: string; tone: "ok" | "bad" } | null>(null);
   const [resultado, setResultado] = React.useState<{ r: ResultadoCierre; contadas: CierreInput["denominaciones"] } | null>(null);
   const [cierrePend, setCierrePend] = React.useState<CierreInput | null>(null);
-  /** The arqueo on screen is a «Nuevo conteo», not the turno's own. */
-  const [extra, setExtra] = React.useState(false);
-  /** …and the one it picks up halfway: held here, since confirming its base takes it out of «a medias». */
+  /** The count picked up halfway: held here, since confirming its base takes it out of «a medias». */
   const [retomado, setRetomado] = React.useState<CajaCierre | null>(null);
   const cargada = React.useRef(false);
   const enviando = React.useRef(false);
@@ -190,7 +190,7 @@ export function CajaApp({ estado, tz, actor, inicial, flow }: {
       try {
         const r = await enviarCierreCaja(input);
         if (!r.ok) return r;
-        writeDraft(draftKey(estado.today, borradorDe(input)), null);
+        writeDraft(draftKey(estado.today), null);
         setResultado({ r, contadas: input.denominaciones });
         router.refresh();
         return { ok: true };
@@ -212,13 +212,12 @@ export function CajaApp({ estado, tz, actor, inicial, flow }: {
         setCierrePend(null);
         guardarCierrePend(null);
         if (r.ok) {
-          writeDraft(draftKey(estado.today, borradorDe(cierrePend)), null);
-          setExtra(cierrePend.nuevo === true);
+          writeDraft(draftKey(estado.today), null);
           setResultado({ r, contadas: cierrePend.denominaciones });
-          setFlash({ text: "Volvió el internet: el arqueo se envió.", tone: "ok" });
+          setFlash({ text: "Volvió el internet: el conteo se envió.", tone: "ok" });
           router.refresh();
         } else {
-          setFlash({ text: `El arqueo guardado no se pudo enviar: ${r.error}`, tone: "bad" });
+          setFlash({ text: `El conteo guardado no se pudo enviar: ${r.error}`, tone: "bad" });
         }
       } catch {
         /* still no answer: try again on the next «online» */
@@ -230,59 +229,47 @@ export function CajaApp({ estado, tz, actor, inicial, flow }: {
   }, [cierrePend, online, estado.today, router]);
 
   const rows = React.useMemo(() => unirMovimientos(estado.movimientos, [...enviados, ...cola]), [estado.movimientos, enviados, cola]);
-  const suma = sumaVentana(rows, estado.ventana?.desde ?? null);
+  const suma = sumaVentana(rows, estado.ventana.desde);
   const esperado = esperadoCaja(estado.baseInicial, estado.pagos.efectivo, suma.ingresos, suma.salidas);
   const enEspera = rows.filter((r) => r.espera).length;
 
-  const inst = estado.instances.find((i) => i.id === estado.instanceId) ?? null;
-  const vivo = inst && estado.existing[inst.id]?.status !== "rechazado" ? estado.existing[inst.id] ?? null : null;
   const prev = estado.base.cierre;
   const porValidar = estado.porValidar && !validada ? estado.porValidar : null;
-  const falta = estado.finAt && now ? faltaPara(estado.finAt, now) : null;
-  const cerca = !!estado.finAt && !!now && Date.parse(estado.finAt) - now < 60 * 60_000;
+  const aMedias = estado.aMedias;
+  const hayCierre = estado.conteosHoy.some((c) => c.tipo === "cierre");
+  const tardeSinCierre = !hayCierre && !!estado.cierreAt && !!now && now > Date.parse(estado.cierreAt);
   const porConfirmarN = rows.filter((r) => !r.espera && porConfirmar({ motivo: r.motivo, fotoPath: r.tieneFoto ? "x" : null, compraConFactura: r.compraConFactura, anulado: !!r.anuladoAt })).length;
+  const nombre = (n: string | null | undefined) => n?.split(" ")[0] ?? "—";
 
   const baseHint = prev
-    ? `La dejó ${prev.counted_by_name ?? "el cierre"}${prev.shift_name ? ` (${prev.shift_name})` : ""} el ${fechaCorta(prev.shift_date ?? prev.submitted_at.slice(0, 10))}${prev.base_validada_ok === false && prev.base_encontrada_cop != null ? ` · al abrir encontraron ${plata(prev.base_encontrada_cop)}` : ""}.`
-    : "No hay un cierre anterior registrado: corrígela si abriste con otra base.";
+    ? `Último conteo: ${TIPO_CONTEO[prev.tipo].label.toLowerCase()}, ${prev.counted_by_name ?? "—"}, ${fechaCorta(prev.shift_date ?? prev.submitted_at.slice(0, 10))} ${hora(prev.submitted_at, tz)}${prev.base_validada_ok === false && prev.base_encontrada_cop != null ? ` · al recibir encontraron ${plata(prev.base_encontrada_cop)}` : ""}.`
+    : "No hay un conteo anterior registrado: corrígela si arrancaste con otra base.";
 
   const lineas: LineaEstado[] = [];
-  if (porValidar) lineas.push({ tone: "pend", text: "Valida la base que dejaron", sub: plata(porValidar.base_dejada_cop), onClick: () => setValidarLuego(false) });
-  else if (prev?.base_validada_at && prev.shift_instance_id !== estado.instanceId)
-    lineas.push(prev.base_validada_ok ? { tone: "ok", text: "Base validada ✓", sub: `${prev.base_validada_by_name?.split(" ")[0] ?? "—"} · ${hora(prev.base_validada_at, tz)}` } : { tone: "bad", text: `Base con diferencia: encontraron ${plata(prev.base_encontrada_cop ?? 0)}`, sub: prev.base_validada_by_name?.split(" ")[0] ?? undefined });
-  else if (validada) lineas.push({ tone: "ok", text: "Base validada ✓", sub: actor.name.split(" ")[0] });
-  else if (!prev) lineas.push({ tone: "mute", text: "Sin base anterior registrada" });
-  if (!inst) lineas.push({ tone: "mute", text: "Hoy no hay turno en esta sede" });
-  else if (cierrePend) lineas.push({ tone: "pend", text: "Arqueo guardado en la tablet", sub: "se envía al volver el internet" });
-  else if (vivo) {
-    lineas.push({ tone: "ok", text: vivo.status === "aprobado" ? "Arqueo aprobado ✓" : "Arqueo enviado · pendiente de aprobar", sub: hora(vivo.submitted_at, tz) });
-    if (!vivo.base_confirmada_at) lineas.push({ tone: "pend", text: "Falta confirmar la base de mañana", onClick: () => setView("arqueo") });
-  } else lineas.push({ tone: "pend", text: "Arqueo pendiente", sub: `${inst.template_name} · cierre a las ${inst.fin.slice(0, 5)}` });
+  if (porValidar) lineas.push({ tone: "pend", text: "Recibe la caja", sub: `${TIPO_CONTEO[porValidar.tipo].label} · ${nombre(porValidar.counted_by_name)}`, onClick: () => setValidarLuego(false) });
+  else if (prev?.base_validada_at && todayInTz(tz, new Date(prev.base_validada_at)) === estado.today)
+    lineas.push(prev.base_validada_ok ? { tone: "ok", text: "Caja recibida ✓", sub: `${nombre(prev.base_validada_by_name)} · ${hora(prev.base_validada_at, tz)}` } : { tone: "bad", text: `Caja recibida con diferencia: ${plata(prev.base_encontrada_cop ?? 0)}`, sub: nombre(prev.base_validada_by_name) });
+  else if (validada) lineas.push({ tone: "ok", text: "Caja recibida ✓" });
+  else if (!prev) lineas.push({ tone: "mute", text: "Sin conteo anterior registrado" });
+  if (cierrePend) lineas.push({ tone: "pend", text: "Conteo guardado en la tablet", sub: "se envía al volver el internet" });
+  else if (aMedias) lineas.push({ tone: "pend", text: aMedias.tipo === "cierre" ? "Falta confirmar la base de mañana" : "Falta confirmar que la caja quedó lista", sub: nombre(aMedias.counted_by_name), onClick: () => { setRetomado(aMedias); setView("arqueo"); } });
+  for (const c of estado.conteosHoy.slice(0, 3))
+    lineas.push({ tone: "ok", text: `${TIPO_CONTEO[c.tipo].label} · ${c.status === "aprobado" ? "aprobado ✓" : "enviado"}`, sub: `${nombre(c.counted_by_name)} · ${hora(c.submitted_at, tz)}` });
+  if (tardeSinCierre) lineas.push({ tone: "pend", text: "Falta el arqueo de cierre", sub: `el local cierra a las ${hora(estado.cierreAt!, tz)}`, onClick: () => setView("arqueo") });
   if (porConfirmarN) lineas.push({ tone: "pend", text: `${porConfirmarN} movimiento${porConfirmarN === 1 ? "" : "s"} por confirmar`, sub: "falta la foto" });
 
-  const arqueoBtn = vivo
-    ? { label: "Ver arqueo enviado", sub: vivo.base_confirmada_at ? "Base confirmada ✓" : "Falta confirmar la base", hot: !vivo.base_confirmada_at, onClick: () => setView("arqueo") }
-    : { label: "Hacer arqueo", sub: !inst ? "Sin turno hoy" : falta ? `Falta ${falta} para cerrar` : now ? "Ya es hora de cerrar" : "", hot: !!inst && cerca, onClick: () => setView("arqueo") };
+  const arqueoBtn = aMedias
+    ? { label: "Terminar el conteo", sub: `${TIPO_CONTEO[aMedias.tipo].label} · ${nombre(aMedias.counted_by_name)}`, hot: true, onClick: () => { setRetomado(aMedias); setView("arqueo"); } }
+    : { label: "Contar la caja", sub: prev ? `Desde el último conteo · ${hora(prev.ventana_hasta, tz)}` : "Primer conteo", hot: tardeSinCierre, onClick: () => { setRetomado(null); setView("arqueo"); } };
 
-  // Counted already but the drawer has to be counted again: a new count from
-  // the last arqueo until now. One sent and left halfway is finished first.
-  const aMedias = prev && !prev.shift_instance_id && prev.status === "pendiente" && !prev.base_confirmada_at ? prev : null;
-  const nuevoBtn = flow || !vivo || !vivo.base_confirmada_at || cierrePend
-    ? null
-    : {
-        label: aMedias ? "Terminar el nuevo conteo" : "Nuevo conteo",
-        sub: aMedias ? "Falta confirmar la base" : prev ? `Desde el último arqueo · ${hora(prev.submitted_at, tz)}` : "",
-        hot: !!aMedias,
-        onClick: () => {
-          setRetomado(aMedias);
-          setExtra(true);
-          setView("arqueo");
-        },
-      };
-
-  const notaBase = prev?.base_validada_at && todayInTz(tz, new Date(prev.base_validada_at)) === estado.today && prev.shift_instance_id !== estado.instanceId
-    ? { at: prev.base_validada_at, text: `${prev.base_validada_by_name?.split(" ")[0] ?? "Alguien"} ${prev.base_validada_ok ? `validó la base: ${plata(prev.base_dejada_cop)} ✓` : `encontró ${plata(prev.base_encontrada_cop ?? 0)} en la base (dejaron ${plata(prev.base_dejada_cop)})`}` }
+  const notaBase = prev?.base_validada_at && todayInTz(tz, new Date(prev.base_validada_at)) === estado.today
+    ? { at: prev.base_validada_at, text: `${nombre(prev.base_validada_by_name)} ${prev.base_validada_ok ? `recibió la caja: ${plata(prev.base_dejada_cop)} ✓` : `recibió ${plata(prev.base_encontrada_cop ?? 0)} (dejaron ${plata(prev.base_dejada_cop)})`}` }
     : null;
+
+  const firmar = React.useCallback(
+    (profileId: string, codigo: string) => firmarCaja({ profileId, codigo }).catch(() => ({ ok: false as const, error: "Sin conexión. Intenta otra vez." })),
+    [],
+  );
 
   function registrar(m: NuevoMovimiento) {
     const p: MovPendiente = { ...m, clientRef: nuevoRef(), at: new Date().toISOString(), by: actor.name };
@@ -293,8 +280,6 @@ export function CajaApp({ estado, tz, actor, inicial, flow }: {
 
   const verFoto = React.useCallback((id: string) => fotoMovimientoCaja({ id }), []);
   const mov = detalle ? rows.find((r) => r.key === detalle) ?? null : null;
-  // Inside a flow, leaving the arqueo moves the flow on once something was sent; otherwise it goes back.
-  const salirFlow = (f: CajaFlow) => router.push(resultado || vivo ? f.doneHref : f.cancelHref);
 
   return (
     <div className="cj">
@@ -318,9 +303,14 @@ export function CajaApp({ estado, tz, actor, inicial, flow }: {
 
       {view === "inicio" && porValidar && !validarLuego ? (
         <ValidarBase
+          key={porValidar.id}
           cierre={porValidar}
           tz={tz}
           online={online}
+          personas={personas}
+          enTablet={enTablet}
+          actorName={actor.name}
+          firmar={firmar}
           validate={async (input) => {
             try {
               return await validarBaseCaja(input);
@@ -330,22 +320,18 @@ export function CajaApp({ estado, tz, actor, inicial, flow }: {
           }}
           onDone={() => {
             setValidada(true);
-            if (flow) {
-              router.push(flow.doneHref);
-              return;
-            }
-            setFlash({ text: "Base validada. Ya puedes abrir la caja.", tone: "ok" });
+            setFlash({ text: "Caja recibida. Ya puedes vender en efectivo.", tone: "ok" });
             router.refresh();
           }}
-          onLater={() => (flow ? router.push(flow.cancelHref) : setValidarLuego(true))}
+          onLater={() => setValidarLuego(true)}
         />
       ) : view === "inicio" ? (
         <Inicio
           esperado={esperado}
-          desglose={{ baseInicial: estado.baseInicial, efectivo: estado.pagos.efectivo, pagos: estado.pagos.count, ...suma, enEspera, desde: estado.ventana?.desde ?? null }}
+          desglose={{ baseInicial: estado.baseInicial, efectivo: estado.pagos.efectivo, pagos: estado.pagos.count, ...suma, enEspera, desde: estado.ventana.desde }}
           estado={lineas}
           arqueo={arqueoBtn}
-          nuevo={nuevoBtn}
+          nuevo={null}
           rows={rows}
           tz={tz}
           online={online}
@@ -360,26 +346,24 @@ export function CajaApp({ estado, tz, actor, inicial, flow }: {
         <EntradaFlow actorName={actor.name} online={online} onCancel={() => setView("inicio")} onRegistrar={registrar} />
       ) : (
         <ArqueoFlow
-          key={extra ? "nuevo" : "turno"}
+          key={retomado?.id ?? "nuevo"}
           today={estado.today}
           tz={tz}
           actorName={actor.name}
           online={online}
-          instanceId={inst?.id ?? null}
-          borradorId={inst && extra ? borradorDe({ shiftInstanceId: inst.id, nuevo: true }) : undefined}
-          instanceName={extra ? "Nuevo conteo" : inst ? `${inst.template_name} · ${inst.inicio.slice(0, 5)}–${inst.fin.slice(0, 5)}` : null}
-          cierre={extra ? retomado : vivo}
+          cierre={retomado}
           baseInicial={estado.baseInicial}
           baseInicialHint={baseHint}
-          baseDejadaSugerida={BASE_CAJA_COP}
-          relevo={inst && !extra ? esRelevo(estado.instances, inst.id) : false}
           movimientos={rows}
           resultado={resultado}
           pendiente={!!cierrePend}
-          enviar={extra ? (input) => enviarCierre({ ...input, nuevo: true }) : enviarCierre}
+          personas={personas}
+          enTablet={enTablet}
+          firmar={firmar}
+          enviar={enviarCierre}
           guardarNota={(cierreId, nota) => notaCierreCaja({ cierreId, nota }).catch(() => ({ ok: false as const, error: "Sin conexión. Intenta otra vez." }))}
           confirmar={(cierreId) =>
-            confirmarBaseCaja({ cierreId, entregar: !flow })
+            confirmarBaseCaja({ cierreId })
               .then((r) => {
                 if (r.ok) router.refresh();
                 return r;
@@ -387,14 +371,8 @@ export function CajaApp({ estado, tz, actor, inicial, flow }: {
               .catch(() => ({ ok: false as const, error: "Sin conexión. Intenta otra vez." }))
           }
           ajustar={(cierreId, baseDejada) => ajustarBaseCaja({ cierreId, baseDejada }).catch(() => ({ ok: false as const, error: "Sin conexión. Intenta otra vez." }))}
-          salirLabel={flow?.doneLabel}
           onSalir={() => {
-            if (flow) {
-              salirFlow(flow);
-              return;
-            }
             setResultado(null);
-            setExtra(false);
             setRetomado(null);
             setView("inicio");
             router.refresh();

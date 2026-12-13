@@ -1,6 +1,5 @@
 "use server";
 
-import { entregarTurno } from "@/lib/turno/entrega";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { marcarEstado } from "@/lib/jornada/server";
@@ -231,66 +230,39 @@ export async function submitNovedadAs(input: unknown): Promise<Simple> {
   }
 }
 
+const AvanzarSchema = z.object({ a: z.enum(["abierto", "ultimo_pedido", "cierre", "cerrado"]) });
+
 /**
- * «Abrir al público» — the last step of /turno/abrir: stamps who opened the
- * turno (if no tick did it before). Idempotent; the opening task itself is
- * ticked like any other task.
+ * The local's buttons (docs/independizar/PLAN.md): «Abrir al público»,
+ * «Último pedido», «Empezar cierre», «Cerrar el local». Only these (or the
+ * clock) move the local, forward only; turnos and the caja never do.
+ *   · Abrir al público waits for the day's inventory count (owner, 2026-11-18).
+ *   · Cerrar el local goes through, warning when the day has no «Cierre del día» count.
  */
-export async function abrirTurnoAs(input: unknown): Promise<Simple> {
-  const parsed = ShiftOnly.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Datos inválidos." };
-  try {
-    const ctx = await requireTurnoContext();
-    const inst = await ownInstance(ctx, parsed.data.shift_instance_id);
-    if (!inst) return { ok: false, error: "Turno no encontrado." };
-    if (inst.status === "closed") return { ok: false, error: "El turno ya está cerrado." };
-    if (!inst.opened_by) {
-      // The inventory count comes before opening (owner, 2026-11-18).
-      const faltan = (await tareasPendientes(ctx.admin, ctx.organizationId, todayInTz(ctx.sede.tz))).length;
-      if (faltan > 0) return { ok: false, error: `Primero cuenta el inventario: ${faltan === 1 ? "falta 1 insumo" : `faltan ${faltan} insumos`}.` };
-      const { error } = await ctx.admin
-        .from("shift_instances")
-        .update({ opened_by: ctx.actor.profileId, opened_at: new Date().toISOString() })
-        .eq("id", inst.id)
-        .is("opened_by", null);
-      if (error) return { ok: false, error: error.message };
-    }
-    // «Abrir al público»: the local is open (the next turnos' opening changes nothing).
-    await marcarEstado(ctx.admin, { orgId: ctx.organizationId, restaurantId: ctx.restaurantId, tz: ctx.sede.tz }, "abierto", ctx.actor.profileId);
-    revalidate(inst.date as string);
-    return { ok: true };
-  } catch (err) {
-    return fail(err, "No se pudo abrir el turno.");
-  }
-}
-
-/** Close today's turno from the tablet; the closer is the signed-in person. */
-export async function closeTurnoAs(input: unknown): Promise<Simple> {
-  const parsed = ShiftOnly.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Datos inválidos." };
-  try {
-    const ctx = await requireTurnoContext();
-    const inst = await ownInstance(ctx, parsed.data.shift_instance_id);
-    if (!inst) return { ok: false, error: "Turno no encontrado." };
-    const r = await entregarTurno(ctx.admin, { restaurantId: ctx.restaurantId, instanceId: inst.id as string, by: ctx.actor.profileId });
-    if (!r.ok) return r;
-    revalidate(inst.date as string);
-    return { ok: true };
-  } catch (err) {
-    return fail(err, "No se pudo cerrar el turno.");
-  }
-}
-
-const AvanzarSchema = z.object({ a: z.enum(["ultimo_pedido", "cierre"]) });
-
-/** «Último pedido» / «Empezar cierre»: move the local forward now (never back). */
-export async function avanzarLocalAs(input: unknown): Promise<Simple> {
+export async function avanzarLocalAs(input: unknown): Promise<Simple & { aviso?: string }> {
   const parsed = AvanzarSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Datos inválidos." };
   try {
     const ctx = await requireTurnoContext();
-    await marcarEstado(ctx.admin, sedeDe(ctx), parsed.data.a, ctx.actor.profileId);
-    revalidate(todayInTz(ctx.sede.tz));
+    const today = todayInTz(ctx.sede.tz);
+    const a = parsed.data.a;
+    if (a === "abierto") {
+      const faltan = (await tareasPendientes(ctx.admin, ctx.organizationId, today)).length;
+      if (faltan > 0) return { ok: false, error: `Primero cuenta el inventario: ${faltan === 1 ? "falta 1 insumo" : `faltan ${faltan} insumos`}.` };
+    }
+    await marcarEstado(ctx.admin, sedeDe(ctx), a, ctx.actor.profileId);
+    revalidate(today);
+    if (a === "cerrado") {
+      const { data: conteos } = await ctx.admin
+        .from("caja_cierres")
+        .select("submitted_at")
+        .eq("restaurant_id", ctx.restaurantId)
+        .eq("tipo", "cierre")
+        .neq("status", "rechazado")
+        .gte("submitted_at", new Date(Date.now() - 20 * 3600_000).toISOString());
+      const hoy = (conteos ?? []).some((c) => todayInTz(ctx.sede.tz, new Date(c.submitted_at as string)) === today);
+      if (!hoy) return { ok: true, aviso: "Local cerrado, pero falta el arqueo de cierre: cuenta la caja en Caja (Cierre del día)." };
+    }
     return { ok: true };
   } catch (err) {
     return fail(err, "No se pudo cambiar el estado del local.");

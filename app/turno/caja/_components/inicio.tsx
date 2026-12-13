@@ -48,7 +48,7 @@ export function Inicio({ esperado, desglose, estado, arqueo, nuevo, rows, tz, on
           </button>
           {abierto && (
             <div className="cj-desglose">
-              <span>Base con la que abrió</span><span><span className="ui-money">{plata(desglose.baseInicial)}</span></span>
+              <span>Base del último conteo</span><span><span className="ui-money">{plata(desglose.baseInicial)}</span></span>
               <span>+ Ventas en efectivo (POS{desglose.pagos ? ` · ${desglose.pagos}` : ""})</span><span><span className="ui-money">{plata(desglose.efectivo)}</span></span>
               <span className="cj-in">+ Entradas ({desglose.nIngresos})</span><span className="cj-in"><span className="ui-money">{plata(desglose.ingresos)}</span></span>
               <span className="cj-out">− Salidas ({desglose.nSalidas})</span><span className="cj-out"><span className="ui-money">{plata(desglose.salidas)}</span></span>
@@ -58,7 +58,7 @@ export function Inicio({ esperado, desglose, estado, arqueo, nuevo, rows, tz, on
         </div>
 
         <div className="cj-card soft">
-          <span className="cj-lab">Estado del turno</span>
+          <span className="cj-lab">Estado de la caja</span>
           {estado.map((e) => {
             const Ico = e.tone === "ok" ? IcoCheck : e.tone === "bad" ? IcoAlerta : IcoReloj;
             const body = (

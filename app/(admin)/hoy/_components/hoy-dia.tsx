@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { tipoConteo } from "@/lib/caja/tipos";
 import { ChevronLeft, ChevronRight, ClipboardList, Plus, ShoppingBag } from "lucide-react";
 import { loadNumerosDia } from "@/lib/numeros/data";
 import { loadPorAtender, loadTurnosDia, type TurnoDia } from "@/lib/numeros/hoy-db";
@@ -451,7 +452,7 @@ function CajaCard({ n, tz, className }: { n: NumerosDia; tz: string; className?:
             {caja.arqueos.map((a) => (
               <li key={a.id} className="text-[13px] leading-snug">
                 <div className="flex flex-wrap items-center gap-2">
-                  <b className="text-[14px]">{a.tipo === "entrega" ? "Cambio de turno" : "Cierre del día"}</b>
+                  <b className="text-[14px]">{tipoConteo(a.tipo)}</b>
                   {a.turno ? <span className="text-muted">{a.turno}</span> : null}
                   <span className="text-muted ui-num">
                     {formatTime(a.at, tz)}

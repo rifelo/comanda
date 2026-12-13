@@ -52,10 +52,9 @@ export function ventanaDesdeUltimo(turno: { desde: string; hasta: string }, ulti
 export const NOTA_DIFERENCIA_MIN = 3;
 
 /**
- * A sent arqueo with a difference nobody has explained yet. Until it is,
- * the base can't be confirmed and the turno can't be closed. «Comparable»
- * as on the result screen: with no sales and no movements there is nothing
- * to compare against.
+ * A sent count with a difference nobody has explained yet. Until it is, the
+ * base can't be confirmed. Always compared, sales or not: with no sales the
+ * drawer should still hold the base it opened with.
  */
 export function faltaJustificar(c: {
   status: string;
@@ -66,8 +65,7 @@ export function faltaJustificar(c: {
   base_inicial_cop: number;
 }): boolean {
   if (c.status === "rechazado") return false;
-  const comparable = c.pagos_count > 0 || c.esperado_cop !== c.base_inicial_cop;
-  return comparable && c.diferencia_cop !== 0 && (c.note ?? "").trim().length < NOTA_DIFERENCIA_MIN;
+  return c.diferencia_cop !== 0 && (c.note ?? "").trim().length < NOTA_DIFERENCIA_MIN;
 }
 
 /** Negative = money missing, positive = money over. */
