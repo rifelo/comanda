@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { horasTurno } from "./barista";
-import { tarifaDe } from "./server";
+import { sinPago, tarifaDe } from "./server";
 import { fechaCorta, filasTurnos, htmlComprobante, sumarDias, semanaTxt, totales, type DatosComprobante, type TurnoSemana } from "./comprobante";
 import { pdfsDeHtml, recursosComprobante } from "./pdf";
 import { comisionesSemana } from "./comisiones-server";
@@ -50,9 +50,9 @@ async function nombres(admin: SupabaseClient, ids: string[]): Promise<Map<string
   return new Map(((data ?? []) as Array<{ id: string; full_name: string | null }>).map((p) => [p.id, p.full_name?.trim() || "Barista"]));
 }
 
-/** Closed paid turnos of the week, by the person who closed them. */
+/** Closed paid turnos of the week, by the person who closed them (people off the payroll left out). */
 export async function turnosDeLaSemana(admin: SupabaseClient, orgId: string, lunes: string) {
-  const sedes = await sedesDe(admin, orgId);
+  const [sedes, fuera] = await Promise.all([sedesDe(admin, orgId), sinPago(admin, orgId)]);
   const out = new Map<string, { sede: string; turnos: TurnoSemana[] }>();
   if (!sedes.length) return out;
   const { data, error } = await admin
@@ -69,7 +69,7 @@ export async function turnosDeLaSemana(admin: SupabaseClient, orgId: string, lun
     restaurant_id: string;
     template: { name: string; inicio: string; fin: string; cuenta_pago: boolean } | null;
   }>) {
-    if (!r.closed_by || !r.template || r.template.cuenta_pago === false) continue;
+    if (!r.closed_by || fuera.has(r.closed_by) || !r.template || r.template.cuenta_pago === false) continue;
     const e = out.get(r.closed_by) ?? { sede: r.restaurant_id, turnos: [] };
     e.turnos.push({ date: r.date, nombre: r.template.name, inicio: r.template.inicio, fin: r.template.fin });
     out.set(r.closed_by, e);
