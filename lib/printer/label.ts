@@ -90,7 +90,14 @@ const delightLight = () => `"${DELIGHT_LIGHT_FAMILY}", ${FALLBACK_SANS}`;
  * anywhere it is missing the stack falls back to Delight Light.
  */
 const manuscrita = () => `"Ink Free", ${delightLight()}`;
-export const CUP_LABEL_FONTS = ["/labels/fonts/delight-light.woff2"] as const;
+/**
+ * The name on the cup and the «PA'» pill are set in Nority Display, the face of
+ * the wordmark, since 2026-12-13 (owner, «Letrero» design). Registered here
+ * like Delight Light; anywhere it fails to load the display face prints.
+ */
+const NORITY_FAMILY = "PayoLabelNority";
+const nority = () => `"${NORITY_FAMILY}", ${displayFont()}`;
+export const CUP_LABEL_FONTS = ["/labels/fonts/delight-light.woff2", "/labels/fonts/nority-display.woff2"] as const;
 /** The three hands of the brand drawn on the name label, one per cup at random. */
 export const CUP_HANDS = ["/labels/mano-taza-asa.svg", "/labels/mano-taza.svg", "/labels/mano-platillo.svg"] as const;
 /** The PA'YO mark on the drink label. */
@@ -108,7 +115,10 @@ function loadCupFaces(): Promise<void> {
       await f.load();
       document.fonts.add(f);
     };
-    cupFacesLoading = face(DELIGHT_LIGHT_FAMILY, CUP_LABEL_FONTS[0], "300").then(
+    cupFacesLoading = Promise.all([
+      face(DELIGHT_LIGHT_FAMILY, CUP_LABEL_FONTS[0], "300"),
+      face(NORITY_FAMILY, CUP_LABEL_FONTS[1], "400"),
+    ]).then(
       () => undefined,
       (err) => {
         cupFacesLoading = null; // try again on the next label
@@ -736,8 +746,9 @@ export interface CupNameLabelInput {
 }
 
 /**
- * Label 1 of a cup: «Pa'» and the name in the display face (the name on one
- * line or two, whichever prints bigger), the phrase at the foot in Ink
+ * Label 1 of a cup («Letrero», 2026-12): «PA'» in a black pill and the name
+ * in capitals, both in Nority (the name on one line or two, whichever prints
+ * bigger), the phrase at the foot in Ink
  * Free and a hand of the brand in the bottom-right corner. In the Christmas
  * season a small Christmas tree sits next to «Pa'», snowflakes fall in the empty
  * top-right corner. Seasonal art (`arte`), when passed, takes the phrase's place.
@@ -759,27 +770,40 @@ export function renderCupNameLabel(input: CupNameLabelInput): LabelRaster {
     ctx.restore();
   }
 
-  // «Pa'» (capitalized like the name) in the name's own face, so the two read as one line of type
-  ctx.font = `40px ${displayFont()}`;
-  ctx.fillText("Pa'", L, T);
-  const paW = ctx.measureText("Pa'").width;
+  // «PA'» in a black pill, white Nority: the brand's own word, read before the name
+  const PILL_H = 54;
+  ctx.textBaseline = "alphabetic";
+  ctx.font = `30px ${nority()}`;
+  const pa = ctx.measureText("PA'");
+  const paCap = ctx.measureText("H").actualBoundingBoxAscent;
+  const pillW = Math.round(pa.width + 40);
+  ctx.beginPath();
+  ctx.roundRect(L, T, pillW, PILL_H, PILL_H / 2);
+  ctx.fill();
+  ctx.fillStyle = "#fff";
+  ctx.fillText("PA'", L + 20, T + (PILL_H + paCap) / 2);
+  ctx.fillStyle = "#000";
 
-  if (navidad(input.now ?? new Date())) drawChristmas(ctx, L + paW + 14, T);
+  if (navidad(input.now ?? new Date())) drawChristmas(ctx, L + pillW + 14, T);
 
-  // the name: one line, or two at the word break (Doc. / Bibiana), whichever
-  // prints bigger, no wider than 560 px so it stays clear of the hand
-  const NAME_W = 560;
-  const name = capitalizeWords(input.name) || "Ti";
+  // the name in capitals, Nority: one line, or two at the word break (DOC. /
+  // BIBIANA), whichever prints bigger, no wider than 505 px so it stays clear
+  // of the hand. Placed by its cap height, so accents rise into the gap above.
+  const NAME_W = 505;
+  const NAME_TOP = T + 84;
+  const name = (capitalizeWords(input.name) || "Ti").toLocaleUpperCase("es");
   const nombre = layoutName(name, (t, px) => {
-    ctx.font = `${px}px ${displayFont()}`;
+    ctx.font = `${px}px ${nority()}`;
     return ctx.measureText(t).width;
   }, NAME_W);
   const size = nombre.size;
-  const nameLh = Math.round(size * NAME_LINE_H);
-  ctx.font = `${size}px ${displayFont()}`;
-  nombre.lines.forEach((l, i) => ctx.fillText(fitOneLine(ctx, l, NAME_W), L, T + 48 + i * nameLh));
+  ctx.font = `${size}px ${nority()}`;
+  const cap = ctx.measureText("H").actualBoundingBoxAscent;
+  const nameLh = Math.round(cap * 1.24);
+  nombre.lines.forEach((l, i) => ctx.fillText(fitOneLine(ctx, l, NAME_W), L, NAME_TOP + cap + i * nameLh));
+  ctx.textBaseline = "top";
 
-  const nameBottom = T + 48 + (nombre.lines.length - 1) * nameLh + Math.round(size * 1.05);
+  const nameBottom = NAME_TOP + (nombre.lines.length - 1) * nameLh + cap + 6;
 
   // seasonal art: in the phrase's place, bottom-left, as big as the space
   // under the name allows (520 px wide at most, clear of the hand)
