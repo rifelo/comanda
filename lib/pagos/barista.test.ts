@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acumulado, diaLabel, horasTurno, pesos, proximoTurno, semanaDe, PAGOS_DESDE } from "./barista";
+import { acumulado, diaLabel, horasSemana, horasTurno, pesos, proximoTurno, semanaDe, PAGOS_DESDE } from "./barista";
 
 describe("horasTurno", () => {
   it("counts scheduled hours, past midnight too", () => {
@@ -51,5 +51,29 @@ describe("format", () => {
     expect(semanaDe("2026-12-06")).toEqual({ weekStart: "2026-11-30", diaIdx: 6 });
     expect(diaLabel("2026-12-03", "2026-12-02")).toBe("Mañana");
     expect(diaLabel("2026-12-07", "2026-12-02")).toBe("lunes 7 dic");
+  });
+});
+
+describe("horasSemana", () => {
+  const c = (date: string, nombre: string, inicio: string, fin: string) => ({ id: date + nombre, date, nombre, inicio, fin, closedAt: `${date}T20:00:00Z` });
+  const p = (fecha: string, nombre: string, inicio: string, fin: string) => ({ fecha, nombre, inicio, fin });
+  // Week of Mon 2026-12-14; today Wed 16 at 10:00.
+  const prog = [p("2026-12-14", "Matutino", "06:00", "13:00"), p("2026-12-15", "Matutino", "06:00", "13:00"), p("2026-12-16", "Matutino", "06:00", "13:00"), p("2026-12-17", "Noche", "12:30", "19:30")];
+
+  it("sums handed-over turnos by day and the assigned ones still ahead", () => {
+    const h = horasSemana([c("2026-12-14", "Matutino", "06:00", "13:00"), c("2026-12-15", "Matutino", "06:00", "13:00"), c("2026-12-07", "Noche", "12:30", "19:30")], prog, "2026-12-14", "2026-12-16", "10:00");
+    expect(h.trabajadas).toBe(14);
+    expect(h.turnos).toBe(2);
+    expect(h.porTrabajar).toBe(14); // today's Matutino (in progress) + Thursday's Noche
+    expect(h.dias.map((d) => d.trabajadas)).toEqual([7, 7, 0, 0, 0, 0, 0]);
+  });
+
+  it("drops today's turno once closed or ended, and past days never count as ahead", () => {
+    const h = horasSemana([c("2026-12-16", "Matutino", "06:00", "13:00")], prog, "2026-12-14", "2026-12-16", "10:00");
+    expect(h.dias[2]).toEqual({ fecha: "2026-12-16", trabajadas: 7, porTrabajar: 0 });
+    expect(h.dias[0].porTrabajar).toBe(0);
+    const tarde = horasSemana([], prog, "2026-12-14", "2026-12-16", "14:00");
+    expect(tarde.dias[2].porTrabajar).toBe(0);
+    expect(tarde.porTrabajar).toBe(7);
   });
 });

@@ -5,7 +5,7 @@ import type { TurnoContext } from "@/lib/turno/server";
 import type { MensajeChat } from "@/lib/asistente/tipos";
 import { horaCorta, diaLabel } from "@/lib/pagos/barista";
 import { addDays, disponibles, semanaDe, type Celda } from "./reglas";
-import { aceptar, cancelar, celdas, disponibilidad, equipo, guardarDisponibilidad, hoyDe, plantillas, solicitar, solicitudes, tomarLibre } from "./server";
+import { aceptar, cancelar, celdas, disponibilidad, equipo, guardarDisponibilidad, horasSemanaDe, hoyDe, plantillas, solicitar, solicitudes, tomarLibre } from "./server";
 import { leccionesTurnos } from "./lecciones";
 import { generarComprobantes, listarAdelantos, listarComprobantes, registrarAdelanto, type Comprobante } from "@/lib/pagos/comprobantes";
 import { semanaAnterior, semanaTxt } from "@/lib/pagos/comprobante";
@@ -51,6 +51,21 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
     description: "Los próximos turnos de la persona con la que hablas (21 días), y las solicitudes de reemplazo que ella tiene abiertas.",
     strict: true,
     input_schema: { type: "object", properties: {}, required: [], additionalProperties: false },
+  },
+  {
+    name: "mis_horas",
+    description:
+      "Horas de una semana (lunes a domingo): las de los turnos ya entregados por día y las de sus turnos asignados que faltan. Un barista solo ve las suyas; un administrador puede pedir las de «persona». semana = cualquier fecha AAAA-MM-DD de esa semana, o vacío para esta semana.",
+    strict: true,
+    input_schema: {
+      type: "object",
+      properties: {
+        semana: { type: "string", description: "Una fecha AAAA-MM-DD de la semana, o vacío para esta semana." },
+        persona: { type: "string", description: "Solo administrador: nombre de un barista, o vacío para la persona con la que hablas." },
+      },
+      required: ["semana", "persona"],
+      additionalProperties: false,
+    },
   },
   {
     name: "quien_puede_cubrir",
@@ -238,6 +253,30 @@ export async function ejecutar(ctx: Ctx, nombre: string, input: unknown): Promis
           ].join("\n\n"),
         };
       }
+      case "mis_horas": {
+        const p = z.object({ semana: z.string(), persona: z.string() }).parse(input);
+        let profileId = ctx.actor.profileId;
+        let nombre = "la persona";
+        if (p.persona.trim()) {
+          if (ctx.actor.role !== "admin") return err("Solo un administrador puede ver las horas de otra persona.");
+          const quien = await buscarPersona(ctx, p.persona);
+          if (!quien) return err(`No encontré a «${p.persona}» en el equipo.`);
+          profileId = quien.id;
+          nombre = p.persona;
+        }
+        const h = await horasSemanaDe(ctx, profileId, Fecha.safeParse(p.semana).success ? p.semana : undefined);
+        const hh = (n: number) => `${String(Math.round(n * 10) / 10).replace(".", ",")} h`;
+        const dias = h.dias
+          .filter((d) => d.trabajadas || d.porTrabajar)
+          .map((d) => `- ${diaLabel(d.fecha, hoy)}: ${d.trabajadas ? `${hh(d.trabajadas)} trabajadas` : ""}${d.trabajadas && d.porTrabajar ? " · " : ""}${d.porTrabajar ? `${hh(d.porTrabajar)} por trabajar` : ""}`);
+        return {
+          content: [
+            `Semana del ${semanaTxt(h.weekStart)} (${nombre}): ${hh(h.trabajadas)} trabajadas en ${h.turnos} turnos entregados; ${hh(h.porTrabajar)} por trabajar; total ${hh(h.trabajadas + h.porTrabajar)}.`,
+            ...dias,
+            "Las horas cuentan cuando el turno se entrega con «Terminar turno»; un turno sin entregar no suma.",
+          ].join("\n"),
+        };
+      }
       case "quien_puede_cubrir": {
         const p = z.object({ fecha: Fecha, turno_id: Uuid }).parse(input);
         const [cs, gente] = await Promise.all([celdas(ctx, addDays(p.fecha, -1), 3), equipo(ctx)]);
@@ -406,7 +445,7 @@ export function reglasPayo(sede: string): string {
 - Calendario: cuando la persona pide ver sus turnos, su calendario, su horario o «mi semana/mi mes», escribe en una línea sola \`[[calendario]]\` (o \`[[calendario:AAAA-MM]]\` para otro mes). La app la cambia por un calendario del mes con sus turnos marcados; acompáñalo de una o dos frases (p. ej. su próximo turno), sin repetir la lista completa. Para preguntas puntuales («¿quién abre mañana?») responde normal, sin calendario.
 - Turnos sin persona: si ver_horario muestra un turno «sin asignar» de hoy o mañana y la persona está libre, ofrécele tomarlo (tomar_turno_libre, con «¿Confirmo?»).
 - Disponibilidad: si la persona dice qué días u horas no puede o sí puede trabajar («los martes no puedo», «entre semana solo en la tarde»), repítelo claro y con «¿Confirmo?» guárdalo con guardar_disponibilidad. No cambia el horario ya publicado: el dueño la usa para la próxima semana.
-- Pagos: cada lunes a las 6 a. m. sale un comprobante en PDF por barista con los turnos que entregó la semana anterior (lunes a domingo) × el valor de la hora, menos los adelantos. Con ver_pagos los consultas; para mostrar uno escribe en una línea sola el marcador \`[[comprobante:…]]\` que trae ver_pagos (la app lo cambia por una tarjeta con el total y el PDF) y una frase corta. Un barista solo puede ver los suyos: nunca le digas cuánto gana otra persona.
+- Pagos: cada lunes a las 6 a. m. sale un comprobante en PDF por barista con los turnos que entregó la semana anterior (lunes a domingo) × el valor de la hora, menos los adelantos. Con ver_pagos los consultas; para «¿cuántas horas llevo?» usa mis_horas; para mostrar uno escribe en una línea sola el marcador \`[[comprobante:…]]\` que trae ver_pagos (la app lo cambia por una tarjeta con el total y el PDF) y una frase corta. Un barista solo puede ver los suyos: nunca le digas cuánto gana otra persona.
 - Solo si hablas con un administrador: puede registrar adelantos («le di 50 mil a Estiben») con registrar_adelanto y generar o rehacer los comprobantes con generar_comprobantes, siempre repitiendo qué vas a hacer y con «¿Confirmo?». Cuando un administrador pida «los pagos de la semana», muéstrale la tarjeta de cada barista y el total a pagar entre todos.
 - Las líneas \`[[hecho:…]]\` al final de tus respuestas anteriores son acciones que YA hiciste (y su resultado): nunca las repitas ni las escribas tú. Si dijiste que algo quedó hecho, quedó hecho; si dudas, consulta (ver_pagos, mis_turnos, ver_solicitudes) antes de volver a hacerlo.
 - Markdown sencillo; listas cortas para horarios. Nunca muestres ids al usuario (los marcadores [[…]] sí, en su propia línea).

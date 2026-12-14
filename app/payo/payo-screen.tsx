@@ -241,6 +241,7 @@ export function PayoScreen({
               {!panel.enTablet && <CodigoTablet />}
               <SiguienteTurno fila={mios[0] ?? null} onPedir={(f) => void enviar(`Necesito que me cubran el turno ${f.turno} del ${f.dia.toLowerCase()} (${f.fecha}).`)} />
               <Dinero d={panel.dinero} />
+              <HorasDeLaSemana h={panel.horas} />
               {panel.comprobantes.length > 0 && (
                 <Seccion titulo={panel.esAdmin ? `Pagos de la semana del ${panel.comprobantes[0].semana}` : "Mis comprobantes de pago"}>
                   {panel.esAdmin && panel.comprobantes.length > 1 && (
@@ -988,6 +989,44 @@ function Dinero({ d }: { d: PanelPayo["dinero"] }) {
         </p>
       ) : null}
       <p className="m-0 mt-1 text-[13px] leading-[18px]">Cada turno que entregas suma sus horas × <span className="ui-money">{cop(d.tarifa)}</span>.</p>
+    </section>
+  );
+}
+
+const LETRAS_DIA = ["L", "M", "M", "J", "V", "S", "D"];
+
+/** «Tus horas de la semana»: hours handed over Monday → today (café bars) and the assigned ones still ahead (outlined). */
+function HorasDeLaSemana({ h }: { h: PanelPayo["horas"] }) {
+  const tope = Math.max(8, ...h.dias.map((d) => d.trabajadas + d.porTrabajar));
+  const total = h.trabajadas + h.porTrabajar;
+  return (
+    <section className="rounded-[24px] border-2 border-[#502b1c] p-4 flex flex-col gap-1" style={{ background: PAPEL }}>
+      <p className="m-0 font-slab text-[13px] leading-[17px] uppercase">Tus horas de la semana</p>
+      <p className="m-0 font-slab text-[34px] leading-[40px] tabular-nums">{horasTxt(h.trabajadas)}</p>
+      <p className="m-0 text-[15px] leading-[21px]">
+        {h.turnos ? `${h.turnos} ${h.turnos === 1 ? "turno entregado" : "turnos entregados"}` : "Aún no has entregado turnos esta semana"}
+        {h.porTrabajar ? ` · te faltan ${horasTxt(h.porTrabajar)} programadas` : ""}
+      </p>
+      {total > 0 && <p className="m-0 text-[15px] leading-[21px] font-bold">Total de la semana: {horasTxt(total)}</p>}
+      <div className="mt-2 grid grid-cols-7 gap-1.5" role="list" aria-label="Horas por día">
+        {h.dias.map((d, i) => {
+          const esHoy = d.fecha === h.hoy;
+          const alto = (n: number) => `${Math.round((n / tope) * 64)}px`;
+          return (
+            <div key={d.fecha} role="listitem" className="flex flex-col items-center gap-1" aria-label={`${LETRAS_DIA[i]}: ${horasTxt(d.trabajadas)} trabajadas${d.porTrabajar ? `, ${horasTxt(d.porTrabajar)} por trabajar` : ""}`}>
+              <span className="text-[12px] leading-4 tabular-nums min-h-4">{d.trabajadas + d.porTrabajar ? String(Math.round((d.trabajadas + d.porTrabajar) * 10) / 10).replace(".", ",") : ""}</span>
+              <div className="w-full h-16 flex flex-col justify-end">
+                {d.porTrabajar > 0 && <div className="w-full rounded-t-md border-2 border-dashed border-[#502b1c]" style={{ height: alto(d.porTrabajar) }} />}
+                {d.trabajadas > 0 && <div className={cn("w-full", d.porTrabajar > 0 ? "" : "rounded-t-md")} style={{ height: alto(d.trabajadas), background: CAFE }} />}
+              </div>
+              <span className={cn("text-[13px] leading-5 size-6 grid place-items-center rounded-full", esHoy && "font-bold")} style={esHoy ? { background: AMARILLO } : undefined}>
+                {LETRAS_DIA[i]}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      <p className="m-0 mt-1 text-[13px] leading-[18px]">Café = turnos entregados · punteado = tus turnos que faltan.</p>
     </section>
   );
 }
