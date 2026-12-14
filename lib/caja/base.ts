@@ -1,16 +1,8 @@
 /**
  * Plan de base: given what was counted by denomination and the base to
  * leave for the next turno, which bills and coins stay in the drawer. Pure —
- * the screen previews it live and the server recomputes it on submit.
- *
- * Rule (owner, 14-dic-2026): the base is for giving change, so it ALWAYS
- * keeps coins and small bills first. Every peso of a piece is worth its
- * denomination's priority (coins and $1.000 highest, then $2.000, $5.000,
- * $10.000; $20.000 and up only when the small ones can't reach the base).
- * Among the combinations of counted pieces that sum EXACTLY to the target
- * the plan maximises that priority (bounded knapsack in $50 units — every
- * COP denomination is a multiple). When the exact target cannot be formed,
- * the plan is the closest amount below it and `exacto` is false. The
+ * the screen previews it live and the server recomputes it on submit. See
+ * planBase for the rule (coins always stay, small bills first). The
  * complement (`resto`) is what leaves the drawer (the sobre).
  */
 import type { CajaCierre, CajaDenominacion } from "@/lib/types";
@@ -28,7 +20,7 @@ export interface PlanBase {
   lineas: CajaDenominacion[];
   /** Sum of `lineas`. */
   total: number;
-  /** total === objetivo. */
+  /** total ≥ objetivo (it can go above it: coins always stay). */
   exacto: boolean;
   /** objetivo − total when not exact (0 otherwise). */
   faltante: number;
@@ -37,14 +29,6 @@ export interface PlanBase {
 }
 
 const UNIT = 50;
-const MAX_UNITS = 400_000; // $20.000.000 — far above any drawer
-
-/** Priority per peso: the smaller the denomination, the more it should stay. */
-const PRIORIDAD: Record<number, number> = { 50: 100, 100: 100, 200: 100, 500: 100, 1000: 100, 2000: 60, 5000: 30, 10000: 12, 20000: 4, 50000: 1, 100000: 0.5 };
-
-function prioridad(valor: number): number {
-  return PRIORIDAD[valor] ?? (valor >= 20000 ? 1 : valor <= 1000 ? 100 : 30);
-}
 
 /** Ideal pieces of a denomination for the «faltan billetes de…» hint (per $50.000 of base). */
 const IDEAL_50K: Record<number, number> = { 500: 10, 1000: 10, 2000: 8, 5000: 3 };
@@ -52,6 +36,21 @@ function idealPara(valor: number, objetivo: number): number {
   return Math.max(0, Math.round(((IDEAL_50K[valor] ?? 0) * objetivo) / 50000));
 }
 
+/** Coins (and the $1.000 coin) — counted as «Monedas» on the tablet; they never leave the drawer. */
+export const MONEDA_MAX = 1000;
+export const esMoneda = (valor: number) => valor <= MONEDA_MAX;
+/** From here up a bill may go back to the sobre when the base overshoots. */
+const BILLETE_GRANDE = 10000;
+
+/**
+ * Rule (owner, 14-dic-2026): every coin stays in the base, always. Bills
+ * are added from the smallest up until the target is reached, then bills of
+ * $10.000 and up go back to the sobre, biggest first, while the base still
+ * reaches it. So the
+ * base can end a little ABOVE the target: coins and small bills are never
+ * sent to the sobre to hit a round number. When even every piece doesn't
+ * reach the target, everything stays and `exacto` is false.
+ */
 export function planBase(contado: ReadonlyArray<CajaDenominacion>, objetivo: number): PlanBase {
   const piezas = contado
     .filter((d) => d.cantidad > 0 && d.valor > 0 && d.valor % UNIT === 0)
@@ -59,56 +58,42 @@ export function planBase(contado: ReadonlyArray<CajaDenominacion>, objetivo: num
     .sort((a, b) => b.valor - a.valor);
   const disponible = piezas.reduce((s, d) => s + d.valor * d.cantidad, 0);
   const target = Math.max(0, Math.floor(objetivo));
-  const empty = (): PlanBase => ({ objetivo: target, lineas: [], total: 0, exacto: target === 0, faltante: target, resto: piezas.map((d) => ({ ...d })) });
-  if (target === 0 || piezas.length === 0) return empty();
-  if (disponible <= target) {
-    // Everything stays; short unless it happens to match.
-    return { objetivo: target, lineas: piezas.map((d) => ({ ...d })), total: disponible, exacto: disponible === target, faltante: target - disponible, resto: [] };
-  }
+  const fin = (lineas: CajaDenominacion[]): PlanBase => {
+    lineas = lineas.filter((l) => l.cantidad > 0).sort((x, y) => y.valor - x.valor);
+    const total = lineas.reduce((s, l) => s + l.valor * l.cantidad, 0);
+    const enBase = new Map(lineas.map((l) => [l.valor, l.cantidad]));
+    const resto = piezas.map((d) => ({ valor: d.valor, cantidad: d.cantidad - (enBase.get(d.valor) ?? 0) })).filter((d) => d.cantidad > 0);
+    return { objetivo: target, lineas, total, exacto: total >= target, faltante: Math.max(0, target - total), resto };
+  };
+  if (target === 0 || piezas.length === 0) return fin([]);
+  if (disponible <= target) return fin(piezas.map((d) => ({ ...d })));
 
-  const units = Math.min(Math.floor(target / UNIT), MAX_UNITS);
-  // best[a] = max usefulness summing to a·UNIT, NaN = unreachable. take[i][a] = pieces of denom i used at amount a.
-  let best = new Float64Array(units + 1).fill(Number.NaN);
-  best[0] = 0;
-  const take: Int32Array[] = [];
-  for (const d of piezas) {
-    const w = d.valor / UNIT;
-    const next = new Float64Array(units + 1).fill(Number.NaN);
-    const used = new Int32Array(units + 1);
-    const util: number[] = [];
-    const porPieza = (d.valor / UNIT) * prioridad(d.valor);
-    for (let k = 0; k <= d.cantidad; k++) util.push(k * porPieza);
-    for (let a = 0; a <= units; a++) {
-      const maxK = Math.min(d.cantidad, Math.floor(a / w));
-      for (let k = 0; k <= maxK; k++) {
-        const prev = best[a - k * w];
-        if (Number.isNaN(prev)) continue;
-        const cand = prev + util[k];
-        if (Number.isNaN(next[a]) || cand > next[a] + 1e-9) {
-          next[a] = cand;
-          used[a] = k;
-        }
-      }
+  // Every coin stays; then bills from the smallest up until the target is reached.
+  const tomadas = new Map<number, number>();
+  let total = 0;
+  for (const d of [...piezas].sort((x, y) => x.valor - y.valor)) {
+    if (esMoneda(d.valor)) {
+      tomadas.set(d.valor, d.cantidad);
+      total += d.valor * d.cantidad;
+      continue;
     }
-    best = next;
-    take.push(used);
+    if (total >= target) break;
+    const k = Math.min(d.cantidad, Math.ceil((target - total) / d.valor));
+    tomadas.set(d.valor, k);
+    total += d.valor * k;
   }
-  let amount = units;
-  while (amount > 0 && Number.isNaN(best[amount])) amount -= 1;
-  const lineas: CajaDenominacion[] = [];
-  let a = amount;
-  for (let i = piezas.length - 1; i >= 0; i--) {
-    const k = take[i][a];
-    if (k > 0) lineas.push({ valor: piezas[i].valor, cantidad: k });
-    a -= k * (piezas[i].valor / UNIT);
+  // Overshoot: send the big bills (≥ $10.000) back to the sobre, biggest first,
+  // while the base still reaches the target. Coins and small bills never leave.
+  for (const d of [...piezas].sort((x, y) => y.valor - x.valor)) {
+    if (d.valor < BILLETE_GRANDE) continue;
+    let k = tomadas.get(d.valor) ?? 0;
+    while (k > 0 && total - d.valor >= target) {
+      k -= 1;
+      total -= d.valor;
+    }
+    tomadas.set(d.valor, k);
   }
-  lineas.sort((x, y) => y.valor - x.valor);
-  const total = amount * UNIT;
-  const enBase = new Map(lineas.map((l) => [l.valor, l.cantidad]));
-  const resto = piezas
-    .map((d) => ({ valor: d.valor, cantidad: d.cantidad - (enBase.get(d.valor) ?? 0) }))
-    .filter((d) => d.cantidad > 0);
-  return { objetivo: target, lineas, total, exacto: total === target, faltante: target - total, resto };
+  return fin(piezas.map((d) => ({ valor: d.valor, cantidad: tomadas.get(d.valor) ?? 0 })));
 }
 
 export interface Sencillo {

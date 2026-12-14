@@ -618,7 +618,7 @@ function BaseCierre({ tz, online, data, confirmar, ajustar, onSalir, steps, onBa
       return;
     }
     setPlan(r.plan);
-    setBaseDejada(Number(ajuste));
+    setBaseDejada(Math.max(Number(ajuste), r.plan.total));
     setAjuste(null);
   }
 
@@ -642,7 +642,8 @@ function BaseCierre({ tz, online, data, confirmar, ajustar, onSalir, steps, onBa
         <section className="cj-col">
           <div className="cj-card soft" style={{ borderColor: "var(--ink)" }}>
             <span className="cj-lab">Deja esto en el cajón para mañana · base <span className="ui-money">{plata(baseDejada)}</span></span>
-            <span className="cj-mute" style={{ fontSize: 13 }}>Las piezas más pequeñas se quedan; los billetes grandes salen.</span>
+            <span className="cj-mute" style={{ fontSize: 13 }}>Todas las monedas se quedan; los billetes completan la base empezando por los más pequeños.</span>
+            {plan.total > plan.objetivo && <span className="cj-mute" style={{ fontSize: 13 }}>Por las monedas la base queda en <span className="ui-money">{plata(plan.total)}</span> ({plata(plan.total - plan.objetivo)} más que {plata(plan.objetivo)}).</span>}
           </div>
           {!plan.exacto && <div className="cj-warn red"><IcoAlerta />Con lo contado no se arma la base exacta: quedan <span className="ui-money">{plata(plan.total)}</span> (faltan <span className="ui-money">{plata(plan.faltante)}</span>). Consigue cambio o ajusta la base.</div>}
           {contadas.length === 0 ? (
