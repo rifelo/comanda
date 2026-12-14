@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowUp, CalendarDays, LogOut, KeyRound, FileText, Wallet, Check, ChevronLeft, ChevronRight, Loader2, Mic, HandHelping, Menu, MessageCircle, Plus, Square, ThumbsDown, ThumbsUp, Trash2, UserRoundCheck, Users, X } from "lucide-react";
+import { ArrowUp, Camera, CalendarDays, Package, LogOut, KeyRound, FileText, Wallet, Check, ChevronLeft, ChevronRight, Loader2, Mic, HandHelping, Menu, MessageCircle, Plus, Square, ThumbsDown, ThumbsUp, Trash2, UserRoundCheck, Users, X } from "lucide-react";
 import { toast } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { parseMarkdown } from "@/lib/asistente/markdown";
@@ -9,7 +9,7 @@ import type { ConversacionResumen, MensajeChat } from "@/lib/asistente/tipos";
 import { borrarConversacion, calificarRespuesta, cargarConversacion } from "@/app/turno/ayuda/actions";
 import { BloqueVista } from "@/app/turno/ayuda/ayuda-screen";
 import { signOutLocal } from "@/app/login/actions";
-import { calendarioPayo, cancelarSolicitud, comprobantePayo, conversacionesPayo, cubrirTurno, miCodigo, refrescarPanel, transcribirVoz } from "./actions";
+import { calendarioPayo, cancelarSolicitud, comprobantePayo, conversacionesPayo, cubrirTurno, miCodigo, refrescarPanel, subirFotoPayo, transcribirVoz } from "./actions";
 import type { CalendarioPayo, FilaTurno, PanelPayo, TarjetaComprobante, TarjetaSolicitud } from "./panel";
 
 // Café Pa' Yo design system (same as «Hoy», /turno/chat).
@@ -41,6 +41,28 @@ export function PayoScreen({
   const [mensajes, setMensajes] = React.useState<MensajeChat[]>(inicial.mensajes);
   const [texto, setTexto] = React.useState("");
   const [enviando, setEnviando] = React.useState(false);
+  // Photos waiting to go with the next message (invoice, what arrived…).
+  const [fotos, setFotos] = React.useState<{ path: string; url: string }[]>([]);
+  const [subiendo, setSubiendo] = React.useState(0);
+  const fotoRef = React.useRef<HTMLInputElement>(null);
+  const envioRef = React.useRef(0);
+  async function agregarFotos(files: FileList | null) {
+    const lista = Array.from(files ?? []).slice(0, Math.max(0, 4 - fotos.length));
+    for (const f of lista) {
+      setSubiendo((n) => n + 1);
+      try {
+        const fd = new FormData();
+        fd.append("file", await achicarFoto(f), "foto.jpg");
+        const r = await subirFotoPayo(fd);
+        if (r.ok) setFotos((fs) => [...fs, { path: r.path, url: r.url }]);
+        else toast(r.error, "late");
+      } catch {
+        toast("No se pudo leer la foto.", "late");
+      } finally {
+        setSubiendo((n) => n - 1);
+      }
+    }
+  }
   const [menu, setMenu] = React.useState(false);
   const [ocupado, setOcupado] = React.useState<string | null>(null);
   const abortRef = React.useRef<AbortController | null>(null);
@@ -109,10 +131,14 @@ export function PayoScreen({
 
   async function enviar(pregunta: string) {
     const q = pregunta.trim();
-    if (!q || enviando) return;
+    const adj = fotos;
+    if ((!q && !adj.length) || enviando || subiendo) return;
+    // A slow reload from an earlier send must not wipe a newer one.
+    const envio = ++envioRef.current;
     setTexto("");
+    setFotos([]);
     setEnviando(true);
-    const tempUser: MensajeChat = { id: `u-${Date.now()}`, rol: "user", contenido: q, util: null };
+    const tempUser: MensajeChat = { id: `u-${Date.now()}`, rol: "user", contenido: q, util: null, ...(adj.length ? { adjuntos: adj.map((f) => f.path), fotos: adj.map((f) => f.url) } : {}) };
     const tempBot: MensajeChat = { id: `a-${Date.now()}`, rol: "assistant", contenido: "", util: null };
     setMensajes((m) => [...m, tempUser, tempBot]);
     const ctrl = new AbortController();
@@ -122,7 +148,7 @@ export function PayoScreen({
       const res = await fetch("/api/payo", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ conversacionId: actual, pregunta: q }),
+        body: JSON.stringify({ conversacionId: actual, pregunta: q, ...(adj.length ? { fotos: adj.map((f) => f.path) } : {}) }),
         signal: ctrl.signal,
       });
       if (!res.ok || !res.body) {
@@ -155,7 +181,7 @@ export function PayoScreen({
       recargar();
       if (convId) {
         const [ms, cs] = await Promise.all([cargarConversacion(convId), conversacionesPayo()]).catch(() => [null, null] as const);
-        if (ms && ms.length) setMensajes((cur) => (cur.some((x) => x.id === tempBot.id) ? ms : cur));
+        if (ms && ms.length && envio === envioRef.current) setMensajes((cur) => (cur.some((x) => x.id === tempBot.id) ? ms : cur));
         if (cs) setConvs(cs);
       }
     }
@@ -305,8 +331,24 @@ export function PayoScreen({
 
           {mensajes.map((m, i) =>
             m.rol === "user" ? (
-              <div key={m.id} className={cn("self-end max-w-[80%] whitespace-pre-wrap break-words px-3.5 py-2.5 text-[17px] leading-[24px] rounded-[21px] rounded-br-md", m.id.startsWith("u-") && "payo-send")} style={{ background: CAFE, color: CREMA }}>
-                {m.contenido}
+              <div key={m.id} className="self-end max-w-[80%] flex flex-col items-end gap-1.5">
+                {m.fotos?.length ? (
+                  <div className="flex flex-wrap justify-end gap-1.5">
+                    {m.fotos.map((u, k) =>
+                      u ? (
+                        <a key={k} href={u} target="_blank" rel="noreferrer">
+                          {/* eslint-disable-next-line @next/next/no-img-element -- signed storage URL */}
+                          <img src={u} alt={`Foto ${k + 1}`} className="size-24 rounded-2xl object-cover border-2" style={{ borderColor: CAFE }} />
+                        </a>
+                      ) : null,
+                    )}
+                  </div>
+                ) : null}
+                {m.contenido && !(m.fotos?.length && m.contenido === "(Te mando estas fotos.)") ? (
+                  <div className={cn("whitespace-pre-wrap break-words px-3.5 py-2.5 text-[17px] leading-[24px] rounded-[21px] rounded-br-md", m.id.startsWith("u-") && "payo-send")} style={{ background: CAFE, color: CREMA }}>
+                    {m.contenido}
+                  </div>
+                ) : null}
               </div>
             ) : (
               <Respuesta key={m.id} m={m} conversacion={actual} escribiendo={enviando && i === mensajes.length - 1} />
@@ -330,15 +372,40 @@ export function PayoScreen({
           <button type="button" className={pill} disabled={enviando} onClick={() => void enviar("¿Hay turnos que pueda cubrir?")}>
             <UserRoundCheck size={16} /> Puedo cubrir
           </button>
+          <button type="button" className={pill} disabled={enviando} onClick={() => void enviar("Llegó un pedido de un proveedor.")}>
+            <Package size={16} /> Llegó un pedido
+          </button>
         </div>
+        {fotos.length || subiendo ? (
+          <div className="flex gap-2 overflow-x-auto">
+            {fotos.map((f, k) => (
+              <div key={f.path} className="relative shrink-0">
+                {/* eslint-disable-next-line @next/next/no-img-element -- signed storage URL */}
+                <img src={f.url} alt={`Foto ${k + 1}`} className="size-16 rounded-xl object-cover border-2" style={{ borderColor: CAFE }} />
+                <button type="button" aria-label={`Quitar foto ${k + 1}`} onClick={() => setFotos((fs) => fs.filter((x) => x.path !== f.path))} className="absolute -top-1.5 -right-1.5 size-6 grid place-items-center rounded-full" style={{ background: CAFE, color: CREMA }}>
+                  <X size={14} />
+                </button>
+              </div>
+            ))}
+            {subiendo ? (
+              <div className="size-16 shrink-0 grid place-items-center rounded-xl border-2 border-dashed" style={{ borderColor: CAFE }}>
+                <Loader2 size={20} className="animate-spin" />
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+        <input ref={fotoRef} type="file" accept="image/*" multiple hidden onChange={(e) => { void agregarFotos(e.target.files); e.target.value = ""; }} />
         <form
-          className="flex items-end gap-2 rounded-[26px] border-2 border-[#502b1c] pl-4 pr-1.5 py-1.5"
+          className="flex items-end gap-2 rounded-[26px] border-2 border-[#502b1c] pl-1.5 pr-1.5 py-1.5"
           style={{ background: PAPEL }}
           onSubmit={(e) => {
             e.preventDefault();
             void enviar(texto);
           }}
         >
+          <button type="button" onClick={() => fotoRef.current?.click()} disabled={enviando || fotos.length >= 4} aria-label="Adjuntar foto" className="size-10 shrink-0 grid place-items-center rounded-full disabled:opacity-35" style={{ color: CAFE }}>
+            <Camera size={22} strokeWidth={2.2} />
+          </button>
           <textarea
             ref={inputRef}
             value={texto}
@@ -378,12 +445,12 @@ export function PayoScreen({
             <button type="button" onClick={() => abortRef.current?.abort()} aria-label="Detener" className="size-10 shrink-0 grid place-items-center rounded-full" style={{ background: CAFE, color: CREMA }}>
               <Square size={14} fill="currentColor" />
             </button>
-          ) : !texto.trim() && voz.soportado ? (
+          ) : !texto.trim() && !fotos.length && voz.soportado ? (
             <button type="button" onClick={voz.empezar} aria-label="Hablar" className="size-10 shrink-0 grid place-items-center rounded-full" style={{ background: AMARILLO, color: CAFE }}>
               <Mic size={20} strokeWidth={2.4} />
             </button>
           ) : (
-            <button type="submit" disabled={!texto.trim()} aria-label="Enviar" className="size-10 shrink-0 grid place-items-center rounded-full transition-transform active:scale-90 disabled:opacity-35" style={{ background: CAFE, color: CREMA }}>
+            <button type="submit" disabled={(!texto.trim() && !fotos.length) || subiendo > 0} aria-label="Enviar" className="size-10 shrink-0 grid place-items-center rounded-full transition-transform active:scale-90 disabled:opacity-35" style={{ background: CAFE, color: CREMA }}>
               <ArrowUp size={20} strokeWidth={2.6} />
             </button>
           )}
@@ -979,4 +1046,16 @@ function Accion({ icono, titulo, sub, onClick, disabled }: { icono: React.ReactN
       <span className="text-[14px] leading-5 text-[#606060]">{sub}</span>
     </button>
   );
+}
+
+/** Shrink a camera photo to a JPEG the server takes (≤ 1600 px, ~0.5 MB) — same as the tablet's «Pedidos». */
+async function achicarFoto(file: File): Promise<Blob> {
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bmp.width * scale);
+  canvas.height = Math.round(bmp.height * scale);
+  canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  bmp.close();
+  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("toBlob"))), "image/jpeg", 0.82));
 }

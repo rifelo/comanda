@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { requireTurnoContext } from "@/lib/turno/server";
-import { listarConversaciones } from "@/lib/asistente/db";
+import { carpetaFotosPayo, FOTOS_BUCKET, listarConversaciones } from "@/lib/asistente/db";
 import type { ConversacionResumen } from "@/lib/asistente/tipos";
 import { aceptar, cancelar } from "@/lib/turnos-agente/server";
 import { MissingSttKeyError, RateLimitError, transcribeSegment } from "@/lib/ai/transcribe";
@@ -71,4 +71,24 @@ export async function miCodigo(): Promise<{ ok: true; codigo: string; cambiaEnMs
   const ctx = await requireTurnoContext();
   if (ctx.actor.viaDevice) return { ok: false, error: "El código se ve en Payo en tu celular, no en la tablet." };
   return { ok: true, ...codigoActual(secretoCodigos(), ctx.actor.profileId, Date.now()) };
+}
+
+/**
+ * A photo for Payo's chat (an invoice, what arrived). The phone shrinks it
+ * first; it goes to the person's own folder and the path rides with the
+ * message, so tools (recibir_pedido) can keep it with the order.
+ */
+export async function subirFotoPayo(formData: FormData): Promise<{ ok: true; path: string; url: string } | { ok: false; error: string }> {
+  const file = formData.get("file");
+  if (!(file instanceof Blob) || file.size === 0) return { ok: false, error: "Foto inválida." };
+  if (file.size > 4 * 1024 * 1024) return { ok: false, error: "La foto es muy pesada; tómala otra vez." };
+  const ctx = await requireTurnoContext();
+  const path = `${carpetaFotosPayo(ctx)}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}.jpg`;
+  const { error } = await ctx.admin.storage.from(FOTOS_BUCKET).upload(path, file, { contentType: "image/jpeg", upsert: false });
+  if (error) {
+    console.error("[subirFotoPayo]", error);
+    return { ok: false, error: "No se pudo subir la foto. Intenta de nuevo." };
+  }
+  const { data } = await ctx.admin.storage.from(FOTOS_BUCKET).createSignedUrl(path, 60 * 60);
+  return { ok: true, path, url: data?.signedUrl ?? "" };
 }

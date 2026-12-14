@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { requireTurnoContext } from "@/lib/turno/server";
-import { conversacionPropia, crearConversacion, guardarMensaje, guardarSesionAgente, mensajesDe, sesionAgente } from "@/lib/asistente/db";
+import { carpetaFotosPayo, conversacionPropia, crearConversacion, guardarMensaje, guardarSesionAgente, mensajesDe, sesionAgente } from "@/lib/asistente/db";
 import { tituloDe } from "@/lib/asistente/tipos";
 import { responderPayo } from "@/lib/turnos-agente/agente";
 import { consolaActiva, responderConsola, SESION_MAX_MS } from "@/lib/turnos-agente/consola";
@@ -10,7 +10,9 @@ export const maxDuration = 180;
 
 const Body = z.object({
   conversacionId: z.string().uuid().nullable(),
-  pregunta: z.string().trim().min(1).max(4000),
+  pregunta: z.string().trim().max(4000),
+  /** Photo paths from subirFotoPayo (the person's own folder). */
+  fotos: z.array(z.string().min(10).max(300)).max(4).optional(),
 });
 
 /**
@@ -29,7 +31,10 @@ export async function POST(req: Request) {
   }
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Pregunta inválida." }, { status: 400 });
-  const { pregunta } = parsed.data;
+  const fotos = parsed.data.fotos ?? [];
+  if (fotos.some((f) => !f.startsWith(carpetaFotosPayo(ctx)) || f.includes(".."))) return Response.json({ error: "Foto inválida." }, { status: 400 });
+  const pregunta = parsed.data.pregunta || (fotos.length ? "(Te mando estas fotos.)" : "");
+  if (!pregunta) return Response.json({ error: "Pregunta inválida." }, { status: 400 });
 
   let conversacionId = parsed.data.conversacionId;
   const propia = conversacionId ? await conversacionPropia(ctx, conversacionId) : null;
@@ -37,7 +42,9 @@ export async function POST(req: Request) {
   const historial = conversacionId ? await mensajesDe(ctx, conversacionId) : [];
   const titulo = propia?.titulo ?? tituloDe(pregunta);
   conversacionId ??= await crearConversacion(ctx, titulo, "payo");
-  await guardarMensaje(ctx, conversacionId, "user", pregunta);
+  await guardarMensaje(ctx, conversacionId, "user", pregunta, null, fotos);
+  // Photos (and the receiving they start) need the in-app loop: it sees images and has the receiving tools.
+  const conFotos = fotos.length > 0 || historial.slice(-12).some((m) => m.adjuntos?.length);
 
   const id = conversacionId;
   const c = ctx;
@@ -52,7 +59,7 @@ export async function POST(req: Request) {
       };
       try {
         let hecho = false;
-        if (consolaActiva()) {
+        if (consolaActiva() && !conFotos) {
           // A new session has no history: only continue one that is recent; else
           // start over with the last turns as part of the question.
           const sesion = await sesionAgente(c, id, SESION_MAX_MS);
@@ -67,7 +74,7 @@ export async function POST(req: Request) {
           }
         }
         if (!hecho) {
-          for await (const t of responderPayo(c, historial, pregunta, req.signal, (v) => (version = `app·${v}`))) emitir(t);
+          for await (const t of responderPayo(c, historial, { texto: pregunta, fotos }, req.signal, (v) => (version = `app·${v}`))) emitir(t);
         }
       } catch (e) {
         console.error("[payo]", e);
