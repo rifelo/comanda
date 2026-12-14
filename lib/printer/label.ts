@@ -83,6 +83,13 @@ const fraseFont = () => cssFamily("--font-frase", FALLBACK_SANS);
  */
 const DELIGHT_LIGHT_FAMILY = "PayoLabelDelightLight";
 const delightLight = () => `"${DELIGHT_LIGHT_FAMILY}", ${FALLBACK_SANS}`;
+/**
+ * The handwritten lines of the cup labels (phrase, options, «Escanéame») are
+ * set in Ink Free since 2026-12-13 (owner). It is a Windows system face — the
+ * register that prints has it — so it is asked for by name, not shipped:
+ * anywhere it is missing the stack falls back to Delight Light.
+ */
+const manuscrita = () => `"Ink Free", ${delightLight()}`;
 export const CUP_LABEL_FONTS = ["/labels/fonts/delight-light.woff2"] as const;
 /** The three hands of the brand drawn on the name label, one per cup at random. */
 export const CUP_HANDS = ["/labels/mano-taza-asa.svg", "/labels/mano-taza.svg", "/labels/mano-platillo.svg"] as const;
@@ -730,8 +737,8 @@ export interface CupNameLabelInput {
 
 /**
  * Label 1 of a cup: «Pa'» and the name in the display face (the name on one
- * line or two, whichever prints bigger), the phrase at the foot in Delight
- * Light and a hand of the brand in the bottom-right corner. In the Christmas
+ * line or two, whichever prints bigger), the phrase at the foot in Ink
+ * Free and a hand of the brand in the bottom-right corner. In the Christmas
  * season a small Christmas tree sits next to «Pa'», snowflakes fall in the empty
  * top-right corner. Seasonal art (`arte`), when passed, takes the phrase's place.
  */
@@ -796,12 +803,12 @@ export function renderCupNameLabel(input: CupNameLabelInput): LabelRaster {
     let fs = 46;
     let lines: string[] = [];
     for (; fs >= 26; fs -= 2) {
-      ctx.font = `300 ${fs}px ${delightLight()}`;
+      ctx.font = `${fs}px ${manuscrita()}`;
       lines = wrap(ctx, frase, 520);
       if (lines.length <= 3 && B - lines.length * Math.round(fs * 1.12) >= nameBottom + 8) break;
     }
     fs = Math.max(fs, 26); // nothing fit: keep the smallest size the lines were wrapped at
-    ctx.font = `300 ${fs}px ${delightLight()}`;
+    ctx.font = `${fs}px ${manuscrita()}`;
     lines = lines.slice(0, 3);
     const lh = Math.round(fs * 1.12);
     let y = B - lines.length * lh;
@@ -968,9 +975,9 @@ export function renderCupDrinkLabel(input: CupDrinkLabelInput): LabelRaster {
     y = T + h + 10;
   }
 
-  // «Escanéame» at the foot in Delight Light (not the heavy display face), with a hand-drawn arrow to the QR
+  // «Escanéame» at the foot in Ink Free (not the heavy display face), with a hand-drawn arrow to the QR
   const headSize = 38;
-  ctx.font = `300 ${headSize}px ${delightLight()}`;
+  ctx.font = `${headSize}px ${manuscrita()}`;
   const headTop = B - headSize - 4;
   ctx.fillText(CUP_SCAN_HEAD, L, headTop);
   const headW = ctx.measureText(CUP_SCAN_HEAD).width;
@@ -1015,7 +1022,7 @@ export function renderCupDrinkLabel(input: CupDrinkLabelInput): LabelRaster {
 
   // what was chosen on this cup, right under the drink
   if (opciones) {
-    ctx.font = `300 28px ${delightLight()}`;
+    ctx.font = `28px ${manuscrita()}`;
     ctx.fillText(fitOneLine(ctx, opciones, colW), L, y + lines.length * lh + 6);
   }
 
