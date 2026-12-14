@@ -45,6 +45,19 @@ describe("comprobante semanal", () => {
       turnos: [{ dia: "Lunes", fecha: "", turno: "", horario: "", horas: 7.5 }, { dia: "Martes", fecha: "", turno: "", horario: "", horas: 4 }],
       adelantos: [{ monto: 50000 }],
     });
-    expect(t).toEqual({ horas: 11.5, bruto: 100625, descuento: 50000, neto: 50625 });
+    expect(t).toEqual({ horas: 11.5, turnos: 100625, comision: 0, bruto: 100625, descuento: 50000, neto: 50625 });
+  });
+
+  it("adds the team commission to the gross", () => {
+    const t = totales({
+      persona: "X",
+      semana: "",
+      fechaPago: "",
+      tarifa: 8750,
+      turnos: [{ dia: "Lunes", fecha: "", turno: "", horario: "", horas: 7 }],
+      comisiones: [{ concepto: "Comisiones del equipo", monto: 9900 }],
+      adelantos: [{ monto: 10000 }],
+    });
+    expect(t).toEqual({ horas: 7, turnos: 61250, comision: 9900, bruto: 71150, descuento: 10000, neto: 61150 });
   });
 });

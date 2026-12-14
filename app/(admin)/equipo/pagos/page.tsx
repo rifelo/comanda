@@ -8,7 +8,7 @@ import { EmptyState, PageHeader } from "@/components/ui";
 import { todayInTz } from "@/lib/utils";
 import { PagosClient, type FilaPago } from "./pagos-client";
 import { ComprobantesAdmin, type SemanaComprobantes } from "./comprobantes-client";
-import { listarAdelantos, listarComprobantes } from "@/lib/pagos/comprobantes";
+import { listarAdelantos, listarComprobantes, turnosDeLaSemana } from "@/lib/pagos/comprobantes";
 import { semanaAnterior, semanaTxt } from "@/lib/pagos/comprobante";
 import { semanaDe } from "@/lib/pagos/barista";
 import { comisionesSemana } from "@/lib/pagos/comisiones-server";
@@ -33,7 +33,12 @@ export default async function PagosPage() {
   const hoy = todayInTz(sede.tz);
   const lunes = semanaDe(hoy).weekStart;
   const pasada = semanaAnterior(hoy);
-  const [comEsta, comPasada] = await Promise.all([comisionesSemana(admin, sede.id, lunes), comisionesSemana(admin, sede.id, pasada)]);
+  const [comEsta, comPasada, eqEsta, eqPasada] = await Promise.all([
+    comisionesSemana(admin, [sede.id], lunes),
+    comisionesSemana(admin, [sede.id], pasada),
+    turnosDeLaSemana(admin, profile.organization_id, lunes),
+    turnosDeLaSemana(admin, profile.organization_id, pasada),
+  ]);
   const semanas: SemanaComprobantes[] = [];
   for (const c of comprobantes) {
     const s = semanas.find((x) => x.lunes === c.semanaInicio);
@@ -55,8 +60,8 @@ export default async function PagosPage() {
           hoy={hoy}
           nombres={new Map(roster.map((m) => [m.id, m.name]))}
           semanas={[
-            { titulo: `Esta semana · ${semanaTxt(lunes)}`, resultado: comEsta },
-            { titulo: `Semana pasada · ${semanaTxt(pasada)}`, resultado: comPasada },
+            { titulo: `Esta semana · ${semanaTxt(lunes)}`, resultado: comEsta, equipo: [...eqEsta.keys()] },
+            { titulo: `Semana pasada · ${semanaTxt(pasada)}`, resultado: comPasada, equipo: [...eqPasada.keys()] },
           ]}
         />
         <ComprobantesAdmin
