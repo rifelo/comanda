@@ -89,9 +89,16 @@ async function pagosPorPersona(admin: SupabaseClient, orgId: string, personas: s
 }
 
 /** Every person's account (unpaid turnos + payment history); `personas` null = the whole org. */
+/** Profiles of the org that work shifts but are off the payroll (profiles.sin_pago, mig 0119). */
+export async function sinPago(admin: SupabaseClient, orgId: string): Promise<Set<string>> {
+  const { data } = await admin.from("profiles").select("id").eq("organization_id", orgId).eq("sin_pago", true);
+  return new Set(((data ?? []) as Array<{ id: string }>).map((p) => p.id));
+}
+
 export async function cuentasBaristas(admin: SupabaseClient, orgId: string, personas: string[] | null): Promise<Map<string, CuentaBarista>> {
   const [tarifa, cerrados, pagos] = await Promise.all([tarifaDe(admin, orgId), cerradosPorPersona(admin, orgId, personas), pagosPorPersona(admin, orgId, personas)]);
-  const ids = new Set([...(personas ?? []), ...cerrados.keys(), ...pagos.keys()]);
+  const fuera = await sinPago(admin, orgId);
+  const ids = new Set([...(personas ?? []), ...cerrados.keys(), ...pagos.keys()].filter((id) => !fuera.has(id)));
   const out = new Map<string, CuentaBarista>();
   for (const id of ids) {
     const ps = pagos.get(id) ?? [];
