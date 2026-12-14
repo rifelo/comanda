@@ -370,8 +370,8 @@ export function ProfileSheet({
 
       <div className="flex flex-col gap-2">
         {variant === "dueno" ? (
-          <SheetLink href="/turno" onNavigate={onClose}>
-            Ver como equipo
+          <SheetLink href="/vista-tablet" onNavigate={onClose}>
+            Ver como la tablet
           </SheetLink>
         ) : profile.role === "admin" ? (
           <SheetLink href="/hoy" onNavigate={onClose}>

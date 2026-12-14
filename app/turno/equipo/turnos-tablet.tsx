@@ -1,5 +1,6 @@
 "use client";
 
+import { VistaAviso } from "../_components/vista-aviso";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Button, Card, Keypad, Pill, Sheet, toast } from "@/components/ui";
@@ -36,6 +37,7 @@ export function TurnosTablet({
   operacion,
   next,
   error,
+  vista,
 }: {
   sede: string;
   tz: string;
@@ -47,6 +49,8 @@ export function TurnosTablet({
   operacion: { turno: string; persona: string } | null;
   next?: string;
   error: string | null;
+  /** The owner's «Ver como la tablet». */
+  vista?: boolean;
 }) {
   const router = useRouter();
   const [pedido, setPedido] = React.useState<Pedido | null>(null);
@@ -152,6 +156,7 @@ export function TurnosTablet({
   return (
     <main className="min-h-dvh bg-bg text-text">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-4">
+        {vista ? <VistaAviso /> : null}
         <header className="flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element -- static brand mark */}
           <img src="/brand/payo-mark.svg" alt="" className="size-12 shrink-0" />

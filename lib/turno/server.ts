@@ -1,4 +1,5 @@
 import "server-only";
+import { esVistaDueno } from "@/lib/pos/vista";
 import { tareasDelDia } from "@/lib/turno/dias-tarea";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -42,6 +43,8 @@ export type TurnoActor = {
   role: "admin" | "staff";
   /** true when the sede came from the device cookie (the shop tablet). */
   viaDevice: boolean;
+  /** The owner's «Ver como la tablet» (a temporary device on their own browser). */
+  vista?: boolean;
 };
 
 export type TurnoSede = { id: string; name: string; tz: string };
@@ -155,7 +158,7 @@ export async function loadTurnoGate(): Promise<TurnoGate> {
     if (!actor) {
       return { kind: "needs_login", sede, error: `Esta cuenta no pertenece a ${sede.name}. Cierra sesión y entra con tu usuario.` };
     }
-    const ctx: TurnoContext = { admin, organizationId: device.organizationId, restaurantId: sede.id, sede, actor: { ...actor, viaDevice: true } };
+    const ctx: TurnoContext = { admin, organizationId: device.organizationId, restaurantId: sede.id, sede, actor: { ...actor, viaDevice: true, vista: esVistaDueno(device) } };
     if (!(await actorOnRoster(ctx))) return { kind: "needs_login", sede, error: notOnTeam(actor.fullName, sede.name) };
     return { kind: "ready", ctx };
   }
