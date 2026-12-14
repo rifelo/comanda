@@ -68,7 +68,7 @@ export function ReciboForm({ initial }: { initial: ReciboInitial }) {
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-line pt-5">
         <Field label="Meta de ventas del día" hint="El equipo la ve en el POS (Hoy en ventas). La semana = 7 × la del día. Vacía = sin meta." inputMode="numeric" placeholder="600.000" maxLength={20} {...field("meta_diaria")} />
-        <Field label="Base de caja" hint="Lo que cada «Cierre del día» deja en el cajón para el siguiente turno; lo demás va al sobre. La tablet deja primero monedas y billetes pequeños." inputMode="numeric" placeholder="350.000" maxLength={20} {...field("base_caja")} />
+        <Field label="Base de caja" hint="Lo que cada «Cierre del día» deja en el cajón para el siguiente turno; lo demás va al sobre. La tablet deja primero monedas y billetes pequeños." inputMode="numeric" placeholder="300.000" maxLength={20} {...field("base_caja")} />
         <Field label="WhatsApp para aprobar descuentos" hint="Cuando la caja pide un descuento, le llega aquí un mensaje con el enlace para aprobarlo." inputMode="tel" placeholder="300 000 0000" maxLength={20} {...field("aprobaciones_whatsapp")} />
       </div>
       <div className="border-t border-line pt-5">

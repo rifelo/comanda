@@ -39,7 +39,7 @@ export default async function ConfigSedePage() {
             transferencia_titular: String(o.transferencia_titular ?? ""),
             datafono_liquidacion: String(o.datafono_liquidacion ?? ""),
             meta_diaria: o.meta_diaria_cop ? String(o.meta_diaria_cop) : "",
-            base_caja: String(o.base_caja_cop ?? 350000),
+            base_caja: String(o.base_caja_cop ?? 300000),
             aprobaciones_whatsapp: (o.aprobaciones_whatsapp as string | null) ?? "",
             domiciliarios: (o.domiciliarios as string | null) ?? "",
             puntos_cercanos: (o.puntos_cercanos as string | null) ?? "",
