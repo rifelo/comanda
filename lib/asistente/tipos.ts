@@ -12,6 +12,9 @@ export type MensajeChat = {
   rol: "user" | "assistant";
   contenido: string;
   util: -1 | 1 | null;
+  /** Photo paths the person attached (Payo chat), and their signed URLs for display. */
+  adjuntos?: string[];
+  fotos?: string[];
 };
 
 export type ConversacionResumen = { id: string; titulo: string; updatedAt: string };

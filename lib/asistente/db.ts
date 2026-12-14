@@ -8,6 +8,10 @@ type Ctx = Pick<TurnoContext, "admin" | "organizationId" | "actor">;
 /** «ayuda» = the Hoy/Ayuda chat; «payo» = the shift agent (payo.co-manda.com). */
 export type Canal = "ayuda" | "payo";
 
+/** Chat photos live with the purchase photos, under <org>/payo/<person>/. */
+export const FOTOS_BUCKET = "compras-fotos";
+export const carpetaFotosPayo = (ctx: Pick<Ctx, "organizationId" | "actor">) => `${ctx.organizationId}/payo/${ctx.actor.profileId}/`;
+
 export async function listarConversaciones(ctx: Ctx, canal: Canal = "ayuda"): Promise<ConversacionResumen[]> {
   const { data } = await ctx.admin
     .from("asistente_conversaciones")
@@ -36,10 +40,18 @@ export async function mensajesDe(ctx: Ctx, conversacionId: string): Promise<Mens
   if (!(await conversacionPropia(ctx, conversacionId))) return [];
   const { data } = await ctx.admin
     .from("asistente_mensajes")
-    .select("id, rol, contenido, util")
+    .select("id, rol, contenido, util, adjuntos")
     .eq("conversacion_id", conversacionId)
     .order("created_at", { ascending: true });
-  return (data ?? []) as MensajeChat[];
+  const filas = (data ?? []) as Array<MensajeChat & { adjuntos: string[] | null }>;
+  // Photos travel as short-lived signed URLs (the bucket is private).
+  const rutas = filas.flatMap((m) => m.adjuntos ?? []);
+  const urls = new Map<string, string>();
+  if (rutas.length) {
+    const { data: firmadas } = await ctx.admin.storage.from(FOTOS_BUCKET).createSignedUrls(rutas, 60 * 60);
+    for (const f of firmadas ?? []) if (f.path && f.signedUrl) urls.set(f.path, f.signedUrl);
+  }
+  return filas.map(({ adjuntos, ...m }) => (adjuntos?.length ? { ...m, adjuntos, fotos: adjuntos.map((r) => urls.get(r) ?? "") } : m));
 }
 
 export async function crearConversacion(ctx: Ctx, titulo: string, canal: Canal = "ayuda"): Promise<string> {
@@ -67,10 +79,10 @@ export async function guardarSesionAgente(ctx: Ctx, conversacionId: string, sesi
     .eq("id", conversacionId);
 }
 
-export async function guardarMensaje(ctx: Ctx, conversacionId: string, rol: "user" | "assistant", contenido: string, promptVersion?: string | null): Promise<string> {
+export async function guardarMensaje(ctx: Ctx, conversacionId: string, rol: "user" | "assistant", contenido: string, promptVersion?: string | null, adjuntos?: string[]): Promise<string> {
   const { data, error } = await ctx.admin
     .from("asistente_mensajes")
-    .insert({ conversacion_id: conversacionId, rol, contenido, ...(promptVersion ? { prompt_version: promptVersion } : {}) })
+    .insert({ conversacion_id: conversacionId, rol, contenido, ...(promptVersion ? { prompt_version: promptVersion } : {}), ...(adjuntos?.length ? { adjuntos } : {}) })
     .select("id")
     .single();
   if (error || !data) throw new Error(`guardarMensaje: ${error?.message ?? "sin fila"}`);
