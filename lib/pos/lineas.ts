@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { PosCatalog } from "./types";
+import { grupoCafeManana, sinCafeMananaFueraDeHora } from "./cafe-manana";
 
 /**
  * Order lines as the server prices them. The register (app/pos/actions.ts) and
@@ -49,8 +50,18 @@ export function lineUnitPrice(
 export function priceLines(
   catalog: PosCatalog,
   lines: OrderLineInput[],
+  /**
+   * For a new order: when it was taken. «Café de la mañana» only stays on
+   * lines of an order taken before 9:00 a. m.; `null` drops it (WhatsApp).
+   * Omitted (edits keep what the order had): lines are priced as sent.
+   */
+  opts?: { cafeMananaAt: Date | null },
 ): { ok: true; items: PricedItem[]; subtotal: number } | { ok: false; error: string } {
   const items: PricedItem[] = [];
+  if (opts) {
+    const gid = grupoCafeManana(catalog);
+    for (const l of lines) l.mods = sinCafeMananaFueraDeHora(l.mods, gid, opts.cafeMananaAt);
+  }
   for (const [i, l] of lines.entries()) {
     const priced = lineUnitPrice(catalog, l);
     if (!priced) return { ok: false, error: "Un producto del pedido ya no existe." };

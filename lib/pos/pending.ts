@@ -10,13 +10,19 @@ import type {
   PosCatalog,
   PosMenuItem,
 } from "./types";
+import { CAFE_MANANA_GRUPO, CAFE_MANANA_OPCION, esHoraCafeManana } from "./cafe-manana";
 
 /** Default modifier selection for a product: required singles pick the first option. */
-export function defaultMods(p: PosMenuItem, catalog: PosCatalog): ModSelection {
+export function defaultMods(p: PosMenuItem, catalog: PosCatalog, at: Date = new Date()): ModSelection {
   const out: ModSelection = {};
   p.mods.forEach((gid) => {
     const g = catalog.modGroups[gid];
     if (!g) return;
+    // «Café de la mañana»: the −$1.000 is on by default before 9:00 a. m.
+    if (g.name?.trim() === CAFE_MANANA_GRUPO) {
+      out[gid] = esHoraCafeManana(at) && g.options.some((o) => o.name === CAFE_MANANA_OPCION) ? CAFE_MANANA_OPCION : null;
+      return;
+    }
     out[gid] = g.type === "single" ? (g.required ? g.options[0]?.name ?? null : null) : [];
   });
   return out;

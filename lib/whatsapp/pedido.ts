@@ -81,7 +81,8 @@ export function validarPedido(catalog: PosCatalog, p: PedidoAgente): PedidoValid
   if (!lines.length) return { ok: false, error: "El pedido no tiene productos." };
   const bolsas = p.tipo === "domicilio" && empaque ? bolsasDomicilio(bebidas) : 0;
   if (bolsas > 0) lines.push({ kind: "item", id: empaque!.id, qty: bolsas, mods: {} });
-  const priced = priceLines(catalog, lines);
+  // «Café de la mañana» is a counter price: WhatsApp orders never take it.
+  const priced = priceLines(catalog, lines, { cafeMananaAt: null });
   if (!priced.ok) return priced;
   return { ok: true, lines, items: priced.items, subtotal: priced.subtotal };
 }
