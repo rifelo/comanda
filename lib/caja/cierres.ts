@@ -298,6 +298,13 @@ export function cuandoSeConto(contadoAt: string | undefined, ahora = Date.now())
  *   · revision — a count in between: nothing moves, nobody has to receive it.
  * It never closes a turno nor the local.
  */
+/** The float a «Cierre del día» leaves (Ajustes › Sede), BASE_CAJA_COP when unset. */
+export async function baseCaja(db: Db, orgId: string): Promise<number> {
+  const { data } = await db.from("organizations").select("base_caja_cop").eq("id", orgId).maybeSingle();
+  const v = Number(data?.base_caja_cop);
+  return Number.isFinite(v) && v >= 0 ? v : BASE_CAJA_COP;
+}
+
 export async function crearCierre(db: Db, actor: CierreActor, data: CierreInput): Promise<EnviarCierreResult> {
   const { data: previo } = await db.from("caja_cierres").select("id").eq("restaurant_id", actor.restaurantId).eq("client_ref", data.clientRef).maybeSingle();
   if (previo) return resultadoDe(db, actor, previo.id as string, data.denominaciones);
@@ -325,7 +332,7 @@ export async function crearCierre(db: Db, actor: CierreActor, data: CierreInput)
   const esperado = esperadoCaja(data.baseInicial, pagos.efectivo, mov.ingresos, mov.salidas);
   const diferencia = diferenciaCaja(contado, esperado);
   // Only the day's close takes money out; the other counts leave everything.
-  const baseDejada = data.tipo === "cierre" ? BASE_CAJA_COP : contado;
+  const baseDejada = data.tipo === "cierre" ? await baseCaja(db, actor.orgId) : contado;
   const plan = planBase(denominaciones, baseDejada);
   const ahora = new Date().toISOString();
 
