@@ -9,7 +9,7 @@ import type { AdHocTask, TemplateTask } from "@/lib/types";
 import { listaTareas, turnoActual } from "./hoy";
 import { assignedFor, todayIdxOf } from "./state";
 import { manejaCaja } from "./rol";
-import { estadoActual, horaLocal, minutos, tareaVencida, ventanasCambioTurno } from "@/lib/jornada/estado";
+import { estadoActual, horaLocal, horasDelDia, minutos, tareaVencida, ventanasCambioTurno } from "@/lib/jornada/estado";
 import type { EstadoLocal } from "@/lib/types";
 import type { TurnoBoardData, TurnoContext, TurnoShift } from "./server";
 
@@ -127,7 +127,7 @@ export async function localVencidas(admin: TurnoContext["admin"], restaurantId: 
       .eq("template_id", local.id as string)
       .eq("date", date)
       .maybeSingle(),
-    admin.from("restaurants").select("hora_abrir, hora_ultimo_pedido, hora_cierre").eq("id", restaurantId).maybeSingle(),
+    admin.from("restaurants").select("hora_abrir, hora_ultimo_pedido, hora_cierre, horas_por_dia").eq("id", restaurantId).maybeSingle(),
   ]);
   if (!inst) return [];
   const t = (Array.isArray(inst.template) ? inst.template[0] : inst.template) as { tipo: string; template_tasks: Array<TemplateTask> } | null;
@@ -135,7 +135,6 @@ export async function localVencidas(admin: TurnoContext["admin"], restaurantId: 
   const { data: comps } = await admin.from("task_completions").select("template_task_id").eq("shift_instance_id", inst.id as string);
   const done = new Set((comps ?? []).map((c) => c.template_task_id as string));
   const now = nowInTz(tz);
-  const r = (rest ?? {}) as Record<string, string | null>;
   const e = estadoActual(
     {
       estado: (inst.estado_local as EstadoLocal | null) ?? null,
@@ -144,7 +143,7 @@ export async function localVencidas(admin: TurnoContext["admin"], restaurantId: 
       cierre: horaLocal(inst.cierre_at as string | null, tz),
       cerrado: horaLocal(inst.cerrado_at as string | null, tz),
     },
-    { abrir: r.hora_abrir?.slice(0, 5) ?? null, ultimoPedido: r.hora_ultimo_pedido?.slice(0, 5) ?? null, cierre: r.hora_cierre?.slice(0, 5) ?? null },
+    horasDelDia(rest as Record<string, unknown> | null, todayIdxOf(date)),
     now,
   );
   // Nobody has started the day: nothing is late yet.

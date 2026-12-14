@@ -3,7 +3,7 @@ import type { EstadoLocal } from "@/lib/types";
 import { manejaCaja } from "@/lib/turno/rol";
 import { todayIdxOf } from "@/lib/turno/state";
 import { nowInTz, todayInTz } from "@/lib/utils";
-import { enCambioTurno, estadoActual, horaLocal, puedeAvanzar, ventanasCambioTurno, type Estado, type HorasSede, type Ventana } from "./estado";
+import { enCambioTurno, estadoActual, horaLocal, horasDelDia, puedeAvanzar, ventanasCambioTurno, type Estado, type HorasSede, type Ventana } from "./estado";
 
 /**
  * The local's day (the «jornada»): the daily instance of the sede's task list
@@ -54,7 +54,6 @@ async function instanciaDeHoy(admin: SupabaseClient, restaurantId: string, templ
   return d2 as Record<string, unknown>;
 }
 
-const t5 = (v: unknown) => (typeof v === "string" && v ? v.slice(0, 5) : null);
 
 /** Today's jornada with its state now. Moves the stored state when the clock passed a sede hour. */
 export async function jornadaDeHoy(admin: SupabaseClient, sede: SedeRef): Promise<Jornada> {
@@ -63,15 +62,11 @@ export async function jornadaDeHoy(admin: SupabaseClient, sede: SedeRef): Promis
   const idx = todayIdxOf(fecha);
   const [row, { data: rest }, { data: tpls }, { data: pres }] = await Promise.all([
     instanciaDeHoy(admin, sede.restaurantId, templateId, fecha),
-    admin.from("restaurants").select("hora_abrir, hora_ultimo_pedido, hora_cierre").eq("id", sede.restaurantId).maybeSingle(),
+    admin.from("restaurants").select("hora_abrir, hora_ultimo_pedido, hora_cierre, horas_por_dia").eq("id", sede.restaurantId).maybeSingle(),
     admin.from("checklist_templates").select("name, inicio, fin, dias, tipo, maneja_caja").eq("restaurant_id", sede.restaurantId).eq("active", true).neq("tipo", "local"),
     admin.from("sede_presencias").select("llego_at").eq("restaurant_id", sede.restaurantId).eq("fecha", fecha).order("llego_at").limit(1),
   ]);
-  const horas: HorasSede = {
-    abrir: t5((rest as Record<string, unknown> | null)?.hora_abrir),
-    ultimoPedido: t5((rest as Record<string, unknown> | null)?.hora_ultimo_pedido),
-    cierre: t5((rest as Record<string, unknown> | null)?.hora_cierre),
-  };
+  const horas: HorasSede = horasDelDia(rest as Record<string, unknown> | null, idx);
   const auto = (row.estado_auto as Record<string, boolean> | null) ?? {};
   const guardado = (row.estado_local as EstadoLocal | null) ?? null;
   const ahora = nowInTz(sede.tz);
