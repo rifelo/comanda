@@ -1,5 +1,6 @@
 "use client";
 
+import { VerificarFlow } from "./verificar";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { esperadoCaja } from "@/lib/caja/arqueo";
@@ -32,7 +33,7 @@ import { subirDataUrl } from "./parts";
 import { SalidaFlow, type NuevoMovimiento } from "./salida";
 import { ValidarBase } from "./validar";
 
-type View = "inicio" | "salida" | "entrada" | "arqueo";
+type View = "inicio" | "salida" | "entrada" | "arqueo" | "verificar";
 const CIERRE_KEY = "caja:cierre-pendiente";
 
 function leerCierrePend(): CierreInput | null {
@@ -338,11 +339,14 @@ export function CajaApp({ estado, tz, actor, inicial, personas, enTablet }: {
           online={online}
           notaBase={notaBase}
           onEntrada={() => setView("entrada")}
+          onVerificar={() => setView("verificar")}
           onSalida={() => setView("salida")}
           onOpen={setDetalle}
         />
       ) : view === "salida" ? (
         <SalidaFlow disponible={esperado} porPagar={estado.porPagar} actorName={actor.name} online={online} onCancel={() => setView("inicio")} onRegistrar={registrar} />
+      ) : view === "verificar" ? (
+        <VerificarFlow esperado={esperado} onSalir={() => setView("inicio")} />
       ) : view === "entrada" ? (
         <EntradaFlow actorName={actor.name} online={online} onCancel={() => setView("inicio")} onRegistrar={registrar} />
       ) : (

@@ -180,20 +180,20 @@ const PZ_BILLETES = [100000, 50000, 20000, 10000, 5000, 2000];
 const PZ_MONEDAS = [1000, 500, 200, 100, 50];
 
 /** Bills and coins of an entrada or salida, counted piece by piece (the total adds itself). */
-export function PiezasPicker({ piezas, onChange, verbo, tone }: { piezas: Record<number, number>; onChange: (p: Record<number, number>) => void; verbo: "entra" | "sale"; tone: "in" | "out" }) {
+export function PiezasPicker({ piezas, onChange, verbo, tone, titulo, editable = false }: { piezas: Record<number, number>; onChange: (p: Record<number, number>) => void; verbo: "entra" | "sale"; tone: "in" | "out"; titulo?: string; editable?: boolean }) {
   const fila = (valor: number) => {
     const c = piezas[valor] ?? 0;
     return (
       <div key={valor} className="cj-den" data-on={c > 0 ? "1" : undefined}>
         <span className="cj-slab cj-den-v"><span className="ui-money">{plata(valor)}</span></span>
-        <Contador value={c} onChange={(v) => onChange({ ...piezas, [valor]: v })} label={`${valor >= 2000 ? "billetes" : "monedas"} de ${plata(valor)}`} editable={false} />
+        <Contador value={c} onChange={(v) => onChange({ ...piezas, [valor]: v })} label={`${valor >= 2000 ? "billetes" : "monedas"} de ${plata(valor)}`} editable={editable} />
         <span className={`cj-den-sub ${c ? (tone === "in" ? "cj-in" : "cj-out") : ""}`}>{c ? plata(c * valor) : "$ 0"}</span>
       </div>
     );
   };
   return (
     <>
-      <span className="cj-lab">¿Qué billetes y monedas {verbo}? · cuenta por denominación</span>
+      <span className="cj-lab">{titulo ?? `¿Qué billetes y monedas ${verbo}? · cuenta por denominación`}</span>
       <div className="cj-den-cols">
         <div className="cj-den-col"><span className="cj-lab">Billetes</span>{PZ_BILLETES.map(fila)}</div>
         <div className="cj-den-col"><span className="cj-lab">Monedas</span>{PZ_MONEDAS.map(fila)}</div>

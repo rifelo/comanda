@@ -129,6 +129,8 @@ export const CAJA_CSS = `
 
 /* denominations */
 .cj-den-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.cj-verif .cj-den-cols { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1100px) { .cj-verif .cj-den-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cj-verif .cj-den-sub { display: none; } }
 .cj-den-col { display: flex; flex-direction: column; gap: 8px; }
 .cj-den { display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); min-height: 64px; box-sizing: border-box; }
 .cj-den[data-on="1"] { border-color: var(--brand); background: var(--brand-soft); }
