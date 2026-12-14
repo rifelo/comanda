@@ -18,7 +18,7 @@ export interface LineaEstado {
  * it's computed), the state of the turno, «+ Entrada» / «− Salida», the
  * arqueo, and today's movements — each opens its detail.
  */
-export function Inicio({ esperado, desglose, baseObjetivo, estado, arqueo, nuevo, rows, tz, online, notaBase, onEntrada, onSalida, onOpen }: {
+export function Inicio({ esperado, desglose, baseObjetivo, estado, arqueo, nuevo, rows, tz, online, notaBase, onEntrada, onSalida, onVerificar, onOpen }: {
   esperado: number;
   desglose: { baseInicial: number; efectivo: number; pagos: number; ingresos: number; salidas: number; nIngresos: number; nSalidas: number; enEspera: number; desde: string | null };
   /** The base the drawer must hold (Ajustes › Sede). */
@@ -33,6 +33,8 @@ export function Inicio({ esperado, desglose, baseObjetivo, estado, arqueo, nuevo
   notaBase: { at: string; text: string } | null;
   onEntrada: () => void;
   onSalida: () => void;
+  /** «Verificar caja»: count and compare only, nothing saved. */
+  onVerificar: () => void;
   onOpen: (key: string) => void;
 }) {
   const [abierto, setAbierto] = React.useState(true);
@@ -57,7 +59,7 @@ export function Inicio({ esperado, desglose, baseObjetivo, estado, arqueo, nuevo
             </div>
           )}
           {desglose.baseInicial + desglose.ingresos < baseObjetivo && (
-            <div className="cj-warn red"><IcoAlerta />La base de la caja es de <span className="ui-money">{plata(baseObjetivo)}</span> y arrancó con <span className="ui-money">{plata(desglose.baseInicial)}</span>: faltan <span className="ui-money">{plata(baseObjetivo - desglose.baseInicial - desglose.ingresos)}</span>. Cuando recibas la plata, regístrala en «+ Entrada» › «Aporte del dueño».</div>
+            <div className="cj-warn red"><IcoAlerta /><span>La base de la caja es de <span className="ui-money">{plata(baseObjetivo)}</span> y arrancó con <span className="ui-money">{plata(desglose.baseInicial)}</span>: faltan <span className="ui-money">{plata(baseObjetivo - desglose.baseInicial - desglose.ingresos)}</span>. Cuando recibas la plata, regístrala en «+ Entrada» › «Aporte del dueño».</span></div>
           )}
           {desglose.enEspera > 0 && <span className="cj-mute" style={{ fontSize: 12 }}>Incluye {desglose.enEspera} movimiento{desglose.enEspera === 1 ? "" : "s"} en espera.{!online ? " Las ventas en efectivo son las últimas que recibió la tablet." : ""}</span>}
         </div>
@@ -88,6 +90,7 @@ export function Inicio({ esperado, desglose, baseObjetivo, estado, arqueo, nuevo
           <span className="cj-arqueo-l"><IcoCajon /><span className="cj-slab">{arqueo.label}</span></span>
           <small>{arqueo.sub}</small>
         </button>
+        <button type="button" className="cj-btn ghost" onClick={onVerificar}>Verificar caja · solo contar, no se guarda</button>
         {nuevo && (
           <button type="button" className="cj-arqueo" data-hot={nuevo.hot ? "1" : undefined} onClick={nuevo.onClick}>
             <span className="cj-arqueo-l"><IcoCajon /><span className="cj-slab">{nuevo.label}</span></span>
