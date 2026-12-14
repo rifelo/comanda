@@ -57,7 +57,7 @@ export type Asignacion = { weekStart: string; diaIdx: number; templateId: string
 export type TurnoPlantilla = { id: string; nombre: string; inicio: string; fin: string; dias: boolean[] };
 export type ProximoTurno = { date: string; nombre: string; inicio: string; fin: string };
 
-function addDays(yyyyMMdd: string, n: number): string {
+export function addDays(yyyyMMdd: string, n: number): string {
   const [y, m, d] = yyyyMMdd.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
 }
