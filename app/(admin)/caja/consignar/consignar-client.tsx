@@ -161,7 +161,7 @@ export function ConsignarClient({ sede, numero, sobres, historial, fotos }: { se
             </tfoot>
           </table>
 
-          <ol className="m-0 mt-5 pl-5 text-sm leading-relaxed">
+          <ol className="m-0 mt-5 list-decimal pl-5 text-sm leading-relaxed">
             <li>Junta los sobres de la lista y cuenta el dinero: debe dar {pesos(total)}.</li>
             <li>
               En el {CONSIGNACION.donde}, pide consignar a {CONSIGNACION.cuenta} {CONSIGNACION.numero} el total.
