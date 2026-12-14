@@ -38,7 +38,7 @@ export function soloEnCelular(ctx: TurnoContext, destino = "/turno"): void {
 }
 
 export function actorOf(ctx: TurnoContext) {
-  return { name: ctx.actor.fullName, role: ctx.actor.role, viaDevice: ctx.actor.viaDevice };
+  return { name: ctx.actor.fullName, role: ctx.actor.role, viaDevice: ctx.actor.viaDevice, vista: !!ctx.actor.vista };
 }
 
 /** Server render time (ms) for the live clocks — seeds SSR and hydration with the same minute. */

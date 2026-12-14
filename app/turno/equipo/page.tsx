@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getSessionPerson } from "@/lib/auth";
 import { listRosterForSede, resolveSedeId, safeNext } from "@/lib/auth-person";
 import { getPosDeviceFromCookie } from "@/lib/pos/devices";
+import { esVistaDueno } from "@/lib/pos/vista";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { equipoDeHoy, sedeRef, turnoEnCurso } from "@/lib/turno/llegada";
 import { nowInTz } from "@/lib/utils";
@@ -43,6 +44,7 @@ export default async function TurnosPage({ searchParams }: { searchParams: Searc
       enTablet={sesion ? (sesion.profile.full_name || "").trim().split(/\s+/)[0] || "alguien" : null}
       next={safeNext(param(sp, "next")) ?? undefined}
       error={param(sp, "error")?.slice(0, 300) ?? null}
+      vista={esVistaDueno(device)}
     />
   );
 }

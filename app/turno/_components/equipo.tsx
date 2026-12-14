@@ -7,10 +7,12 @@ import { AppShell, Banner, Button, Chip, Chips, Sheet, TextArea, TopBar, toast }
 import { EQUIPO_TABS, type NavItem } from "@/lib/nav/items";
 import { TIPOS_NOVEDAD, cuerpoNovedad, type TipoNovedad } from "@/lib/turno/hoy";
 import { signOut, signOutLocal } from "@/app/login/actions";
+import { VistaAviso } from "./vista-aviso";
+import { salirVistaTablet } from "@/app/(admin)/vista-tablet/actions";
 import { submitNovedadAs } from "../actions";
 import { horaDe } from "./time";
 
-export type EquipoActor = { name: string; role: "admin" | "staff"; viaDevice: boolean };
+export type EquipoActor = { name: string; role: "admin" | "staff"; viaDevice: boolean; vista?: boolean };
 
 export type NovedadCtx = {
   shiftId: string;
@@ -57,11 +59,14 @@ export function EquipoShell({
     [atrasadas, actor.viaDevice],
   );
   const profile = { name: actor.name || "—", role: actor.role };
-  const actionsForSheet = {
-    switchPerson: signOutLocal,
-    // A personal phone ends the session everywhere; the shop tablet only drops this person.
-    signOut: actor.viaDevice ? signOutLocal : signOut,
-  };
+  const actionsForSheet = actor.vista
+    ? // The owner's view: leaving it is the way out (dropping the session would strand them on the tablet login).
+      { switchPerson: salirVistaTablet, signOut: salirVistaTablet }
+    : {
+        switchPerson: signOutLocal,
+        // A personal phone ends the session everywhere; the shop tablet only drops this person.
+        signOut: actor.viaDevice ? signOutLocal : signOut,
+      };
   return (
     <>
       <AppShell
@@ -98,6 +103,7 @@ export function EquipoShell({
           />
         )}
       >
+        {actor.vista ? <VistaAviso /> : null}
         {children}
       </AppShell>
       {novedad ? <NovedadSheet open={novOpen} onClose={() => setNovOpen(false)} ctx={novedad} /> : null}

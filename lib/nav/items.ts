@@ -165,7 +165,7 @@ export const MAS_ITEMS: NavItem[] = [
       { href: "/ajustes/dispositivos", label: "Dispositivos", match: ["/ajustes/dispositivos", "/configuracion/pos"] },
     ],
   },
-  { id: "turno", href: "/turno", label: "Ver como equipo", icon: "turno", sub: "La app de la tablet", match: [] },
+  { id: "turno", href: "/vista-tablet", label: "Ver como la tablet", icon: "turno", sub: "Lo que ve el equipo", match: ["/vista-tablet"] },
   { id: "pos", href: "/pos", label: "Punto de venta", icon: "pos", sub: "Abrir el POS", match: [] },
   { id: "menu", href: "/menu", label: "Menú público", icon: "menu", sub: "Lo que ven los clientes", external: true, match: [] },
 ];
