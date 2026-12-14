@@ -1,31 +1,26 @@
 /**
  * Plan de base: given what was counted by denomination and the base to
- * leave for tomorrow, which bills and coins stay in the drawer. Pure — the
- * screen previews it live and the server recomputes it on submit.
+ * leave for the next turno, which bills and coins stay in the drawer. Pure —
+ * the screen previews it live and the server recomputes it on submit.
  *
- * Goal: the base exists to give change, so it should be *sencillo* — a
- * balanced mix of coins and small bills, not the fewest pieces and not a
- * pile of one coin either. Each denomination has an ideal count for the
- * base (scaled from a $50.000 reference, `IDEAL_50K`) and a usefulness
- * weight; the k-th piece of a denomination is worth the weight while k is
- * within the ideal and loses half its worth for every piece beyond it.
- * Big bills (≥ $20.000) have an ideal of zero, so they only enter when the
- * small ones cannot reach the target. Among the combinations of the
- * counted pieces that sum EXACTLY to the target, the plan is the one with
- * the highest total usefulness (bounded knapsack in $50 units — every COP
- * denomination is a multiple). When the exact target cannot be formed, the
- * plan is the closest amount below it and `exacto` is false, so the team
- * knows the base is short and by how much. The complement (`resto`) is
- * what leaves the drawer as the entrega.
+ * Rule (owner, 14-dic-2026): the base is for giving change, so it ALWAYS
+ * keeps coins and small bills first. Every peso of a piece is worth its
+ * denomination's priority (coins and $1.000 highest, then $2.000, $5.000,
+ * $10.000; $20.000 and up only when the small ones can't reach the base).
+ * Among the combinations of counted pieces that sum EXACTLY to the target
+ * the plan maximises that priority (bounded knapsack in $50 units — every
+ * COP denomination is a multiple). When the exact target cannot be formed,
+ * the plan is the closest amount below it and `exacto` is false. The
+ * complement (`resto`) is what leaves the drawer (the sobre).
  */
 import type { CajaCierre, CajaDenominacion } from "@/lib/types";
 
 /**
- * The float every arqueo leaves in the drawer for the next turno (owner's
- * rule since 02-nov-2026). «No me alcanzan las piezas · ajustar base» can
- * still lower it when the counted pieces can't make it.
+ * Default float a «Cierre del día» leaves in the drawer; the real one is
+ * organizations.base_caja_cop (Ajustes › Sede), $350.000 since 14-dic-2026.
+ * «No me alcanzan las piezas · ajustar base» can still lower it.
  */
-export const BASE_CAJA_COP = 200_000;
+export const BASE_CAJA_COP = 350_000;
 
 export interface PlanBase {
   objetivo: number;
@@ -44,24 +39,17 @@ export interface PlanBase {
 const UNIT = 50;
 const MAX_UNITS = 400_000; // $20.000.000 — far above any drawer
 
-/** Ideal pieces of each denomination in a $50.000 base (scaled to the target). */
-const IDEAL_50K: Record<number, number> = { 50: 2, 100: 4, 200: 5, 500: 10, 1000: 10, 2000: 8, 5000: 3, 10000: 1, 20000: 0, 50000: 0, 100000: 0 };
-/** How useful one piece is for giving change. */
-const PESO: Record<number, number> = { 50: 0.2, 100: 0.6, 200: 0.8, 500: 1, 1000: 1, 2000: 1, 5000: 0.9, 10000: 0.7, 20000: 0.3, 50000: 0.05, 100000: 0.02 };
+/** Priority per peso: the smaller the denomination, the more it should stay. */
+const PRIORIDAD: Record<number, number> = { 50: 100, 100: 100, 200: 100, 500: 100, 1000: 100, 2000: 60, 5000: 30, 10000: 12, 20000: 4, 50000: 1, 100000: 0.5 };
 
-function idealPara(valor: number, objetivo: number): number {
-  const base = IDEAL_50K[valor];
-  if (base === undefined) return valor >= 20000 ? 0 : 4;
-  return Math.max(0, Math.round((base * objetivo) / 50000));
+function prioridad(valor: number): number {
+  return PRIORIDAD[valor] ?? (valor >= 20000 ? 1 : valor <= 1000 ? 100 : 30);
 }
 
-/** Total usefulness of taking `k` pieces of `valor` for a base of `objetivo`. */
-function utilidad(valor: number, k: number, objetivo: number): number {
-  const ideal = idealPara(valor, objetivo);
-  const peso = PESO[valor] ?? (valor >= 20000 ? 0.1 : 0.8);
-  let u = 0;
-  for (let i = 1; i <= k; i++) u += i <= ideal ? peso : peso * Math.pow(0.5, i - ideal);
-  return u;
+/** Ideal pieces of a denomination for the «faltan billetes de…» hint (per $50.000 of base). */
+const IDEAL_50K: Record<number, number> = { 500: 10, 1000: 10, 2000: 8, 5000: 3 };
+function idealPara(valor: number, objetivo: number): number {
+  return Math.max(0, Math.round(((IDEAL_50K[valor] ?? 0) * objetivo) / 50000));
 }
 
 export function planBase(contado: ReadonlyArray<CajaDenominacion>, objetivo: number): PlanBase {
@@ -88,7 +76,8 @@ export function planBase(contado: ReadonlyArray<CajaDenominacion>, objetivo: num
     const next = new Float64Array(units + 1).fill(Number.NaN);
     const used = new Int32Array(units + 1);
     const util: number[] = [];
-    for (let k = 0; k <= d.cantidad; k++) util.push(utilidad(d.valor, k, target));
+    const porPieza = (d.valor / UNIT) * prioridad(d.valor);
+    for (let k = 0; k <= d.cantidad; k++) util.push(k * porPieza);
     for (let a = 0; a <= units; a++) {
       const maxK = Math.min(d.cantidad, Math.floor(a / w));
       for (let k = 0; k <= maxK; k++) {
