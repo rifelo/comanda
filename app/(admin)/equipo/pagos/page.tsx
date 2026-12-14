@@ -10,6 +10,9 @@ import { PagosClient, type FilaPago } from "./pagos-client";
 import { ComprobantesAdmin, type SemanaComprobantes } from "./comprobantes-client";
 import { listarAdelantos, listarComprobantes } from "@/lib/pagos/comprobantes";
 import { semanaAnterior, semanaTxt } from "@/lib/pagos/comprobante";
+import { semanaDe } from "@/lib/pagos/barista";
+import { bonoSemana } from "@/lib/pagos/acompanados-server";
+import { BonoAcompanados } from "./bono-acompanados";
 
 export const dynamic = "force-dynamic";
 // «Generar» renders the PDFs in this function.
@@ -28,13 +31,15 @@ export default async function PagosPage() {
     listarAdelantos(admin, profile.organization_id),
   ]);
   const hoy = todayInTz(sede.tz);
+  const lunes = semanaDe(hoy).weekStart;
+  const pasada = semanaAnterior(hoy);
+  const [bonoEsta, bonoPasada] = await Promise.all([bonoSemana(admin, sede.id, lunes), bonoSemana(admin, sede.id, pasada)]);
   const semanas: SemanaComprobantes[] = [];
   for (const c of comprobantes) {
     const s = semanas.find((x) => x.lunes === c.semanaInicio);
     if (s) s.comprobantes.push(c);
     else if (semanas.length < 4) semanas.push({ lunes: c.semanaInicio, texto: semanaTxt(c.semanaInicio), comprobantes: [c] });
   }
-  const pasada = semanaAnterior(hoy);
   const filas: FilaPago[] = roster
     .map((m) => ({ id: m.id, nombre: m.name, cuenta: cuentas.get(m.id)!, activo: m.active }))
     .filter((f) => f.activo || f.cuenta.acumulado.lineas.length > 0 || f.cuenta.pagos.length > 0)
@@ -46,6 +51,14 @@ export default async function PagosPage() {
       <PageHeader title="Pagos" sub={`Turnos que cada persona cerró × horas del turno × ${pesos(tarifa)} la hora · cuenta desde el 2 de diciembre`} />
       <div className="px-4 sm:px-7">
         <PagosClient filas={filas} hoy={hoy} />
+        <BonoAcompanados
+          hoy={hoy}
+          nombres={new Map(roster.map((m) => [m.id, m.name]))}
+          semanas={[
+            { titulo: `Esta semana · ${semanaTxt(lunes)}`, resultado: bonoEsta },
+            { titulo: `Semana pasada · ${semanaTxt(pasada)}`, resultado: bonoPasada },
+          ]}
+        />
         <ComprobantesAdmin
           semanas={semanas}
           adelantos={adelantos}
