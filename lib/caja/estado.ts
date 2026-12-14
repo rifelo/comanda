@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CajaCierre } from "@/lib/types";
 import { inicioDia } from "@/lib/inventario/mermas-db";
 import { localToUtc, type ResumenPagos } from "./arqueo";
-import { baseSugerida, listCierresSede, sumPagosVentana, type BaseSugerida } from "./cierres";
+import { baseCaja, baseSugerida, listCierresSede, sumPagosVentana, type BaseSugerida } from "./cierres";
 import { comprasPorPagar, listMovimientos, type CajaMovimiento, type CompraPorPagar } from "./movimientos-db";
 import { todayInTz } from "@/lib/utils";
 
@@ -22,6 +22,8 @@ export interface CajaEstado {
   base: BaseSugerida;
   /** What the drawer holds since the last count: what whoever received found when it didn't match, else what was left. */
   baseInicial: number;
+  /** The base every «Cierre del día» must leave (Ajustes › Sede). */
+  baseObjetivo: number;
   /** The last «Cambio de turno» / «Cierre del día» nobody received yet («Recibir la caja»). */
   porValidar: CajaCierre | null;
   /** Today's count whose base is not confirmed yet: «Terminar el conteo». */
@@ -66,6 +68,7 @@ export async function loadCajaEstado(db: SupabaseClient, scope: Scope): Promise<
     comprasPorPagar(db, orgId),
     db.from("restaurants").select("hora_cierre").eq("id", restaurantId).maybeSingle(),
   ]);
+  const baseObjetivo = await baseCaja(db, orgId);
   const baseInicial = prev && prev.base_validada_ok === false && prev.base_encontrada_cop != null ? prev.base_encontrada_cop : base.monto;
   const aMedias = prev && prev.status !== "rechazado" && prev.tipo !== "revision" && !prev.base_confirmada_at && delDia(prev, tz, today) ? prev : null;
   const horaCierre = (sede?.hora_cierre as string | null) ?? null;
@@ -75,6 +78,7 @@ export async function loadCajaEstado(db: SupabaseClient, scope: Scope): Promise<
     pagos,
     base,
     baseInicial,
+    baseObjetivo,
     porValidar: porRecibir(prev, tz, today),
     aMedias,
     conteosHoy: historial.filter((c) => c.status !== "rechazado" && delDia(c, tz, today)),

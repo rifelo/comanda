@@ -18,9 +18,11 @@ export interface LineaEstado {
  * it's computed), the state of the turno, «+ Entrada» / «− Salida», the
  * arqueo, and today's movements — each opens its detail.
  */
-export function Inicio({ esperado, desglose, estado, arqueo, nuevo, rows, tz, online, notaBase, onEntrada, onSalida, onOpen }: {
+export function Inicio({ esperado, desglose, baseObjetivo, estado, arqueo, nuevo, rows, tz, online, notaBase, onEntrada, onSalida, onOpen }: {
   esperado: number;
   desglose: { baseInicial: number; efectivo: number; pagos: number; ingresos: number; salidas: number; nIngresos: number; nSalidas: number; enEspera: number; desde: string | null };
+  /** The base the drawer must hold (Ajustes › Sede). */
+  baseObjetivo: number;
   estado: LineaEstado[];
   arqueo: { label: string; sub: string; hot: boolean; onClick: () => void };
   /** «Nuevo conteo», once the turno already has its arqueo. */
@@ -53,6 +55,9 @@ export function Inicio({ esperado, desglose, estado, arqueo, nuevo, rows, tz, on
               <span className="cj-in">+ Entradas ({desglose.nIngresos})</span><span className="cj-in"><span className="ui-money">{plata(desglose.ingresos)}</span></span>
               <span className="cj-out">− Salidas ({desglose.nSalidas})</span><span className="cj-out"><span className="ui-money">{plata(desglose.salidas)}</span></span>
             </div>
+          )}
+          {desglose.baseInicial + desglose.ingresos < baseObjetivo && (
+            <div className="cj-warn red"><IcoAlerta />La base de la caja es de <span className="ui-money">{plata(baseObjetivo)}</span> y arrancó con <span className="ui-money">{plata(desglose.baseInicial)}</span>: faltan <span className="ui-money">{plata(baseObjetivo - desglose.baseInicial - desglose.ingresos)}</span>. Cuando recibas la plata, regístrala en «+ Entrada» › «Aporte del dueño».</div>
           )}
           {desglose.enEspera > 0 && <span className="cj-mute" style={{ fontSize: 12 }}>Incluye {desglose.enEspera} movimiento{desglose.enEspera === 1 ? "" : "s"} en espera.{!online ? " Las ventas en efectivo son las últimas que recibió la tablet." : ""}</span>}
         </div>
