@@ -4,14 +4,19 @@ import { horasTurno } from "./barista";
 import { tarifaDe } from "./server";
 import { fechaCorta, filasTurnos, htmlComprobante, sumarDias, semanaTxt, totales, type DatosComprobante, type TurnoSemana } from "./comprobante";
 import { pdfsDeHtml, recursosComprobante } from "./pdf";
+import { comisionesSemana } from "./comisiones-server";
+import { COMISIONES, parteDelEquipo } from "./comisiones";
 
 /**
  * Weekly pay receipts: every Monday, one PDF per barista for the week before
  * (Monday → Sunday): the paid turnos (cuenta_pago) they closed that week ×
- * the org's rate, minus the advances not deducted yet. Stored in the private
+ * the org's rate, plus an equal share of the week's team commission pool
+ * (lib/pagos/comisiones.ts), minus the advances not deducted yet. Stored in the private
  * bucket «pagos-comprobantes»; rows in barista_comprobantes. Opened through
  * /api/pagos/comprobante/<id> (owner/admin or the barista themself).
  */
+
+const pesos = (n: number) => "$" + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 
 export const BUCKET_COMPROBANTES = "pagos-comprobantes";
 
@@ -46,7 +51,7 @@ async function nombres(admin: SupabaseClient, ids: string[]): Promise<Map<string
 }
 
 /** Closed paid turnos of the week, by the person who closed them. */
-async function turnosDeLaSemana(admin: SupabaseClient, orgId: string, lunes: string) {
+export async function turnosDeLaSemana(admin: SupabaseClient, orgId: string, lunes: string) {
   const sedes = await sedesDe(admin, orgId);
   const out = new Map<string, { sede: string; turnos: TurnoSemana[] }>();
   if (!sedes.length) return out;
@@ -90,11 +95,17 @@ export async function generarComprobantes(
   lunes: string,
   opts: { rehacer?: boolean; soloPersona?: string; fechaPago?: string } = {},
 ): Promise<ResultadoGenerar> {
-  const [tarifa, porPersona, existentes] = await Promise.all([
+  const [tarifa, porPersona, existentes, bolsa] = await Promise.all([
     tarifaDe(admin, orgId),
     turnosDeLaSemana(admin, orgId, lunes),
     admin.from("barista_comprobantes").select("id, profile_id").eq("organization_id", orgId).eq("semana_inicio", lunes),
+    sedesDe(admin, orgId).then((s) => comisionesSemana(admin, s, lunes)),
   ]);
+  // Everyone with paid turnos this week shares the pool equally (counted before filtering by soloPersona).
+  const equipo = porPersona.size;
+  const parte = parteDelEquipo(bolsa.total, equipo);
+  const nTorta = bolsa.torta / COMISIONES.porPedido;
+  const nVasos = bolsa.vasos / COMISIONES.porVaso;
   const ya = new Map(((existentes.data ?? []) as Array<{ id: string; profile_id: string }>).map((c) => [c.profile_id, c.id]));
   let personas = [...porPersona.keys()];
   if (opts.soloPersona) personas = personas.filter((p) => p === opts.soloPersona);
@@ -123,6 +134,15 @@ export async function generarComprobantes(
       tarifa,
       turnos: filasTurnos(porPersona.get(p)!.turnos, horasTurno),
       adelantos: adelantos.filter((a) => a.profile_id === p).map((a) => ({ concepto: a.concepto, fecha: fechaCorta(a.fecha), monto: a.monto_cop })),
+      comisiones: parte
+        ? [
+            {
+              concepto: "Comisiones del equipo",
+              detalle: `${nTorta} pedidos con torta o pastel + ${nVasos} vasos calificados = ${pesos(bolsa.total)} ÷ ${equipo}`,
+              monto: parte,
+            },
+          ]
+        : [],
     };
     return { p, d };
   });

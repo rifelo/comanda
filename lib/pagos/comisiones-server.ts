@@ -6,25 +6,18 @@ import { comisiones, type LineaComision, type PedidoComision, type ResultadoComi
 /** Local date (Colombia, UTC-5, no DST) of a timestamp. */
 const fechaLocal = (iso: string) => new Date(Date.parse(iso) - 5 * 3600_000).toISOString().slice(0, 10);
 
-/** Comisiones (torta/pastel + vasos calificados) of one sede for the week starting `lunes` (YYYY-MM-DD). */
-export async function comisionesSemana(admin: SupabaseClient, restaurantId: string, lunes: string): Promise<ResultadoComisiones> {
+/** Team pool (torta/pastel + vasos calificados) of the given sedes for the week starting `lunes` (YYYY-MM-DD). */
+export async function comisionesSemana(admin: SupabaseClient, restaurantIds: string[], lunes: string): Promise<ResultadoComisiones> {
+  if (!restaurantIds.length) return { dias: [], torta: 0, vasos: 0, total: 0 };
   const desde = `${lunes}T05:00:00.000Z`;
   const hasta = `${addDays(lunes, 7)}T05:00:00.000Z`;
-  const [{ data: ords }, { data: pres }] = await Promise.all([
-    admin
-      .from("ordenes")
-      .select("id, created_at, orden_items(kind, producto_id, combo_id)")
-      .eq("restaurant_id", restaurantId)
-      .eq("status", "pagada")
-      .gte("created_at", desde)
-      .lt("created_at", hasta),
-    admin
-      .from("sede_presencias")
-      .select("profile_id, llego_at, salio_at")
-      .eq("restaurant_id", restaurantId)
-      .lt("llego_at", hasta)
-      .or(`salio_at.is.null,salio_at.gte.${desde}`),
-  ]);
+  const { data: ords } = await admin
+    .from("ordenes")
+    .select("id, created_at, orden_items(kind, producto_id, combo_id)")
+    .in("restaurant_id", restaurantIds)
+    .eq("status", "pagada")
+    .gte("created_at", desde)
+    .lt("created_at", hasta);
   type Item = { kind: string; producto_id: string | null; combo_id: string | null };
   const ordenes = (ords ?? []) as Array<{ id: string; created_at: string; orden_items: Item[] }>;
   const ordenIds = ordenes.map((o) => o.id);
@@ -79,13 +72,5 @@ export async function comisionesSemana(admin: SupabaseClient, restaurantId: stri
     },
   );
 
-  return comisiones(
-    pedidos,
-    vasos,
-    ((pres ?? []) as Array<{ profile_id: string; llego_at: string; salio_at: string | null }>).map((p) => ({
-      profileId: p.profile_id,
-      desde: p.llego_at,
-      hasta: p.salio_at,
-    })),
-  );
+  return comisiones(pedidos, vasos);
 }

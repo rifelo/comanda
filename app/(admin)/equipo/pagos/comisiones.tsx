@@ -1,10 +1,11 @@
 import { Card } from "@/components/ui";
-import { COMISIONES, type ResultadoComisiones } from "@/lib/pagos/comisiones";
+import { COMISIONES, parteDelEquipo, type ResultadoComisiones } from "@/lib/pagos/comisiones";
 import { diaLabel, pesos } from "@/lib/pagos/barista";
 
-export type SemanaComisiones = { titulo: string; resultado: ResultadoComisiones };
+/** `equipo` = profile ids with paid turnos that week (they share the pool). */
+export type SemanaComisiones = { titulo: string; resultado: ResultadoComisiones; equipo: string[] };
 
-/** Equipo › Pagos: comisiones por torta/pastel y por vaso calificado. */
+/** Equipo › Pagos: weekly team commission pool (torta/pastel + vasos calificados), split equally. */
 export function Comisiones({ semanas, nombres, hoy }: { semanas: SemanaComisiones[]; nombres: Map<string, string>; hoy: string }) {
   return (
     <section className="pt-8">
@@ -12,12 +13,13 @@ export function Comisiones({ semanas, nombres, hoy }: { semanas: SemanaComisione
       <p className="m-0 mt-1 text-sm text-muted">
         <strong>Torta o pastel:</strong> {pesos(COMISIONES.porPedido)} por cada pedido con bebida + una torta o un pastel de pollo.{" "}
         <strong>Vaso calificado:</strong> {pesos(COMISIONES.porVaso)} por cada vaso que el cliente escanea y califica con {COMISIONES.estrellasMin} o 5
-        estrellas desde su cuenta, en las {COMISIONES.horasVaso} h siguientes (uno por cliente al día). Cada comisión se reparte entre quienes marcaron
-        llegada cuando se vendió. Se paga aparte del acumulado por turnos.
+        estrellas desde su cuenta, en las {COMISIONES.horasVaso} h siguientes (uno por cliente al día). Todo va a una bolsa del equipo que, al final de
+        la semana, se reparte en partes iguales entre quienes trabajaron turnos y se suma al comprobante del lunes.
       </p>
       <div className="flex flex-col gap-3 pt-3">
-        {semanas.map(({ titulo, resultado }) => {
-          const personas = [...resultado.porPersona].sort((a, b) => b[1].total - a[1].total);
+        {semanas.map(({ titulo, resultado, equipo }) => {
+          const parte = parteDelEquipo(resultado.total, equipo.length);
+          const personas = equipo.map((id) => nombres.get(id) ?? "Otra persona").sort((a, b) => a.localeCompare(b, "es"));
           return (
             <Card key={titulo} className="p-4">
               <div className="flex items-baseline gap-3">
@@ -26,24 +28,16 @@ export function Comisiones({ semanas, nombres, hoy }: { semanas: SemanaComisione
                   <span className="ui-money">{pesos(resultado.total)}</span>
                 </span>
               </div>
-              {personas.length || resultado.sinAsignar ? (
-                <ul className="m-0 mt-3 p-0 list-none flex flex-wrap gap-2">
-                  {personas.map(([id, m]) => (
-                    <li key={id} className="rounded-lg bg-surface-2 px-3 py-1.5 text-sm">
-                      {nombres.get(id) ?? "Otra persona"} · <strong className="ui-money">{pesos(m.total)}</strong>
-                      <span className="text-muted">
-                        {" "}
-                        (torta <span className="ui-money">{pesos(m.torta)}</span> · vasos <span className="ui-money">{pesos(m.vasos)}</span>)
-                      </span>
-                    </li>
-                  ))}
-                  {resultado.sinAsignar ? (
-                    <li className="rounded-lg border border-line px-3 py-1.5 text-sm text-muted">
-                      Sin marcar llegada · <span className="ui-money">{pesos(resultado.sinAsignar)}</span> (no se paga)
-                    </li>
-                  ) : null}
-                </ul>
-              ) : null}
+              <p className="m-0 text-sm text-muted">
+                Torta o pastel <span className="ui-money">{pesos(resultado.torta)}</span> · vasos <span className="ui-money">{pesos(resultado.vasos)}</span>
+              </p>
+              {equipo.length ? (
+                <p className="m-0 mt-2 text-sm">
+                  {personas.join(", ")} · <strong className="ui-money">{pesos(parte)}</strong> c/u ({pesos(resultado.total)} ÷ {equipo.length})
+                </p>
+              ) : (
+                <p className="m-0 mt-2 text-sm text-muted">Nadie ha entregado turnos esta semana todavía.</p>
+              )}
               {resultado.dias.length ? (
                 <table className="mt-3 w-full text-sm tabular-nums">
                   <thead>

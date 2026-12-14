@@ -16,6 +16,8 @@ export type TurnoComprobante = {
 };
 
 export type AdelantoComprobante = { concepto?: string; fecha?: string; monto: number };
+/** The person's share of the weekly team pool (lib/pagos/comisiones.ts). */
+export type ComisionComprobante = { concepto: string; detalle?: string; monto: number };
 
 export type DatosComprobante = {
   persona: string;
@@ -27,6 +29,7 @@ export type DatosComprobante = {
   turnos: TurnoComprobante[];
   nota?: string;
   adelantos?: AdelantoComprobante[];
+  comisiones?: ComisionComprobante[];
 };
 
 /** Fonts (base64 woff2) and the brand icon SVG, loaded by the server (lib/pagos/pdf.ts). */
@@ -38,7 +41,8 @@ export type RecursosComprobante = {
   icono: string;
 };
 
-export type Totales = { horas: number; bruto: number; descuento: number; neto: number };
+/** `bruto` = turnos + comisiones; `neto` = bruto − adelantos. */
+export type Totales = { horas: number; turnos: number; comision: number; bruto: number; descuento: number; neto: number };
 
 const pesos = (n: number) => "$" + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 const horasTxt = (n: number) => String(Math.round(n * 100) / 100).replace(".", ",") + " h";
@@ -46,14 +50,17 @@ const esc = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&
 
 export function totales(d: DatosComprobante): Totales {
   const horas = Math.round(d.turnos.reduce((s, t) => s + t.horas, 0) * 100) / 100;
-  const bruto = Math.round(d.turnos.reduce((s, t) => s + t.horas * d.tarifa, 0));
+  const turnos = Math.round(d.turnos.reduce((s, t) => s + t.horas * d.tarifa, 0));
+  const comision = (d.comisiones ?? []).reduce((s, c) => s + c.monto, 0);
+  const bruto = turnos + comision;
   const descuento = (d.adelantos ?? []).reduce((s, a) => s + a.monto, 0);
-  return { horas, bruto, descuento, neto: bruto - descuento };
+  return { horas, turnos, comision, bruto, descuento, neto: bruto - descuento };
 }
 
 export function htmlComprobante(d: DatosComprobante, r: RecursosComprobante): string {
-  const { horas: totalHoras, bruto: total, descuento, neto } = totales(d);
+  const { horas: totalHoras, turnos: total, comision, descuento, neto } = totales(d);
   const adelantos = d.adelantos ?? [];
+  const comisiones = (d.comisiones ?? []).filter((c) => c.monto > 0);
 
   // Two roles (team vote, 2026-12-07): «Barista» and «Barista auxiliar» (tipo "auxiliar"). Same hourly rate.
   const nAux = d.turnos.filter((t) => t.tipo === "auxiliar").length;
@@ -130,6 +137,7 @@ tfoot td { border-bottom: 0; padding-top: 12px; font-weight: 700; }
 .liq td { padding: 7px 0; border-bottom: 1px solid var(--linea); }
 .liq td span { display: inline; margin-left: 6px; }
 .liq .menos td.n { color: var(--late, #a3341f); }
+.liq .mas td.n { color: #2f6b3a; }
 .nota { margin-top: 0.2in; font-size: 10.5pt; color: var(--tenue); }
 footer { margin: 0 0.7in; padding: 0 0 0.4in; font-size: 9.5pt; color: var(--tenue); display: flex; justify-content: space-between; }
 </style></head><body><div class="page">
@@ -150,14 +158,19 @@ footer { margin: 0 0.7in; padding: 0 0 0.4in; font-size: 9.5pt; color: var(--ten
     <tfoot><tr><td colspan="2">${resumen}</td><td class="n">${horasTxt(totalHoras)}</td><td class="n">${pesos(total)}</td></tr></tfoot>
   </table>
   ${
-    descuento
+    descuento || comisiones.length
       ? `<table class="liq"><tbody>
+    ${comisiones.map((c) => `<tr class="mas"><td>${esc(c.concepto)}${c.detalle ? `<span>${esc(c.detalle)}</span>` : ""}</td><td class="n">+${pesos(c.monto)}</td></tr>`).join("")}
     ${adelantos.map((a) => `<tr class="menos"><td>${esc(a.concepto ?? "Adelanto")}${a.fecha ? `<span>${esc(a.fecha)}</span>` : ""}</td><td class="n">−${pesos(a.monto)}</td></tr>`).join("")}
   </tbody></table>`
       : ""
   }
   <section class="total">
-    <div><p class="lbl">Total a pagar</p><p class="calc">${descuento ? `${pesos(total)} − ${pesos(descuento)} de ${adelantos.length === 1 ? "adelanto" : "adelantos"}` : `${horasTxt(totalHoras)} × ${pesos(d.tarifa)} la hora`}</p></div>
+    <div><p class="lbl">Total a pagar</p><p class="calc">${
+      descuento || comision
+        ? `${pesos(total)}${comision ? ` + ${pesos(comision)} de comisiones` : ""}${descuento ? ` − ${pesos(descuento)} de ${adelantos.length === 1 ? "adelanto" : "adelantos"}` : ""}`
+        : `${horasTxt(totalHoras)} × ${pesos(d.tarifa)} la hora`
+    }</p></div>
     <p class="monto">${pesos(neto)}</p>
   </section>
   <p class="nota">${esc(d.nota ?? "Si algún turno u hora no coincide con lo que trabajaste, avísanos para revisarlo.")}</p>
