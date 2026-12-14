@@ -22,7 +22,7 @@ export async function tarifaDe(admin: SupabaseClient, orgId: string): Promise<nu
 }
 
 /** Paid turnos (cuenta_pago) each person closed since counting started, by person. */
-async function cerradosPorPersona(admin: SupabaseClient, orgId: string, personas: string[] | null): Promise<Map<string, TurnoCerrado[]>> {
+export async function cerradosPorPersona(admin: SupabaseClient, orgId: string, personas: string[] | null): Promise<Map<string, TurnoCerrado[]>> {
   const sedes = await restaurantesDe(admin, orgId);
   const out = new Map<string, TurnoCerrado[]>();
   if (!sedes.length) return out;

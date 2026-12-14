@@ -3,6 +3,8 @@ import { revalidatePath } from "next/cache";
 import type { TurnoContext } from "@/lib/turno/server";
 import { listRosterForSede } from "@/lib/auth-person";
 import { nowInTz, todayInTz } from "@/lib/utils";
+import { horasSemana, type HorasSemana } from "@/lib/pagos/barista";
+import { cerradosPorPersona } from "@/lib/pagos/server";
 import { addDays, porQueNoPuede, semanaDe, yaEmpezo, type Celda, type Persona, type Plantilla } from "./reglas";
 
 type Ctx = Pick<TurnoContext, "admin" | "organizationId" | "restaurantId" | "sede" | "actor">;
@@ -32,6 +34,15 @@ export async function equipo(ctx: Ctx): Promise<Persona[]> {
  * The schedule from `desde` for `dias` days: every turno that runs that day,
  * with who is on it (from the weeks the owner published in Equipo › Horario).
  */
+/** A person's hours of the week of `fecha` (Monday → Sunday): handed over + still ahead. */
+export async function horasSemanaDe(ctx: Ctx, profileId: string, fecha?: string): Promise<HorasSemana> {
+  const { hoy, ahora } = hoyDe(ctx);
+  const weekStart = semanaDe(fecha ?? hoy).weekStart;
+  const [cerrados, cs] = await Promise.all([cerradosPorPersona(ctx.admin, ctx.organizationId, [profileId]), celdas(ctx, weekStart, 7)]);
+  const mios = cs.filter((c) => c.personaId === profileId).map((c) => ({ fecha: c.fecha, nombre: c.turno, inicio: c.inicio, fin: c.fin }));
+  return horasSemana(cerrados.get(profileId) ?? [], mios, weekStart, hoy, ahora);
+}
+
 export async function celdas(ctx: Ctx, desde: string, dias: number): Promise<Celda[]> {
   const hasta = addDays(desde, dias - 1);
   const [tpls, { data: asig }] = await Promise.all([

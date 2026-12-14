@@ -124,3 +124,43 @@ export function diaLabel(date: string, hoy: string): string {
   const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
   return `${DIAS[dow]} ${d} ${MESES[m - 1]}`;
 }
+
+/**
+ * «Tus horas de la semana» (Payo): hours of the week Monday → Sunday.
+ * `trabajadas` = turnos the person already handed over (and extra hours),
+ * by the turno's date; `porTrabajar` = their assigned turnos still ahead
+ * (today's until it ends, unless already closed). Pure.
+ */
+export type TurnoSemana = { fecha: string; nombre: string; inicio: string; fin: string };
+export type DiaHoras = { fecha: string; trabajadas: number; porTrabajar: number };
+export type HorasSemana = { weekStart: string; dias: DiaHoras[]; trabajadas: number; porTrabajar: number; turnos: number };
+
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
+export function horasSemana(
+  cerrados: ReadonlyArray<TurnoCerrado>,
+  programados: ReadonlyArray<TurnoSemana>,
+  weekStart: string,
+  hoy: string,
+  ahora: string,
+): HorasSemana {
+  const fechas = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+  const dentro = new Set(fechas);
+  const hechos = cerrados.filter((c) => dentro.has(String(c.date).slice(0, 10)));
+  const hecho = new Set(hechos.map((c) => `${String(c.date).slice(0, 10)}|${c.nombre}`));
+  const dias = fechas.map((fecha) => {
+    const trabajadas = hechos.filter((c) => String(c.date).slice(0, 10) === fecha).reduce((s, c) => s + horasTurno(c.inicio, c.fin), 0);
+    const porTrabajar = programados
+      .filter((p) => p.fecha === fecha && p.fecha >= hoy && !hecho.has(`${p.fecha}|${p.nombre}`))
+      .filter((p) => !(p.fecha === hoy && p.fin > p.inicio && p.fin.slice(0, 5) <= ahora))
+      .reduce((s, p) => s + horasTurno(p.inicio, p.fin), 0);
+    return { fecha, trabajadas: r2(trabajadas), porTrabajar: r2(porTrabajar) };
+  });
+  return {
+    weekStart,
+    dias,
+    trabajadas: r2(dias.reduce((s, d) => s + d.trabajadas, 0)),
+    porTrabajar: r2(dias.reduce((s, d) => s + d.porTrabajar, 0)),
+    turnos: hechos.length,
+  };
+}
