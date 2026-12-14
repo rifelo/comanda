@@ -11,8 +11,8 @@ import { ComprobantesAdmin, type SemanaComprobantes } from "./comprobantes-clien
 import { listarAdelantos, listarComprobantes } from "@/lib/pagos/comprobantes";
 import { semanaAnterior, semanaTxt } from "@/lib/pagos/comprobante";
 import { semanaDe } from "@/lib/pagos/barista";
-import { bonoSemana } from "@/lib/pagos/acompanados-server";
-import { BonoAcompanados } from "./bono-acompanados";
+import { comisionesSemana } from "@/lib/pagos/comisiones-server";
+import { Comisiones } from "./comisiones";
 
 export const dynamic = "force-dynamic";
 // «Generar» renders the PDFs in this function.
@@ -33,7 +33,7 @@ export default async function PagosPage() {
   const hoy = todayInTz(sede.tz);
   const lunes = semanaDe(hoy).weekStart;
   const pasada = semanaAnterior(hoy);
-  const [bonoEsta, bonoPasada] = await Promise.all([bonoSemana(admin, sede.id, lunes), bonoSemana(admin, sede.id, pasada)]);
+  const [comEsta, comPasada] = await Promise.all([comisionesSemana(admin, sede.id, lunes), comisionesSemana(admin, sede.id, pasada)]);
   const semanas: SemanaComprobantes[] = [];
   for (const c of comprobantes) {
     const s = semanas.find((x) => x.lunes === c.semanaInicio);
@@ -51,12 +51,12 @@ export default async function PagosPage() {
       <PageHeader title="Pagos" sub={`Turnos que cada persona cerró × horas del turno × ${pesos(tarifa)} la hora · cuenta desde el 2 de diciembre`} />
       <div className="px-4 sm:px-7">
         <PagosClient filas={filas} hoy={hoy} />
-        <BonoAcompanados
+        <Comisiones
           hoy={hoy}
           nombres={new Map(roster.map((m) => [m.id, m.name]))}
           semanas={[
-            { titulo: `Esta semana · ${semanaTxt(lunes)}`, resultado: bonoEsta },
-            { titulo: `Semana pasada · ${semanaTxt(pasada)}`, resultado: bonoPasada },
+            { titulo: `Esta semana · ${semanaTxt(lunes)}`, resultado: comEsta },
+            { titulo: `Semana pasada · ${semanaTxt(pasada)}`, resultado: comPasada },
           ]}
         />
         <ComprobantesAdmin
