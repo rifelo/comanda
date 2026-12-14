@@ -51,7 +51,7 @@ const ReciboSchema = z.object({
   datafono_liquidacion: z.string().max(60),
   /** «600.000», «600000» or "" (no goal). */
   meta_diaria: z.string().max(20),
-  /** «350.000» — what each «Cierre del día» leaves in the drawer. */
+  /** «300.000» — what each «Cierre del día» leaves in the drawer. */
   base_caja: z.string().max(20),
   /** WhatsApp the POS sends discount requests to; "" = none. */
   aprobaciones_whatsapp: z.string().max(20),
@@ -76,7 +76,7 @@ export async function updateRecibo(input: z.infer<typeof ReciboSchema>) {
   if (sinNumero.length) return { error: `A este domiciliario le falta el número: «${sinNumero[0]}». Escribe «Nombre 300 000 0000», uno por línea.` };
   const baseDigits = d.base_caja.replace(/[^\d]/g, "");
   const base = baseDigits ? Number(baseDigits) : NaN;
-  if (!Number.isFinite(base) || base < 0 || base > 20_000_000 || base % 50 !== 0) return { error: "La base de caja debe ser un valor en pesos (múltiplo de $50), por ejemplo 350.000." };
+  if (!Number.isFinite(base) || base < 0 || base > 20_000_000 || base % 50 !== 0) return { error: "La base de caja debe ser un valor en pesos (múltiplo de $50), por ejemplo 300.000." };
   if (meta !== null && (meta <= 0 || meta > 1_000_000_000)) return { error: "La meta del día debe ser un valor en pesos mayor que 0." };
   const { error } = await supabase
     .from("organizations")

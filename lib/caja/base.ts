@@ -9,10 +9,10 @@ import type { CajaCierre, CajaDenominacion } from "@/lib/types";
 
 /**
  * Default float a «Cierre del día» leaves in the drawer; the real one is
- * organizations.base_caja_cop (Ajustes › Sede), $350.000 since 14-dic-2026.
+ * organizations.base_caja_cop (Ajustes › Sede), $300.000 since 14-dic-2026.
  * «No me alcanzan las piezas · ajustar base» can still lower it.
  */
-export const BASE_CAJA_COP = 350_000;
+export const BASE_CAJA_COP = 300_000;
 
 export interface PlanBase {
   objetivo: number;
@@ -43,7 +43,7 @@ const MAX_UNITS = 400_000; // $20.000.000 — far above any drawer
 
 /**
  * Rule (owner, 14-dic-2026): first the base must be EXACTLY the target
- * ($350.000); among the combinations of counted pieces that make it, the one
+ * (Ajustes › Sede, $300.000); among the combinations of counted pieces that make it, the one
  * that keeps the most coins and small bills (every peso weighted by its
  * denomination's priority: coins/$1.000 › $2.000 › $5.000 › $10.000 ›
  * $20.000 › $50.000 › $100.000). Whatever doesn't fit goes to the sobre —
