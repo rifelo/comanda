@@ -329,6 +329,7 @@ export function CajaApp({ estado, tz, actor, inicial, personas, enTablet }: {
         <Inicio
           esperado={esperado}
           desglose={{ baseInicial: estado.baseInicial, efectivo: estado.pagos.efectivo, pagos: estado.pagos.count, ...suma, enEspera, desde: estado.ventana.desde }}
+          baseObjetivo={estado.baseObjetivo}
           estado={lineas}
           arqueo={arqueoBtn}
           nuevo={null}
