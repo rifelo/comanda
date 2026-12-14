@@ -2,7 +2,7 @@
  * Plan de base: given what was counted by denomination and the base to
  * leave for the next turno, which bills and coins stay in the drawer. Pure —
  * the screen previews it live and the server recomputes it on submit. See
- * planBase for the rule (coins always stay, small bills first). The
+ * planBase for the rule (exact base first, then coins and small bills). The
  * complement (`resto`) is what leaves the drawer (the sobre).
  */
 import type { CajaCierre, CajaDenominacion } from "@/lib/types";
@@ -36,20 +36,21 @@ function idealPara(valor: number, objetivo: number): number {
   return Math.max(0, Math.round(((IDEAL_50K[valor] ?? 0) * objetivo) / 50000));
 }
 
-/** Coins (and the $1.000 coin) — counted as «Monedas» on the tablet; they never leave the drawer. */
-export const MONEDA_MAX = 1000;
-export const esMoneda = (valor: number) => valor <= MONEDA_MAX;
-/** From here up a bill may go back to the sobre when the base overshoots. */
-const BILLETE_GRANDE = 10000;
+/** Priority per peso: the smaller the denomination, the more it should stay. */
+const PRIORIDAD: Record<number, number> = { 50: 100, 100: 100, 200: 100, 500: 100, 1000: 100, 2000: 60, 5000: 30, 10000: 12, 20000: 4, 50000: 1, 100000: 0.5 };
+const prioridad = (valor: number) => PRIORIDAD[valor] ?? (valor >= 20000 ? 1 : valor <= 1000 ? 100 : 30);
+const MAX_UNITS = 400_000; // $20.000.000 — far above any drawer
 
 /**
- * Rule (owner, 14-dic-2026): every coin stays in the base, always. Bills
- * are added from the smallest up until the target is reached, then bills of
- * $10.000 and up go back to the sobre, biggest first, while the base still
- * reaches it. So the
- * base can end a little ABOVE the target: coins and small bills are never
- * sent to the sobre to hit a round number. When even every piece doesn't
- * reach the target, everything stays and `exacto` is false.
+ * Rule (owner, 14-dic-2026): first the base must be EXACTLY the target
+ * ($350.000); among the combinations of counted pieces that make it, the one
+ * that keeps the most coins and small bills (every peso weighted by its
+ * denomination's priority: coins/$1.000 › $2.000 › $5.000 › $10.000 ›
+ * $20.000 › $50.000 › $100.000). Whatever doesn't fit goes to the sobre —
+ * even coins, if that's the only way to make the exact base. When no exact
+ * combination exists, the base is the smallest amount ABOVE the target the
+ * pieces allow (never short while there is money). When even every piece
+ * doesn't reach it, everything stays and `exacto` is false.
  */
 export function planBase(contado: ReadonlyArray<CajaDenominacion>, objetivo: number): PlanBase {
   const piezas = contado
@@ -68,32 +69,42 @@ export function planBase(contado: ReadonlyArray<CajaDenominacion>, objetivo: num
   if (target === 0 || piezas.length === 0) return fin([]);
   if (disponible <= target) return fin(piezas.map((d) => ({ ...d })));
 
-  // Every coin stays; then bills from the smallest up until the target is reached.
-  const tomadas = new Map<number, number>();
-  let total = 0;
-  for (const d of [...piezas].sort((x, y) => x.valor - y.valor)) {
-    if (esMoneda(d.valor)) {
-      tomadas.set(d.valor, d.cantidad);
-      total += d.valor * d.cantidad;
-      continue;
+  // best[a] = max priority of a combination summing a·UNIT (NaN = unreachable); take[i][a] = pieces of denom i.
+  const units = Math.min(disponible / UNIT, MAX_UNITS);
+  let best = new Float64Array(units + 1).fill(Number.NaN);
+  best[0] = 0;
+  const take: Int32Array[] = [];
+  for (const d of piezas) {
+    const w = d.valor / UNIT;
+    // tie-break: at equal priority keep more pieces (more change, fewer pieces to pull out)
+    const porPieza = w * prioridad(d.valor) + 0.001;
+    const next = new Float64Array(units + 1).fill(Number.NaN);
+    const used = new Int32Array(units + 1);
+    for (let a = 0; a <= units; a++) {
+      const maxK = Math.min(d.cantidad, Math.floor(a / w));
+      for (let k = 0; k <= maxK; k++) {
+        const prev = best[a - k * w];
+        if (Number.isNaN(prev)) continue;
+        const cand = prev + k * porPieza;
+        if (Number.isNaN(next[a]) || cand > next[a] + 1e-9) {
+          next[a] = cand;
+          used[a] = k;
+        }
+      }
     }
-    if (total >= target) break;
-    const k = Math.min(d.cantidad, Math.ceil((target - total) / d.valor));
-    tomadas.set(d.valor, k);
-    total += d.valor * k;
+    best = next;
+    take.push(used);
   }
-  // Overshoot: send the big bills (≥ $10.000) back to the sobre, biggest first,
-  // while the base still reaches the target. Coins and small bills never leave.
-  for (const d of [...piezas].sort((x, y) => y.valor - x.valor)) {
-    if (d.valor < BILLETE_GRANDE) continue;
-    let k = tomadas.get(d.valor) ?? 0;
-    while (k > 0 && total - d.valor >= target) {
-      k -= 1;
-      total -= d.valor;
-    }
-    tomadas.set(d.valor, k);
+  let amount = Math.ceil(target / UNIT);
+  while (amount < units && Number.isNaN(best[amount])) amount += 1;
+  const lineas: CajaDenominacion[] = [];
+  let a = amount;
+  for (let i = piezas.length - 1; i >= 0; i--) {
+    const k = take[i][a];
+    if (k > 0) lineas.push({ valor: piezas[i].valor, cantidad: k });
+    a -= k * (piezas[i].valor / UNIT);
   }
-  return fin(piezas.map((d) => ({ valor: d.valor, cantidad: tomadas.get(d.valor) ?? 0 })));
+  return fin(lineas);
 }
 
 export interface Sencillo {
