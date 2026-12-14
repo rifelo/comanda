@@ -67,9 +67,14 @@ export default async function CajaAdminPage({ searchParams }: { searchParams: Pr
         sub="Arqueos, bases y entradas/salidas"
         back="/mas"
         actions={
-          <Button href="/turno/caja" variant="ghost" size="sm">
-            Caja en la tablet →
-          </Button>
+          <>
+            <Button href="/caja/consignar" size="sm">
+              Consignar
+            </Button>
+            <Button href="/turno/caja" variant="ghost" size="sm">
+              Caja en la tablet →
+            </Button>
+          </>
         }
       />
       <div className="px-4 sm:px-7 pb-12">
