@@ -36,6 +36,26 @@ export const SIGUIENTE: Partial<Record<EstadoLocal, { a: EstadoLocal; boton: str
 
 export type HorasSede = { abrir: string | null; ultimoPedido: string | null; cierre: string | null };
 
+type HoraFila = { hora_abrir?: unknown; hora_ultimo_pedido?: unknown; hora_cierre?: unknown; horas_por_dia?: unknown } | null | undefined;
+const t5 = (v: unknown) => (typeof v === "string" && v ? v.slice(0, 5) : null);
+
+/**
+ * The sede's hours for one weekday (0 = Monday … 6 = Sunday): the row's
+ * hora_* columns, overridden by horas_por_dia[dia] where it sets a value
+ * (e.g. {"5": {"abrir": "08:00"}} → Saturdays open at 8:00).
+ */
+export function horasDelDia(r: HoraFila, dia: number): HorasSede {
+  const base: HorasSede = { abrir: t5(r?.hora_abrir), ultimoPedido: t5(r?.hora_ultimo_pedido), cierre: t5(r?.hora_cierre) };
+  const por = r?.horas_por_dia;
+  const o = por && typeof por === "object" ? (por as Record<string, Partial<Record<keyof HorasSede, unknown>>>)[String(dia)] : undefined;
+  if (!o || typeof o !== "object") return base;
+  return {
+    abrir: t5(o.abrir) ?? base.abrir,
+    ultimoPedido: t5(o.ultimoPedido) ?? base.ultimoPedido,
+    cierre: t5(o.cierre) ?? base.cierre,
+  };
+}
+
 export type JornadaRow = {
   estado_local: EstadoLocal | null;
   abierto_at?: string | null;

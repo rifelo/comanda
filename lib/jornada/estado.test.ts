@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { enCambioTurno, estadoActual, puedeAvanzar, tareaDelMomento, tareaVencida, ventanasCambioTurno } from "./estado";
+import { enCambioTurno, estadoActual, horasDelDia, puedeAvanzar, tareaDelMomento, tareaVencida, ventanasCambioTurno } from "./estado";
 
 const horas = { abrir: "07:00", ultimoPedido: "19:30", cierre: "20:00" };
 
@@ -94,5 +94,19 @@ describe("tareas del momento y vencidas", () => {
   it("legacy tasks (no state) only by time", () => {
     expect(tareaVencida({ due_time: "09:30" }, abierto, "10:00")).toBe(true);
     expect(tareaVencida({}, abierto, "10:00")).toBe(false);
+  });
+});
+
+describe("horasDelDia", () => {
+  const fila = { hora_abrir: "07:00:00", hora_ultimo_pedido: "19:15:00", hora_cierre: "19:30:00", horas_por_dia: { "5": { abrir: "08:00" } } };
+  it("uses the default hours on a weekday without override", () => {
+    expect(horasDelDia(fila, 0)).toEqual({ abrir: "07:00", ultimoPedido: "19:15", cierre: "19:30" });
+  });
+  it("overrides only what the weekday sets", () => {
+    expect(horasDelDia(fila, 5)).toEqual({ abrir: "08:00", ultimoPedido: "19:15", cierre: "19:30" });
+  });
+  it("tolerates a missing row or column", () => {
+    expect(horasDelDia(null, 5)).toEqual({ abrir: null, ultimoPedido: null, cierre: null });
+    expect(horasDelDia({ hora_abrir: "07:00:00" }, 5).abrir).toBe("07:00");
   });
 });
