@@ -81,16 +81,18 @@ describe("planBase", () => {
   it("uses a big bill only when the small ones cannot form the target", () => {
     const p = planBase([{ valor: 50000, cantidad: 1 }, { valor: 10000, cantidad: 2 }, { valor: 1000, cantidad: 3 }], 50000);
     expect(p.exacto).toBe(true);
-    expect(p.lineas).toEqual([{ valor: 50000, cantidad: 1 }]);
-    expect(p.resto).toEqual([{ valor: 10000, cantidad: 2 }, { valor: 1000, cantidad: 3 }]);
+    // the 3 coins stay; only the $50.000 completes it (base $53.000)
+    expect(p.lineas).toEqual([{ valor: 50000, cantidad: 1 }, { valor: 1000, cantidad: 3 }]);
+    expect(p.total).toBe(53000);
+    expect(p.resto).toEqual([{ valor: 10000, cantidad: 2 }]);
   });
 
-  it("reports a short base when the exact target is unreachable", () => {
+  it("rounds the base up to what the bills allow instead of leaving it short", () => {
     const p = planBase([{ valor: 50000, cantidad: 2 }, { valor: 20000, cantidad: 1 }], 30000);
-    expect(p.exacto).toBe(false);
-    expect(p.total).toBe(20000);
-    expect(p.faltante).toBe(10000);
-    expect(p.lineas).toEqual([{ valor: 20000, cantidad: 1 }]);
+    expect(p.exacto).toBe(true);
+    expect(p.total).toBe(50000);
+    expect(p.faltante).toBe(0);
+    expect(p.lineas).toEqual([{ valor: 50000, cantidad: 1 }]);
   });
 
   it("keeps everything when the drawer holds less than the target", () => {
@@ -128,5 +130,43 @@ describe("describirLineas / mismasLineas", () => {
     expect(describirLineas([{ valor: 2000, cantidad: 5 }, { valor: 500, cantidad: 2 }], fmt)).toBe("5 × $2000 · 2 × $500");
     expect(mismasLineas([{ valor: 2000, cantidad: 5 }, { valor: 500, cantidad: 2 }], [{ valor: 500, cantidad: 2 }, { valor: 2000, cantidad: 5 }, { valor: 100, cantidad: 0 }])).toBe(true);
     expect(mismasLineas([{ valor: 2000, cantidad: 5 }], [{ valor: 2000, cantidad: 4 }])).toBe(false);
+  });
+});
+
+describe("planBase · las monedas se quedan", () => {
+  it("never sends a coin to the sobre, even if the base ends above the target", () => {
+    const contado = [
+      { valor: 50000, cantidad: 4 },
+      { valor: 20000, cantidad: 5 },
+      { valor: 10000, cantidad: 6 },
+      { valor: 5000, cantidad: 4 },
+      { valor: 2000, cantidad: 10 },
+      { valor: 1000, cantidad: 15 },
+      { valor: 500, cantidad: 21 },
+      { valor: 200, cantidad: 17 },
+      { valor: 100, cantidad: 33 },
+    ];
+    // coins = 15.000 + 10.500 + 3.400 + 3.300 = 32.200
+    const p = planBase(contado, 350000);
+    const by = Object.fromEntries(p.lineas.map((l) => [l.valor, l.cantidad]));
+    for (const v of [100, 200, 500, 1000]) expect(by[v]).toBe(contado.find((c) => c.valor === v)!.cantidad);
+    expect(p.resto.every((r) => r.valor >= 2000)).toBe(true);
+    expect(p.exacto).toBe(true);
+    // coins 32.200 + every $2.000/$5.000/$10.000 (100.000) + 5 × $20.000 + 3 × $50.000 = 382.200,
+    // then bills ≥ $10.000 go back, biggest first, while ≥ $350.000: one $20.000 and one $10.000 → 352.200
+    expect(by[2000]).toBe(10);
+    expect(by[5000]).toBe(4);
+    expect(by[10000]).toBe(5);
+    expect(by[20000]).toBe(4);
+    expect(by[50000]).toBe(3);
+    expect(p.total).toBe(352200);
+    expect(sum(p.resto)).toBe(sum(contado) - p.total);
+  });
+
+  it("keeps every coin when coins alone pass the target", () => {
+    const p = planBase([{ valor: 50000, cantidad: 2 }, { valor: 500, cantidad: 100 }], 30000);
+    expect(p.lineas).toEqual([{ valor: 500, cantidad: 100 }]);
+    expect(p.total).toBe(50000);
+    expect(p.resto).toEqual([{ valor: 50000, cantidad: 2 }]);
   });
 });

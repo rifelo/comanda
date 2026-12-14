@@ -332,8 +332,10 @@ export async function crearCierre(db: Db, actor: CierreActor, data: CierreInput)
   const esperado = esperadoCaja(data.baseInicial, pagos.efectivo, mov.ingresos, mov.salidas);
   const diferencia = diferenciaCaja(contado, esperado);
   // Only the day's close takes money out; the other counts leave everything.
-  const baseDejada = data.tipo === "cierre" ? await baseCaja(db, actor.orgId) : contado;
-  const plan = planBase(denominaciones, baseDejada);
+  const objetivo = data.tipo === "cierre" ? await baseCaja(db, actor.orgId) : contado;
+  const plan = planBase(denominaciones, objetivo);
+  // Coins always stay, so the base can end above the target: keep what really stays.
+  const baseDejada = Math.max(objetivo, plan.total);
   const ahora = new Date().toISOString();
 
   const { data: row, error } = await db
@@ -513,7 +515,7 @@ export async function ajustarBase(db: Db, scope: { restaurantId: string }, cierr
   const plan = planBase(mapLineas(row.denominaciones), baseDejada);
   const { error } = await db
     .from("caja_cierres")
-    .update({ base_dejada_cop: baseDejada, base_denominaciones: plan.lineas, base_exacta: plan.exacto })
+    .update({ base_dejada_cop: Math.max(baseDejada, plan.total), base_denominaciones: plan.lineas, base_exacta: plan.exacto })
     .eq("id", cierreId)
     .is("base_confirmada_at", null);
   if (error) return { ok: false, error: error.message };
