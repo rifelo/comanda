@@ -4,6 +4,7 @@
  * reason a cancelled order carries in its notes. Unit-tested in detalle.test.ts.
  */
 import type { ModSelection, OrderType, PosModGroup } from "./types";
+import { CAFE_MANANA_OPCION } from "./cafe-manana";
 
 export const ORDER_TYPE_LABEL: Record<OrderType, string> = {
   aqui: "Para tomar aquí",
@@ -44,7 +45,7 @@ export function cupOptionsLine(
     const first = Array.isArray(sel) ? undefined : groups[gid]?.options?.[0]?.name?.trim();
     for (const n of Array.isArray(sel) ? sel : sel ? [sel] : []) {
       const name = n.trim();
-      if (name && name !== first) out.push(name);
+      if (name && name !== first && name !== CAFE_MANANA_OPCION) out.push(name);
     }
   }
   return out.join(" · ");

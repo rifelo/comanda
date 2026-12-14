@@ -233,7 +233,7 @@ export async function crearOrden(input: unknown): Promise<CrearOrdenResult> {
   if (!parsed.success) return { ok: false, error: "Pedido inválido." };
   const ctx = await requirePosContext();
 
-  const priced = priceLines(ctx.catalog, parsed.data.lines);
+  const priced = priceLines(ctx.catalog, parsed.data.lines, { cafeMananaAt: new Date(orderTime(parsed.data.createdAt)) });
   if (!priced.ok) return priced;
   const payment = parsed.data.payment ?? { method: "efectivo" as const, tendered: null };
   const tender = settleTender(payment, priced.subtotal);
@@ -325,9 +325,15 @@ export async function guardarPendiente(input: unknown): Promise<GuardarPendiente
   const ctx = await requirePosContext();
   const { supabase, organizationId: orgId } = ctx;
 
-  const priced = priceLines(ctx.catalog, parsed.data.lines);
-  if (!priced.ok) return priced;
   const { ordenId, ...base } = parsed.data;
+  // «Café de la mañana» follows the hour the order was first taken.
+  let tomadoEn = new Date(orderTime(base.createdAt));
+  if (ordenId) {
+    const { data: o } = await supabase.from("ordenes").select("created_at").eq("id", ordenId).eq("organization_id", orgId).maybeSingle();
+    if (o?.created_at) tomadoEn = new Date(o.created_at as string);
+  }
+  const priced = priceLines(ctx.catalog, parsed.data.lines, { cafeMananaAt: tomadoEn });
+  if (!priced.ok) return priced;
 
   if (!ordenId) {
     const ins = await insertOrden(ctx, base, priced, {
