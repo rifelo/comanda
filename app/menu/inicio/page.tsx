@@ -23,7 +23,7 @@ const MANO = "/menu/art/mano-taza.svg";
 
 /** Visítanos: set on Vercel; without an address the card says only the city. */
 const DIRECCION = process.env.CAFE_ADDRESS?.trim() || null;
-const HORARIO = process.env.CAFE_HOURS?.trim() || "6:00 a. m. a 8:00 p. m.";
+const HORARIO = process.env.CAFE_HOURS?.trim() || "7:00 a. m. a 7:15 p. m.";
 const PREMIO_PRIMERO = process.env.PRIZE_FIRST_PLACE?.trim() || null;
 const MAPA = `https://maps.google.com/?q=${encodeURIComponent(DIRECCION ? `${DIRECCION}, Yopal` : "Café Pa'Yo Yopal")}`;
 
@@ -312,7 +312,7 @@ export default async function HomePage() {
                     <circle cx="12" cy="12" r="9" />
                     <path d="M12 7v5l3 2" />
                   </svg>
-                  <span>{HORARIO} · Lunes a domingo</span>
+                  <span>{HORARIO} · Lunes a sábado</span>
                 </div>
                 <div>
                   <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
