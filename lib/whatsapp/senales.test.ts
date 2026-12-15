@@ -14,7 +14,7 @@ describe("esSoloSenal", () => {
 describe("sinNotasInternas", () => {
   it("drops the console's narration of its own actions", () => {
     expect(sinNotasInternas("Reaccioné con ❤️ al mensaje de Jesus. No envié texto, porque el agradecimiento cierra la conversación")).toBe("");
-    expect(sinNotasInternas("Con gusto 🙌\n\nNo envié texto adicional")).toBe("Con gusto 🙌");
+    expect(sinNotasInternas("Con gusto\n\nNo envié texto adicional")).toBe("Con gusto");
   });
   it("keeps normal replies", () => {
     expect(sinNotasInternas("Listo, tu pedido es el A-2201\n\nTe lo llevamos a la droguería")).toBe("Listo, tu pedido es el A-2201\n\nTe lo llevamos a la droguería");

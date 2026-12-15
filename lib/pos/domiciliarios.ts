@@ -52,7 +52,7 @@ export function mensajeDomiciliario(d: Domiciliario, p: PedidoDomicilio, cafe = 
     `Dirección: ${p.direccion ?? "(confirmar con el cliente)"}`,
     `Productos: ${p.items.map((i) => `${i.qty} × ${i.name}`).join(", ")}`,
     p.pagado ? `El cliente ya pagó ${pesos(p.total)} por transferencia ✅, no hay que cobrarle` : `Cobrar al entregar: ${pesos(p.total)}`,
-    `El domicilio te lo pagamos desde ${cafe} por transferencia 🙌`,
+    `El domicilio te lo pagamos desde ${cafe} por transferencia`,
   ].join("\n");
 }
 

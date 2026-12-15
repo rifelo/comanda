@@ -2,12 +2,13 @@ import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getPosCatalog } from "@/lib/pos/catalog";
 import { syncOrderConsumption } from "@/lib/pos/stock";
+import { extraerContexto } from "@/lib/ai/whatsapp-contexto";
 import { enBurbujas, redactarAviso, responderWhatsapp, type CambiosFicha, type FichaCliente, type Turno } from "@/lib/ai/whatsapp-agent";
 import { enlaceVincular, resumenMiPayoPorTelefono, textoMiPayoParaAgente } from "@/lib/clientes/mi-payo-whatsapp";
 import { descargarMedia, enviarReaccion, enviarTexto, marcarLeidoEscribiendo, type Eco, type Entrante, type EstadoEntrega } from "./cloud-api";
 import { guardarPedidoWhatsapp, modificarPedidoWhatsapp, validarPedido } from "./pedido";
 import { atiendeA } from "./probadores";
-import { ESPERA_LIMITE_MS, esLimitePorNumero, inicioDiaBogota, ultimaSesion } from "./sesion";
+import { chatComoTexto, ESPERA_LIMITE_MS, limpiarCampo, esLimitePorNumero, inicioDiaBogota, ultimaSesion } from "./sesion";
 import { versionPrompt, type Leccion } from "./aprendizajes";
 import { agradece, conPagos, esPedidoDelMenu, esperaRafagaMs, ESTADO_WA_TEXTO, pagosEnConversacion, pesosCop, pideConfirmacion, pidePagos, textoDesdeRespuesta, textoPedidoCreado, textoRecordarConfirmacion, conPreguntaFinal, esSoloAdjunto, PEDIDO_A_PROVEEDOR } from "./flujo";
 import type { WaEstado } from "@/lib/pos/types";
@@ -182,8 +183,8 @@ export async function registrar(entrantes: Entrante[], ecos: Eco[]): Promise<{ p
 const pausaEscribiendo = (texto: string) => Math.min(5_000, 1_500 + texto.length * 30);
 const dormir = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-const CAMPOS_FICHA = "id, wa_id, user_id, username, trato, habitual, entrega, pago, preferencias, notas";
-type FilaFicha = FilaClaves & { id: string } & Partial<Record<keyof CambiosFicha, string | null>>;
+const CAMPOS_FICHA = "id, wa_id, user_id, username, trato, habitual, entrega, pago, preferencias, notas, contexto_hasta, reciente, reciente_at";
+type FilaFicha = FilaClaves & { id: string; contexto_hasta?: string | null; reciente?: string | null; reciente_at?: string | null } & Partial<Record<keyof CambiosFicha, string | null>>;
 
 /**
  * Their file by phone, then by business-scoped id, then by @username (one
@@ -203,6 +204,87 @@ async function buscarFicha(orgId: string, c: ClavesCliente): Promise<FilaFicha |
     else Object.assign(fila, cambios);
   }
   return fila;
+}
+
+/** How far back an unread chat is still worth reading into the file. */
+const CONTEXTO_MAX_DIAS = 7;
+/** The customer is waiting: past this, answer with the file as it is. */
+const CONTEXTO_ESPERA_MS = 8_000;
+
+/**
+ * Keeps the client file up to date with chats the agent never processed: an
+ * earlier session today (Laura ordered at 7:40 with the team and came back at
+ * 13:58), or one the team handled by hand. Reads what came after the file's
+ * `contexto_hasta` and before `hasta` (the start of the chat being answered),
+ * and saves where they receive, how they pay, preferences and what they last
+ * ordered. Cheap model, only when there is something new from the customer.
+ */
+export async function ponerFichaAlDia(orgId: string, conversacionId: string, c: ClavesCliente, hasta: Date): Promise<boolean> {
+  const fila = await buscarFicha(orgId, c);
+  const limite = Date.now() - CONTEXTO_MAX_DIAS * 24 * 3600_000;
+  const desde = new Date(Math.max(limite, fila?.contexto_hasta ? new Date(fila.contexto_hasta).getTime() : 0));
+  if (desde >= hasta) return false;
+  const { data } = await db()
+    .from("whatsapp_mensajes")
+    .select("autor, texto, created_at")
+    .eq("conversacion_id", conversacionId)
+    .gt("created_at", desde.toISOString())
+    .lt("created_at", hasta.toISOString())
+    .order("created_at", { ascending: false })
+    .limit(80);
+  const mensajes = ((data ?? []) as { autor: Turno["autor"]; texto: string; created_at: string }[])
+    .reverse()
+    .map((m) => ({ ...m, at: new Date(m.created_at) }));
+  if (!mensajes.some((m) => m.autor === "cliente" && !esSoloSenal(m.texto))) return false;
+  const ultimo = mensajes[mensajes.length - 1];
+  const extraido = await Promise.race([
+    extraerContexto({
+      ficha: {
+        nombre: null,
+        trato: fila?.trato ?? null,
+        entrega: fila?.entrega ?? null,
+        pago: fila?.pago ?? null,
+        preferencias: fila?.preferencias ?? null,
+        notas: fila?.notas ?? null,
+        reciente: fila?.reciente ?? null,
+      },
+      conversacion: chatComoTexto(mensajes),
+      ahora: ahoraYopal(),
+    }).catch((e) => {
+      console.error("[whatsapp] contexto:", e);
+      return null;
+    }),
+    new Promise<null>((r) => setTimeout(() => r(null), CONTEXTO_ESPERA_MS)),
+  ]);
+  if (!extraido) return false;
+  const cambios: Record<string, string | null> = { contexto_hasta: ultimo.created_at, updated_at: new Date().toISOString() };
+  for (const k of ["entrega", "pago", "preferencias", "trato", "notas"] as const) {
+    const v = limpiarCampo(extraido[k]);
+    if (v) cambios[k] = v.slice(0, 500);
+  }
+  const reciente = limpiarCampo(extraido.reciente);
+  if (reciente) {
+    cambios.reciente = reciente.slice(0, 600);
+    cambios.reciente_at = ultimo.created_at;
+  }
+  // Nothing learned about someone without a file (a supplier, an ad): no file for them.
+  if (!fila && Object.keys(cambios).length === 2) return false;
+  if (fila) {
+    const { error } = await db().from("whatsapp_clientes").update(cambios).eq("id", fila.id);
+    if (error) console.error("[whatsapp] contexto ficha:", error);
+    return !error;
+  }
+  const { error } = await db()
+    .from("whatsapp_clientes")
+    .insert({
+      organization_id: orgId,
+      wa_id: c.waId,
+      user_id: c.userId ?? (esTelefono(c.waId) ? null : c.waId),
+      username: usuario(c.username),
+      ...cambios,
+    });
+  if (error) console.error("[whatsapp] contexto ficha nueva:", error);
+  return !error;
 }
 
 /** The customer's file plus their latest WhatsApp orders, in words. */
@@ -267,6 +349,7 @@ export async function cargarFicha(
       pago: f?.pago ?? null,
       preferencias: f?.preferencias ?? null,
       notas: f?.notas ?? null,
+      reciente: f?.reciente ?? null,
       habitos,
       pedidos,
     },
@@ -368,6 +451,8 @@ export async function responder(p: Pendiente): Promise<void> {
     .order("created_at", { ascending: true });
   const lecciones = (lecc ?? []) as Leccion[];
   const version = versionPrompt(lecciones);
+  // An earlier chat nobody read into the file (the team took it, or another session today).
+  if (turnos.length) await ponerFichaAlDia(n.organization_id, p.conversacionId, claves, turnos[0].at);
   const cargada = await cargarFicha(n.organization_id, claves, (conv?.nombre as string | null) ?? null, catalog.modGroups);
   const ficha = cargada.ficha;
   // Mi Pa'Yo by phone: points and prizes, or the link to tie this WhatsApp to their @.
@@ -441,11 +526,11 @@ export async function responder(p: Pendiente): Promise<void> {
           await avisarPos(n.organization_id);
           return {
             ok: false,
-            error: `El pedido ${r.folio} ya lo estamos preparando, así que el cambio (${r.texto}) le quedó al equipo en la tarjeta del pedido para que lo agregue. Contéstale en una frase cálida que ya le avisamos al equipo y que le confirmamos apenas quede (p. ej. «Listo, ya le avisamos al equipo para agregarla a tu pedido ${r.folio}, te confirmamos 🙌»). No uses pasar_a_humano.`,
+            error: `El pedido ${r.folio} ya lo estamos preparando, así que el cambio (${r.texto}) le quedó al equipo en la tarjeta del pedido para que lo agregue. Contéstale en una frase cálida que ya le avisamos al equipo y que le confirmamos apenas quede (p. ej. «Listo, ya le avisamos al equipo para agregarla a tu pedido ${r.folio}, te confirmamos»). No uses pasar_a_humano.`,
           };
         }
         ordenId = r.ordenId;
-        porDefecto = `Listo, ya quedó cambiado tu pedido ${r.folio} 🙌`;
+        porDefecto = `Listo, ya quedó cambiado tu pedido ${r.folio}`;
         // Lines changed → take or give back only the difference.
         await syncOrderConsumption(db(), n.organization_id, r.ordenId, null);
         await avisarPos(n.organization_id);
@@ -887,11 +972,11 @@ export function notaAviso(a: {
       if (a.cercano) return `El pedido ${a.folio} (${a.items}) ya está en preparación y en unos minutos se lo llevamos a su punto (${a.direccion ?? "el que dijo"}; nómbralo como lo dijo el cliente), sin costo. ${pagoAlRecibir(a, "al recibirlo")} Este mensaje es la confirmación, no digas «te confirmamos». ${tono}`;
       return a.recoge
         ? `El pedido ${a.folio} (${a.items}) para recoger ya está en preparación: este mensaje es la confirmación, no digas «te confirmamos». Lo tiene listo en unos 10 minutos. ${pagoAlRecibir(a, "al recogerlo aquí")} ${tono}`
-        : `Ya confirmamos el pago del pedido ${a.folio} (${a.items}) y ya está en preparación. Dile algo como «Ya confirmamos tu pago 🙌 tu pedido ya está en preparación, te avisamos apenas salga con nuestro domiciliario». ${tono}`;
+        : `Ya confirmamos el pago del pedido ${a.folio} (${a.items}) y ya está en preparación. Dile algo como «Ya confirmamos tu pago, tu pedido ya está en preparación, te avisamos apenas salga con nuestro domiciliario». ${tono}`;
     case "listo":
       // Only pick-up is told: a delivery hears from us when it leaves with the courier.
       return a.recoge && !a.cercano
-        ? `El pedido ${a.folio} (${a.items}) para recoger ya está listo. Cuéntale con alegría que ya puede pasar por él y que lo esperamos${a.pagosYaEnviados ? "" : ", y que paga al recogerlo"} (p. ej. «Tu pedido ya está listo 🙌 te esperamos»). ${tono}`
+        ? `El pedido ${a.folio} (${a.items}) para recoger ya está listo. Cuéntale con alegría que ya puede pasar por él y que lo esperamos${a.pagosYaEnviados ? "" : ", y que paga al recogerlo"} (p. ej. «Tu pedido ya está listo te esperamos»). ${tono}`
         : null;
     case "en_camino":
       if (a.cercano) return `El pedido ${a.folio} ya va en camino a su punto (${a.direccion ?? "el que dijo"}; nómbralo como lo dijo el cliente): uno de nosotros se lo lleva ahora mismo. Cuéntaselo con alegría y cercanía, sin volver a decir que es sin costo ni que paga al recibir. ${tono}`;

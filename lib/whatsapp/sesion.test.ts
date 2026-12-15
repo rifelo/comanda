@@ -31,3 +31,26 @@ describe("inicioDiaBogota", () => {
     expect(inicioDiaBogota(new Date("2026-11-25T01:10:00Z")).toISOString()).toBe("2026-11-24T05:00:00.000Z");
   });
 });
+
+describe("chatComoTexto", () => {
+  it("dates each line in Yopal time and skips unreadable team messages", async () => {
+    const { chatComoTexto } = await import("./sesion");
+    const t = chatComoTexto([
+      { autor: "cliente", texto: "Calle 10\n#5-20", at: new Date("2026-12-14T07:42:00-05:00") },
+      { autor: "equipo", texto: "[mensaje del equipo]", at: new Date("2026-12-14T07:43:00-05:00") },
+      { autor: "equipo", texto: "Listo", at: new Date("2026-12-14T07:43:00-05:00") },
+    ]);
+    expect(t.split("\n")).toHaveLength(2);
+    expect(t).toMatch(/14 de dic.*7:42.*cliente: Calle 10 #5-20/);
+    expect(t).toContain("café (persona del equipo): Listo");
+  });
+});
+
+describe("limpiarCampo", () => {
+  it("quita restos de JSON al final y valores vacíos", async () => {
+    const { limpiarCampo } = await import("./sesion");
+    expect(limpiarCampo("Entrega gratis en la droguería BARCO.”,")).toBe("Entrega gratis en la droguería BARCO.");
+    expect(limpiarCampo("avisarle cuando salga.}")).toBe("avisarle cuando salga.");
+    expect(limpiarCampo(" null ")).toBeNull();
+  });
+});
