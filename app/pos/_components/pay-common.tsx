@@ -111,7 +111,9 @@ export function confirmPayment() {
 
 /** Whether the confirm can run right now. */
 export function canPay(s: PosState, amount: number): boolean {
-  if (s.sending || amount <= 0) return false;
+  if (s.sending || amount < 0) return false;
+  // $0 is only a saved order a reward made free: «Cobrar» just closes it.
+  if (amount === 0 && !s.pending) return false;
   if (s.split) return !!s.splitTarget;
   return s.order.length > 0;
 }
