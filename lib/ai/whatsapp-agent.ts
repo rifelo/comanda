@@ -20,8 +20,13 @@ import { seccionLecciones, type Leccion } from "@/lib/whatsapp/aprendizajes";
  * caller. History is rebuilt from the stored text each turn (no tool or
  * thinking blocks carried across turns), so nothing earlier is ever edited.
  */
-/** Cheapest current model; the job is short chat + two simple tools. */
-const MODEL = "claude-haiku-5-5";
+/**
+ * The chat model: Haiku by default (cheapest); WHATSAPP_AGENTE_MODELO swaps it
+ * without a deploy (e.g. claude-sonnet-5-5). Sonnet 5.5 can decline a message
+ * on safety grounds: the API then re-runs it on Sonnet 5 inside the same call.
+ */
+export const MODEL = process.env.WHATSAPP_AGENTE_MODELO?.trim() || "claude-haiku-5-5";
+const RESPALDO = MODEL === "claude-sonnet-5-5" ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: [{ model: "claude-sonnet-5" }] } : {};
 const MAX_VUELTAS = 5;
 
 export interface LocalInfo {
@@ -447,6 +452,7 @@ export async function redactarAviso(input: Omit<Entrada, "herramientas"> & { not
   messages.push({ role: "user", content: `[Nota interna del equipo, no la escribió el cliente; no la menciones] ${input.nota}` });
   const res = await client().beta.messages.create({
     model: MODEL,
+    ...RESPALDO,
     max_tokens: 4000,
     output_config: { effort: "low" },
     system: [
@@ -512,6 +518,7 @@ async function responderConClaude(input: Entrada): Promise<Respuesta> {
   for (let vuelta = 0; vuelta < MAX_VUELTAS; vuelta++) {
     const res = await client().beta.messages.create({
       model: MODEL,
+      ...RESPALDO,
       max_tokens: 16000,
       output_config: { effort: "low" },
       system,

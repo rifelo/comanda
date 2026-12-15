@@ -206,7 +206,7 @@ async function buscarFicha(orgId: string, c: ClavesCliente): Promise<FilaFicha |
 }
 
 /** The customer's file plus their latest WhatsApp orders, in words. */
-async function cargarFicha(
+export async function cargarFicha(
   orgId: string,
   c: ClavesCliente,
   perfil: string | null,

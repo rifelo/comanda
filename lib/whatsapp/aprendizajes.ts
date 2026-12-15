@@ -11,12 +11,14 @@ export const PROMPT_BASE = "2026-12-07a";
 export type Leccion = { id: string; texto: string };
 
 /** Base version plus the set of approved lessons, e.g. «2026-11-16·L3-a1f0». */
-export function versionPrompt(aprobadas: Leccion[]): string {
-  if (!aprobadas.length) return `${PROMPT_BASE}·L0`;
+export function versionPrompt(aprobadas: Leccion[], modelo = process.env.WHATSAPP_AGENTE_MODELO?.trim() || "claude-haiku-5-5"): string {
+  // Replies from a model other than the default Haiku say which one, so the nightly review can compare.
+  const base = modelo === "claude-haiku-5-5" ? PROMPT_BASE : `${PROMPT_BASE}·${modelo.replace(/^claude-/, "")}`;
+  if (!aprobadas.length) return `${base}·L0`;
   const ids = aprobadas.map((l) => l.id).sort().join(",");
   let h = 0;
   for (let i = 0; i < ids.length; i++) h = (h * 31 + ids.charCodeAt(i)) >>> 0;
-  return `${PROMPT_BASE}·L${aprobadas.length}-${h.toString(16).slice(-4).padStart(4, "0")}`;
+  return `${base}·L${aprobadas.length}-${h.toString(16).slice(-4).padStart(4, "0")}`;
 }
 
 /** The approved lessons as the agent reads them (empty when there are none). */

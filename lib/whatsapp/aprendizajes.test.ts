@@ -17,7 +17,8 @@ const hasta = new Date(desde.getTime() + 86400_000);
 
 describe("versionPrompt / seccionLecciones", () => {
   it("is the base version without lessons", () => {
-    expect(versionPrompt([])).toBe(`${PROMPT_BASE}·L0`);
+    expect(versionPrompt([], "claude-haiku-5-5")).toBe(`${PROMPT_BASE}·L0`);
+    expect(versionPrompt([], "claude-sonnet-5-5")).toBe(`${PROMPT_BASE}·sonnet-5-5·L0`);
     expect(seccionLecciones([])).toBe("");
   });
   it("changes with the set of lessons, not their order", () => {
