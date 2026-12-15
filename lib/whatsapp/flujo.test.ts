@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { conPreguntaFinal, esSoloAdjunto, esPedidoDelMenu, listoParaPreparar, pasoWa, pideConfirmacion, pidePagos, PREGUNTA_CAMBIO, PREGUNTA_PEDIDO, siguienteEstado, textoDesdeRespuesta, textoRecordarConfirmacion, tipoWa, pagosEnConversacion, textoDomicilio } from "./flujo";
+import { conPreguntaFinal, esSoloAdjunto, esPedidoDelMenu, listoParaPreparar, pasoWa, pideConfirmacion, pidePagos, separarPregunta, PREGUNTA_CAMBIO, PREGUNTA_PEDIDO, siguienteEstado, textoDesdeRespuesta, textoRecordarConfirmacion, tipoWa, pagosEnConversacion, textoDomicilio } from "./flujo";
 
 describe("siguienteEstado", () => {
   it("delivery waits for the payment, pick-up goes straight to preparation", () => {
@@ -136,10 +136,10 @@ describe("pideConfirmacion / recordatorio", () => {
     expect(pideConfirmacion("Listo, ya te confirmamos que esté en preparación")).toBe(false);
   });
   it("names the customer when it can", () => {
-    expect(textoRecordarConfirmacion("Marielita")).toBe("Marielita, solo nos falta tu *sí* para pasar el pedido");
-    expect(textoRecordarConfirmacion("Doc. Bibiana")).toBe("Doc. Bibiana, solo nos falta tu *sí* para pasar el pedido");
-    expect(textoRecordarConfirmacion("❤️")).toBe("Solo nos falta tu *sí* para pasar el pedido");
-    expect(textoRecordarConfirmacion(null)).toBe("Solo nos falta tu *sí* para pasar el pedido");
+    expect(textoRecordarConfirmacion("Marielita")).toBe("Marielita, solo nos falta tu visto bueno para pasar el pedido");
+    expect(textoRecordarConfirmacion("Doc. Bibiana")).toBe("Doc. Bibiana, solo nos falta tu visto bueno para pasar el pedido");
+    expect(textoRecordarConfirmacion("❤️")).toBe("Solo nos falta tu visto bueno para pasar el pedido");
+    expect(textoRecordarConfirmacion(null)).toBe("Solo nos falta tu visto bueno para pasar el pedido");
   });
   it("menu orders", () => {
     expect(esPedidoDelMenu("Hola, quiero hacer este pedido:\n• 2 × Milo")).toBe(true);
@@ -153,5 +153,14 @@ describe("conPreguntaFinal", () => {
     const con = `1 Latte — $8.500\n*Total: $8.500*\n\n${PREGUNTA_PEDIDO}`;
     expect(conPreguntaFinal(con)).toBe(con);
     expect(conPreguntaFinal("Hola, qué te preparamos?")).toBe("Hola, qué te preparamos?");
+  });
+});
+
+describe("pregunta «Escríbenos listo»", () => {
+  it("la reconoce, y también la anterior del historial", () => {
+    expect(pideConfirmacion(PREGUNTA_PEDIDO)).toBe(true);
+    expect(pideConfirmacion(PREGUNTA_CAMBIO)).toBe(true);
+    expect(pideConfirmacion("Está todo bien? Confírmanos con un *sí* y pasamos tu pedido")).toBe(true);
+    expect(separarPregunta(`1 Tinto — $3.000\n*Total: $3.000*\nPara recoger en el café\n\n${PREGUNTA_PEDIDO}`)?.pregunta).toBe(PREGUNTA_PEDIDO);
   });
 });

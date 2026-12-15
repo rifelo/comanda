@@ -225,11 +225,11 @@ export function textoDesdeRespuesta(turnos: { autor: string; texto: string }[]):
 }
 
 /** The question that closes a summary: it says what to answer, and fits pick-up and deliveries alike. */
-export const PREGUNTA_PEDIDO = "Está todo bien? Confírmanos con un *sí* y pasamos tu pedido";
-export const PREGUNTA_CAMBIO = "Está bien así? Confírmanos con un *sí* y cambiamos tu pedido";
+export const PREGUNTA_PEDIDO = "Todo en orden? Escríbenos *listo* y pasamos tu pedido";
+export const PREGUNTA_CAMBIO = "Así queda bien? Escríbenos *listo* y cambiamos tu pedido";
 
-/** That question, or the old «Lo enviamos así?», «Te lo envío así?», «Lo enviamos así, con el jugo a nombre de Ana?»… */
-const PREGUNTA_CONFIRMAR = /^.*\bconf[ií]rma(?:nos|me|s)? con un \*?s[ií](?![\p{L}]).*$|\b(?:te )?lo (?:env[ií]o|enviamos|mandamos|cambiamos|cambio|dejamos|dejo) as[ií](?![\p{L}])[^?\n]*\?[^\n]*/imu;
+/** That question, the older «Confírmanos con un *sí*…», or «Lo enviamos así?», «Te lo envío así?», «Lo enviamos así, con el jugo a nombre de Ana?»… */
+const PREGUNTA_CONFIRMAR = /^.*\bescr[ií]be(?:nos|me)? \*?listo\b.*$|^.*\bconf[ií]rma(?:nos|me|s)? con un \*?s[ií](?![\p{L}]).*$|\b(?:te )?lo (?:env[ií]o|enviamos|mandamos|cambiamos|cambio|dejamos|dejo) as[ií](?![\p{L}])[^?\n]*\?[^\n]*/imu;
 
 /** Our reply is an order summary waiting for the customer's «sí». */
 export const pideConfirmacion = (texto: string) => PREGUNTA_CONFIRMAR.test(texto);
@@ -282,7 +282,7 @@ export function textoRecordarConfirmacion(nombre: string | null): string {
   // «Doc. Bibiana» stays whole; a profile name gives its first word if it is a name (not «❤️» or «[]»).
   const t = (nombre ?? "").trim();
   const n = /^(doc|dr|dra|don|doña|profe|seño)\.?\s/i.test(t) ? t : (t.split(/\s+/)[0] ?? "");
-  return /^\p{L}/u.test(n) ? `${n}, solo nos falta tu *sí* para pasar el pedido` : "Solo nos falta tu *sí* para pasar el pedido";
+  return /^\p{L}/u.test(n) ? `${n}, solo nos falta tu visto bueno para pasar el pedido` : "Solo nos falta tu visto bueno para pasar el pedido";
 }
 
 /** What every purchase order sent from Compras says (lib/compras/compras.ts). */
