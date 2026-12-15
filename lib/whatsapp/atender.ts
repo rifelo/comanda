@@ -23,10 +23,21 @@ import { enlazarClaves, entregaDeSiempre, esTelefono, habitosDePedidos, lugarDeO
  * the customer to finish a burst (esperaRafagaMs) so they get one answer, then
  * lets the agent reply — unless someone from the team is already in the chat.
  */
-/** The team wrote from the phone: the agent steps back this long. */
-const PAUSA_EQUIPO_MS = 2 * 60 * 60 * 1000;
-/** Handed over to a person: the agent stays out while the team handles it (as long as when they write). */
-const PAUSA_HUMANO_MS = 2 * 60 * 60 * 1000;
+/**
+ * The team wrote from the phone: the agent steps back this long, counted again
+ * from each team message (owner, 14-dic: 2 h left customers unanswered after
+ * the team replied once).
+ */
+const PAUSA_EQUIPO_MS = 5 * 60 * 1000;
+/** Handed over to a person: the agent stays out as long as when the team writes. */
+const PAUSA_HUMANO_MS = PAUSA_EQUIPO_MS;
+/**
+ * A customer who writes during the pause is answered when it ends, if the team
+ * didn't write again — waiting at most this long, so the run fits the
+ * function's 300 s. Written within the first minute after the team, the team
+ * is in the chat: it's theirs.
+ */
+const ESPERA_FIN_PAUSA_MAX_MS = 230_000;
 /** Chat the agent re-reads; older context lives in the client file instead. */
 const HISTORIAL_HORAS = 8;
 const HISTORIAL_MAX = 40;
@@ -413,8 +424,15 @@ export async function responder(p: Pendiente): Promise<void> {
     .single();
   // An order sent from the menu (cafepayo.com) is always taken, even while the
   // agent stepped back: the customer is waiting for its number.
-  const pausado = !!conv?.agente_pausado_hasta && new Date(conv.agente_pausado_hasta as string) > new Date();
-  if (pausado && !esPedidoDelMenu((este?.texto as string | null) ?? null)) return;
+  const pausadoHasta = conv?.agente_pausado_hasta ? new Date(conv.agente_pausado_hasta as string).getTime() : 0;
+  if (pausadoHasta > Date.now() && !esPedidoDelMenu((este?.texto as string | null) ?? null)) {
+    const resta = pausadoHasta - Date.now();
+    if (resta > ESPERA_FIN_PAUSA_MAX_MS) return;
+    await new Promise((r) => setTimeout(r, resta + 1_000));
+    // The team wrote again (or handed over again): the pause moved on, still theirs.
+    const { data: otra } = await db().from("whatsapp_conversaciones").select("agente_pausado_hasta").eq("id", p.conversacionId).single();
+    if (otra?.agente_pausado_hasta && new Date(otra.agente_pausado_hasta as string).getTime() > Date.now()) return;
+  }
 
   const desde = new Date(Date.now() - HISTORIAL_HORAS * 60 * 60 * 1000).toISOString();
   const { data: filas } = await db()
