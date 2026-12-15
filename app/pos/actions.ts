@@ -602,7 +602,30 @@ async function applyPago(
   if (!orden) return { ok: false, error: YA_NO_PENDIENTE };
   const total = Number(orden.total_cop);
   const remainingBefore = total - Number(orden.paid_cop ?? 0);
-  if (remainingBefore <= 0) return { ok: false, error: "Este pedido ya está pagado." };
+  // Nothing left to charge (a reward that made it free, or payments already
+  // covering it) but still pendiente: «Cobrar» closes it, no payment row.
+  if (remainingBefore <= 0) {
+    const { data: rows } = await supabase
+      .from("orden_pagos")
+      .select("id, customer_name, method, amount_cop, tendered_cop, change_cop, aprobacion, created_at")
+      .eq("orden_id", ordenId)
+      .eq("organization_id", orgId);
+    const pagos = mapPagos((rows ?? []) as Array<Record<string, unknown>>);
+    const { data: closed, error: closeErr } = await supabase
+      .from("ordenes")
+      .update({ status: "pagada", paid_at: new Date().toISOString(), por_verificar: null })
+      .eq("id", ordenId)
+      .eq("organization_id", orgId)
+      .eq("status", "pendiente")
+      .select("id");
+    if (closeErr) {
+      console.error("[applyPago] close free order failed:", closeErr);
+      return { ok: false, error: "No se pudo cerrar el pedido." };
+    }
+    if (!closed?.length) return { ok: false, error: YA_NO_PENDIENTE };
+    const paid = pagos.reduce((s, p) => s + p.amount, 0);
+    return { ok: true, folio: orden.folio as string, ordenId, total, paid, remaining: 0, change: 0, status: "pagada", pagos };
+  }
   const amt = amount ?? remainingBefore;
   if (amt > remainingBefore) return { ok: false, error: "El monto supera lo que falta por cobrar." };
   const tender = settleTender(payment, amt);
