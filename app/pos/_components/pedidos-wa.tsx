@@ -370,7 +370,7 @@ export function TarjetaPasoWa({ o, paso, onClose }: { o: PosOrder; paso: PasoWa;
           <h3>Los pasos cambian según cómo lo recibe</h3>
           <FlujoTipo titulo="Domicilio" pasos={["Nuevo", "Pago (admin)", "Preparar", "Domiciliario", "Entregado"]} actual={paso.tipo === "domicilio" ? paso.actual : -1} texto="Se paga por transferencia antes. El admin la confirma; el barista solo ve la espera." />
           <FlujoTipo titulo="Recoger en el café" pasos={["Nuevo", "Preparar", "Listo", "Entregado"]} actual={paso.tipo === "recoge" ? paso.actual : -1} texto="Paga al recogerlo: se cobra en la caja como cualquier pedido." />
-          <FlujoTipo titulo="Entrega cercana gratis" pasos={["Nuevo", "Preparar", "Llevar", "Entregado"]} actual={paso.tipo === "cercano" ? paso.actual : -1} texto="La droguería o la portería del hospital. Lo lleva alguien del equipo y cobra al entregar." />
+          <FlujoTipo titulo="Entrega cercana gratis" pasos={["Nuevo", "Preparar", "Llevar", "Entregado"]} actual={paso.tipo === "cercano" ? paso.actual : -1} texto="La droguería Multisalud o la portería de urgencias del Materno. Lo lleva alguien del equipo y cobra al entregar." />
         </aside>
       </div>
     </div>

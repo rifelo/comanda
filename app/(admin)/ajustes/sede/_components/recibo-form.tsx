@@ -82,8 +82,8 @@ export function ReciboForm({ initial }: { initial: ReciboInitial }) {
         />
         <TextArea
           label="Entregas cercanas gratis"
-          hint="Puntos a los que llevamos el pedido sin costo y sin domiciliario. Uno por línea; el agente de WhatsApp los ofrece y los reconoce."
-          placeholder={"La droguería BARCO"}
+          hint="Puntos a los que llevamos el pedido sin costo y sin domiciliario. Uno por línea: el nombre y, después de «:», cómo le dicen los clientes. El agente de WhatsApp guarda el pedido con el nombre."
+          placeholder={"Droguería Multisalud"}
           rows={3}
           maxLength={600}
           {...field("puntos_cercanos")}

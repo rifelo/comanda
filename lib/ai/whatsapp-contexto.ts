@@ -42,7 +42,7 @@ const SISTEMA = `Llevas la ficha de los clientes de un café de barrio en Yopal 
 Devuelve qué hay que cambiar en la ficha. Reglas:
 - Solo hechos que el cliente dijo o confirmó, o que el equipo le acordó. Nunca supongas.
 - Cada campo que devuelvas reemplaza al anterior: escríbelo completo (lo que ya tenía y sigue valiendo, más lo nuevo). Si la conversación no cambia un campo, devuelve null.
-- entrega: dónde recibe y los datos para llevárselo. Domicilio: «domicilio a <dirección>, recibe <nombre>, tel <número>». Punto cercano: «portería del Hospital Materno Infantil», «droguería BARCO». Recoger: «recoge en el café».
+- entrega: dónde recibe y los datos para llevárselo. Domicilio: «domicilio a <dirección>, recibe <nombre>, tel <número>». Punto cercano: con el nombre de la lista del café, «Portería de urgencias del Hospital Materno Infantil (ESE Salud Yopal)» (también le dicen urgencias, la ESE, el Materno) o «Droguería Multisalud» (antes «droguería BARCO»). Recoger: «recoge en el café».
 - pago: cómo paga («Nequi», «efectivo al recibir»…).
 - preferencias: cómo le gusta lo que pide, separado por «; » («leche entera; tamaño 16 oz»).
 - trato: cómo se presenta el cliente o cómo le dice el equipo («Laura», «Doc. Bibiana»), solo si quedó claro. Los nombres para la etiqueta del vaso («para Alejandra», «a nombre de Dra. Pilar») son de quien se toma la bebida, no del cliente: no los pongas en trato.
