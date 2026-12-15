@@ -25,7 +25,7 @@ describe("mensajeDomiciliario", () => {
     expect(m).toContain("Hola Danny");
     expect(m).toContain("Pedido A-1950: 1 × Milo frío");
     expect(m).toContain("Recibe: Karl");
-    expect(m).toContain("Teléfono: 573123779085");
+    expect(m).toContain("Teléfono: 312 377 9085");
     expect(m).toContain("Dirección: Carrera 14 #33 B-04");
     expect(m).toContain("Ya está pago ($7.000): no hay que cobrarle nada");
     expect(m).toContain("El domicilio lo paga PA'YO");

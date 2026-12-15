@@ -87,7 +87,7 @@ export async function loadNumerosDia(
     db
       .from("ordenes")
       .select(
-        "id, folio, status, total_cop, payment_method, created_at, paid_at, merged_into, customer_name, customer_names, notes, orden_items(kind, producto_id, combo_id, name, qty, unit_price_cop, mods), orden_pagos(method, amount_cop, created_at)",
+        "id, folio, status, total_cop, payment_method, created_at, paid_at, merged_into, customer_name, customer_names, notes, domicilio_cop, domicilio_transferido, orden_items(kind, producto_id, combo_id, name, qty, unit_price_cop, mods), orden_pagos(method, amount_cop, created_at)",
       )
       .eq("organization_id", orgId)
       .gte("created_at", dia.desde)
@@ -132,6 +132,11 @@ export async function loadNumerosDia(
     if (res.error) console.error(`[loadNumerosDia] ${name}:`, res.error);
   }
 
+  // Since 14-dic delivery is free for customers: the courier's fee is the café's cost
+  // (orders before that, where the customer paid it, carry domicilio_transferido).
+  const domicilios = ((ordenesRes.data ?? []) as Array<Record<string, unknown>>)
+    .filter((o) => o.status === "pagada" && Number(o.domicilio_cop ?? 0) > 0 && o.domicilio_transferido == null)
+    .reduce<{ pedidos: number; monto: number }>((acc, o) => ({ pedidos: acc.pedidos + 1, monto: acc.monto + Number(o.domicilio_cop) }), { pedidos: 0, monto: 0 });
   const ordenes: OrdenDia[] = ((ordenesRes.data ?? []) as Array<Record<string, unknown>>).map((o) => ({
     id: o.id as string,
     folio: o.folio as string,
@@ -231,11 +236,11 @@ export async function loadNumerosDia(
     turno: (n.shift as { template: { name: string } | null } | null)?.template?.name ?? null,
   }));
 
-  const r = rentabilidad({ items: ordenes.filter((o) => o.status === "pagada").flatMap((o) => o.items.map((it) => ({ ...it, mods: it.mods ?? {} }))), resumen, gastos });
+  const r = rentabilidad({ items: ordenes.filter((o) => o.status === "pagada").flatMap((o) => o.items.map((it) => ({ ...it, mods: it.mods ?? {} }))), resumen, gastos, domicilios });
   return { date, esHoy, previa, resumen, caja, abiertos, novedades, gastos, rentabilidad: r };
 }
 
-type Rentabilizar = (input: { items: Parameters<typeof rentabilidadDia>[0]["items"]; resumen: ResumenDia; gastos: Gasto[] }) => RentabilidadDia;
+type Rentabilizar = (input: { items: Parameters<typeof rentabilidadDia>[0]["items"]; resumen: ResumenDia; gastos: Gasto[]; domicilios: { pedidos: number; monto: number } }) => RentabilidadDia;
 
 /**
  * Recipe costs of the products and options, and the fixed costs of the month
@@ -272,9 +277,10 @@ async function loadRentabilidad(db: Db, orgId: string, date: string): Promise<Re
   const fuente = tieneFijos(gastosMes) ? { gs: gastosMes, m: mes } : tieneFijos(gastosAnt) ? { gs: gastosAnt, m: anterior } : null;
   const f = fuente ? fijosPorDia(fuente.gs, fuente.m.dias) : { mes: 0, dia: 0 };
   const fijos = { ...f, diasMes: fuente?.m.dias ?? mes.dias, mesFuente: fuente?.m.mes ?? null };
-  return ({ items, resumen, gastos }) =>
+  return ({ items, resumen, gastos, domicilios }) =>
     rentabilidadDia({
       items,
+      domicilios,
       costos,
       costosOpcion,
       cobrosNoEfectivo: resumen.cobros.transferencia.monto + resumen.cobros.datafono.monto,

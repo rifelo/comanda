@@ -80,7 +80,30 @@ const CrearOrdenSchema = z.object({
    * they are a member of the device's org — see `orderAttribution`.
    */
   creadoPor: z.string().uuid().optional(),
+  /** A delivery taken at the register: who receives it, where, and what the courier charges (the café pays it). */
+  domicilio: z
+    .object({
+      nombre: z.string().trim().min(1).max(80),
+      direccion: z.string().trim().min(3).max(300),
+      telefono: z.string().trim().max(30),
+      costo: z.coerce.number().int().min(0).max(200_000),
+    })
+    .optional(),
 });
+
+/** Columns a register delivery writes (the café pays the courier: domicilio_cop is its cost). */
+function domicilioCols(d: OrdenBase["domicilio"]) {
+  if (!d) return {};
+  const tel = telefonoCo(d.telefono);
+  return { delivery_address: d.direccion, telefono_recibe: tel, customer_phone: tel, domicilio_cop: d.costo || null };
+}
+
+/** A Colombian phone as WhatsApp ids are stored (57 + 10 digits), so the agent's file finds the order. */
+function telefonoCo(t: string): string | null {
+  const d = t.replace(/\D/g, "");
+  if (!d) return null;
+  return d.length === 10 && d.startsWith("3") ? `57${d}` : d;
+}
 
 /** The confirm time of a queued order, if believable (last 3 days, not in the future); else now. */
 function orderTime(createdAt: number | undefined): string {
@@ -198,6 +221,7 @@ async function insertOrden(
       barista_id: who.barista_id,
       se_lo_llevamos: data.seLoLlevamos ?? false,
       created_at: orderTime(data.createdAt),
+      ...domicilioCols(data.orderType === "domicilio" ? data.domicilio : undefined),
       ...header,
     })
     .select("id")
@@ -418,6 +442,7 @@ export async function guardarPendiente(input: unknown): Promise<GuardarPendiente
       customer_name: base.customerName || null,
       customer_names: base.customerNames ?? [],
       ...(base.seLoLlevamos !== undefined ? { se_lo_llevamos: base.seLoLlevamos } : {}),
+      ...domicilioCols(base.orderType === "domicilio" ? base.domicilio : undefined),
     })
     .eq("id", ordenId)
     .eq("organization_id", orgId);

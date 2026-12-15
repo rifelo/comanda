@@ -15,6 +15,7 @@ import { modLabels } from "@/lib/pos/detalle";
 import { pasoCaja, type PasoCaja } from "@/lib/pos/pasos-caja";
 import { chargePending, chargePendingSplit, editPending, marcarEntregada, marcarListo, printLabelFor, reimprimirComanda, usePos } from "../pos-store";
 import { IconMore, OrderCard, guard, methodWord, money, orderName, owed } from "./ordenes";
+import { Contactar } from "./pedidos-wa";
 
 const COLUMNAS = [
   { n: 1, titulo: "Preparar", color: "var(--strong)", pie: "Cuando esté en la barra, toca «Ya está listo»." },
@@ -122,8 +123,10 @@ function CardCaja({ o, paso, onAbrir }: { o: PosOrder; paso: PasoCaja; onAbrir: 
         <span className="caja-chips">
           <span className={`wa-chip${chip.ok ? " ok" : ""}${chip.late ? " late" : ""}`}>{chip.texto}</span>
           {o.seLoLlevamos && <span className="wa-chip">Se lo llevamos</span>}
+          {o.orderType === "domicilio" && <span className="wa-chip">🛵 Domicilio</span>}
         </span>
         <span className="wa-items">{lineas(o, s.catalog.modGroups).join(" · ")}</span>
+        {o.orderType === "domicilio" && o.direccion && <span className="wa-items">📍 {o.direccion}</span>}
         {barista && <span className="wa-items">Prepara {barista}</span>}
         <Barras paso={paso} />
       </button>
@@ -186,7 +189,10 @@ function cobrar(o: PosOrder) {
 
 /** The current step's button(s) — the same on the card and in the step view. */
 function AccionesCaja({ o, paso }: { o: PosOrder; paso: PasoCaja }) {
+  const s = usePos();
   if (o.local) return null;
+  // A register delivery: the courier gets the data from here (and again, any time, to resend it).
+  const contactar = o.orderType === "domicilio" && paso.columna !== 3 ? <Contactar o={o} domiciliarios={s.catalog.pago.domiciliarios ?? []} /> : null;
   const debe = owed(o);
   const verificar = o.porVerificar === "transferencia" && !o.paid;
   const cobrarBtn = (main: boolean) => (
@@ -202,10 +208,12 @@ function AccionesCaja({ o, paso }: { o: PosOrder; paso: PasoCaja }) {
       <>
         <button type="button" className="btn wa-btn" onClick={() => void marcarListo(o.id, true)}>Ya está listo</button>
         {debe > 0 && cobrarBtn(false)}
+        {contactar}
       </>
     );
   }
   if (paso.columna === 2) {
+    if (o.orderType === "domicilio") return <>{contactar}{entregar("Salió con el domiciliario", debe > 0 ? true : undefined)}</>;
     if (debe > 0) return <>{cobrarBtn(true)}{entregar(o.seLoLlevamos ? "Lo llevé · cobrar después" : "Entregado · cobrar después", true)}</>;
     return entregar(o.seLoLlevamos ? "Lo llevé a la mesa" : "Entregado");
   }
@@ -222,6 +230,9 @@ function ahora(o: PosOrder, paso: PasoCaja): { titulo: string; texto: string } {
     };
   }
   if (paso.columna === 2) {
+    if (o.orderType === "domicilio") {
+      return { titulo: "Mandarlo con el domiciliario", texto: `Toca «Contactar» para mandarle al domiciliario los datos (puedes reenviarlos cuando quieras) y entrégale el pedido.${debe > 0 ? ` El domiciliario le cobra ${money(debe)} al cliente.` : " Ya está pago."} El domicilio lo paga el café.` };
+    }
     if (o.seLoLlevamos) return { titulo: "Llevárselo", texto: debe > 0 ? "Llévaselo a la mesa y cóbrale, o márcalo llevado y cobra después." : "Ya está pagado: llévaselo a la mesa y márcalo." };
     return { titulo: "Entregarlo", texto: debe > 0 ? "Llama al cliente por su nombre, cóbrale y entrégaselo. Si paga después, márcalo entregado." : "Ya está pagado: llama al cliente por su nombre y entrégaselo." };
   }
@@ -243,7 +254,7 @@ function TarjetaCaja({ o, paso, onClose, onCancel, onDescuento, onPremio }: { o:
         <article className="wa-paso-main">
           <div className="wa-paso-h">
             <h2 id="caja-paso-t">{folioTag(o.folio)} · {nombre}</h2>
-            <span className="pill">{o.seLoLlevamos ? "Caja · se lo llevamos" : "Caja"}</span>
+            <span className="pill">{o.orderType === "domicilio" ? "Caja · domicilio" : o.seLoLlevamos ? "Caja · se lo llevamos" : "Caja"}</span>
             <span className="grow" />
             <span className="muted wa-paso-hora">pidió a las {bogotaClock(o.createdAt)} · hace {ageLabel(o.createdAt)}</span>
             <button type="button" className="icon-btn" onClick={onClose} aria-label="Cerrar">
@@ -277,6 +288,11 @@ function TarjetaCaja({ o, paso, onClose, onCancel, onDescuento, onPremio }: { o:
             </div>
           </section>
 
+          {o.orderType === "domicilio" && (
+            <p className="wa-ahora-txt">
+              🛵 {o.customerName ?? "—"} · {o.direccion ?? "sin dirección"}{o.telefonoRecibe ? ` · tel ${o.telefonoRecibe}` : ""}{o.domicilioCop ? ` · el domiciliario cobra ${money(o.domicilioCop)} (lo paga el café)` : ""}
+            </p>
+          )}
           <div className="wa-paso-pie">
             {paso.columna === 2 && <button type="button" className="btn ghost sm" onClick={() => void marcarListo(o.id, false)}>Aún no está listo</button>}
             {paso.columna === 3 && <button type="button" className="btn ghost sm" onClick={() => void marcarEntregada(o.id, false)}>Deshacer entrega</button>}

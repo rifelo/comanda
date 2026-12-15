@@ -52,6 +52,13 @@ describe("rentabilidadDia", () => {
     const b = rentabilidadDia({ items: [item("latte", 1, 8000)], costos, costosOpcion: opciones, cobrosNoEfectivo: 8000, gastosDia: [{ categoria: "comisiones", monto: 4345.4 }], fijos });
     expect(b.comision).toEqual({ monto: 4345.4, estimada: false, base: 8000 });
   });
+  it("subtracts what the café paid the couriers", () => {
+    const sin = rentabilidadDia({ items: [item("latte", 2, 8000)], costos, costosOpcion: opciones, cobrosNoEfectivo: 0, gastosDia: [], fijos });
+    const con = rentabilidadDia({ items: [item("latte", 2, 8000)], costos, costosOpcion: opciones, cobrosNoEfectivo: 0, gastosDia: [], fijos, domicilios: { pedidos: 2, monto: 12000 } });
+    expect(con.domicilios).toEqual({ pedidos: 2, monto: 12000 });
+    expect(con.utilidadNeta).toBe(sin.utilidadNeta - 12000);
+    expect(sin.domicilios).toEqual({ pedidos: 0, monto: 0 });
+  });
   it("has no break-even without sales", () => {
     const e = rentabilidadDia({ items: [], costos, costosOpcion: opciones, cobrosNoEfectivo: 0, gastosDia: [], fijos });
     expect(e).toMatchObject({ ventas: 0, margenBruto: null, equilibrio: null, utilidadNeta: -100000 });

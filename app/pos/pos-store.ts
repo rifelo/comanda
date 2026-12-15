@@ -16,6 +16,7 @@
  *    live catalog ids. A typed fallback input is always available.
  */
 
+import { bolsasDomicilio, EMPAQUE_DOMICILIO_SKU } from "@/lib/pos/empaque";
 import { pedidosNuevos, sonarAlerta } from "@/lib/pos/alerta";
 import type { FiltroTemp } from "@/lib/pos/temperatura";
 import * as React from "react";
@@ -105,6 +106,32 @@ export interface TranscriptLine {
   text: string;
   time: string;
 }
+export interface DomicilioPos {
+  nombre: string;
+  direccion: string;
+  telefono: string;
+  /** What the courier charges — the café pays it (delivery is free for customers since 14-dic). */
+  costo: number | null;
+}
+/** What's still missing for a register delivery to go out (empty = complete). */
+export function faltaDomicilio(d: DomicilioPos | null): string[] {
+  if (!d) return [];
+  const f: string[] = [];
+  if (!d.nombre.trim()) f.push("quién recibe");
+  if (d.direccion.trim().length < 3) f.push("dirección");
+  if (d.telefono.replace(/\D/g, "").length < 7) f.push("teléfono");
+  if (d.costo == null) f.push("cuánto cobra el domiciliario");
+  return f;
+}
+const domicilioPayload = (s: Pick<PosState, "orderType" | "domicilio" | "customerName">) =>
+  s.orderType === "domicilio" && s.domicilio && !faltaDomicilio(s.domicilio).length
+    ? {
+        domicilio: { nombre: s.domicilio.nombre.trim(), direccion: s.domicilio.direccion.trim(), telefono: s.domicilio.telefono.trim(), costo: s.domicilio.costo ?? 0 },
+        // Who receives it names the order when the cashier didn't (labels, Pendientes, the courier's message).
+        ...(s.customerName.trim() ? {} : { customerName: s.domicilio.nombre.trim() }),
+      }
+    : {};
+
 export interface PosState {
   order: OrderLine[];
   orderType: "aqui" | "llevar" | "domicilio";
@@ -171,6 +198,8 @@ export interface PosState {
   customerName: string;
   /** The barista brings it to the customer («Se lo llevamos»). No tables: self-service. */
   seLoLlevamos: boolean;
+  /** A delivery taken at the register (orderType "domicilio"): who receives it, where, phone, what the courier charges. */
+  domicilio: DomicilioPos | null;
   /** Approval number typed from the datáfono voucher (optional). */
   approvalCode: string;
   /** The order's roster, in chip order. May hold someone with no line yet. */
@@ -282,6 +311,7 @@ export const POS_INITIAL: PosState = {
   ticketOpen: false,
   customerName: "",
   seLoLlevamos: false,
+  domicilio: null,
   approvalCode: "",
   people: [],
   activePerson: null,
@@ -516,7 +546,7 @@ export function removeLine(idx: number) {
   posStore.set((s) => ({ ...s, order: s.order.filter((_, k) => k !== idx), sent: false, sheet: null }));
 }
 export function clearTicket() {
-  posStore.set((s) => ({ ...s, order: [], customerName: "", seLoLlevamos: false, approvalCode: "", people: [], activePerson: null, note: "", noteSinGluten: false, sent: false, sheet: null, view: "sale", tendered: null, ticketOpen: false }));
+  posStore.set((s) => ({ ...s, order: [], customerName: "", seLoLlevamos: false, domicilio: null, orderType: "aqui", approvalCode: "", people: [], activePerson: null, note: "", noteSinGluten: false, sent: false, sheet: null, view: "sale", tendered: null, ticketOpen: false }));
 }
 
 // ── people at the table ─────────────────────────────────────────
@@ -834,6 +864,7 @@ export interface OutboxItem {
     /** Person in session at confirm time (PosState.person). */
     creadoPor?: string;
     seLoLlevamos?: boolean;
+    domicilio?: { nombre: string; direccion: string; telefono: string; costo: number };
     /** «Aún no llega · pagar después» (pendiente jobs only). */
     porVerificar?: "transferencia";
   };
@@ -1366,6 +1397,11 @@ export async function completeSale() {
     posStore.set({ sendError: "Quita el producto no disponible para continuar." });
     return;
   }
+  const faltan = faltaDomicilio(s.orderType === "domicilio" ? s.domicilio : null);
+  if (faltan.length) {
+    posStore.set({ sendError: `Falta en el domicilio: ${faltan.join(", ")}.` });
+    return;
+  }
   const total = ticketTotal(s);
   const tendered = s.payMethod === "efectivo" ? s.tendered ?? total : null;
   if (s.payMethod === "efectivo" && tendered !== null && tendered < total) {
@@ -1383,6 +1419,7 @@ export async function completeSale() {
     baristaId: s.barista?.id,
     creadoPor: s.person?.id,
     seLoLlevamos: s.seLoLlevamos || undefined,
+    ...domicilioPayload(s),
   };
   const payment = { method: s.payMethod, tendered, approvalCode: s.payMethod === "datafono" ? s.approvalCode.trim() || null : null };
 
@@ -1475,6 +1512,11 @@ export async function savePending(opts: { porVerificar?: boolean } = {}) {
       posStore.set({ sendError: "Quita el producto no disponible para continuar." });
       return;
     }
+    const faltan = faltaDomicilio(s.orderType === "domicilio" ? s.domicilio : null);
+    if (faltan.length) {
+      posStore.set({ sendError: `Falta en el domicilio: ${faltan.join(", ")}.` });
+      return;
+    }
     const total = orderTotal(s.order, s.catalog);
     const job: OutboxItem = {
       id: newJobId(), kind: "pendiente", status: "sending", error: null, createdAt: Date.now(),
@@ -1488,6 +1530,7 @@ export async function savePending(opts: { porVerificar?: boolean } = {}) {
         baristaId: s.barista?.id,
         creadoPor: s.person?.id,
         seLoLlevamos: s.seLoLlevamos || undefined,
+        ...domicilioPayload(s),
         porVerificar,
       },
       snapshot: { order: s.order, people: s.people, customerName: s.customerName, total, change: 0 },
@@ -1520,6 +1563,11 @@ async function persistPending(porVerificar?: "transferencia"): Promise<{ ok: tru
     posStore.set({ sendError: "Quita el producto no disponible para continuar." });
     return { ok: false };
   }
+  const faltan = faltaDomicilio(s.orderType === "domicilio" ? s.domicilio : null);
+  if (faltan.length) {
+    posStore.set({ sendError: `Falta en el domicilio: ${faltan.join(", ")}.` });
+    return { ok: false };
+  }
   posStore.set({ sending: true, sendError: null });
   const res = await safeAction(guardarPendiente({
     ordenId: s.pending?.id,
@@ -1531,6 +1579,7 @@ async function persistPending(porVerificar?: "transferencia"): Promise<{ ok: tru
     note: s.note.trim() || undefined,
     creadoPor: s.person?.id,
     seLoLlevamos: s.seLoLlevamos,
+    ...domicilioPayload(s),
     ...(porVerificar && !s.pending ? { porVerificar } : {}),
   }));
   if (!res.ok) {
@@ -1829,6 +1878,9 @@ function loadPending(o: PendingOrder, mode: "edit" | "charge") {
     activePerson: null,
     note: o.note,
     orderType: o.orderType,
+    domicilio: o.orderType === "domicilio" && o.canal !== "whatsapp"
+      ? { nombre: o.customerName ?? "", direccion: o.direccion ?? "", telefono: (o.telefonoRecibe ?? "").replace(/^57(?=3\d{9}$)/, ""), costo: o.domicilioCop ?? null }
+      : null,
     noteSinGluten: o.sinGluten,
     pending: { id: o.id, folio: o.folio, total: o.total, mode, paid: o.paid, pagos: o.pagos, items: o.items, people: rebuildPeople(o) },
     split: false,
@@ -1868,6 +1920,39 @@ export function payShare(target: SplitTarget, method: PayMethod) {
 /** Toggle «Se lo llevamos» on the ticket. */
 export function setSeLoLlevamos(v: boolean) {
   posStore.set({ seLoLlevamos: v });
+}
+/** Turn the ticket into a delivery (empty form) or back to a normal sale. */
+export function setDomicilio(on: boolean) {
+  posStore.set((s) => ({
+    ...s,
+    orderType: on ? "domicilio" : "aqui",
+    domicilio: on ? (s.domicilio ?? { nombre: s.customerName, direccion: "", telefono: "", costo: null }) : null,
+    seLoLlevamos: on ? false : s.seLoLlevamos,
+  }));
+  ajustarEmpaque();
+}
+export function editDomicilio(patch: Partial<DomicilioPos>) {
+  posStore.set((s) => (s.domicilio ? { ...s, domicilio: { ...s.domicilio, ...patch } } : s));
+}
+/**
+ * A delivery pays its packaging: one «Empaque domicilio» (EM-001) per 4 drinks,
+ * kept in step with the ticket (removed when it stops being a delivery).
+ */
+export function ajustarEmpaque() {
+  posStore.set((s) => {
+    const emp = s.catalog.menu.find((p) => p.sku === EMPAQUE_DOMICILIO_SKU);
+    if (!emp) return s;
+    const bebidas = s.order.reduce((n, l) => (l.kind === "item" && l.id !== emp.id && s.catalog.byId[l.id]?.empaque === "bebida" ? n + l.qty : n), 0);
+    const quiere = s.orderType === "domicilio" ? bolsasDomicilio(bebidas) : 0;
+    const i = s.order.findIndex((l) => l.kind === "item" && l.id === emp.id);
+    const tiene = i >= 0 ? s.order[i].qty : 0;
+    if (tiene === quiere) return s;
+    let order: OrderLine[];
+    if (quiere === 0) order = s.order.filter((_, k) => k !== i);
+    else if (i >= 0) order = s.order.map((l, k) => (k === i ? { ...l, qty: quiere } : l));
+    else order = [...s.order, { ...posMakeLine(emp, s.catalog), qty: quiere }];
+    return { ...s, order };
+  });
 }
 /** Void a pending order; if it was loaded in the ticket, clear the ticket too. */
 export async function cancelPending(id: string, motivo?: string) {

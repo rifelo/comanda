@@ -67,6 +67,8 @@ export interface RentabilidadDia {
   margenBruto: number | null;
   comision: { monto: number; estimada: boolean; base: number };
   otrosGastos: number;
+  /** What the café paid couriers that day (a cost that grows with deliveries). */
+  domicilios: { pedidos: number; monto: number };
   fijos: { dia: number; mes: number; diasMes: number; mesFuente: string | null };
   utilidadNeta: number;
   /** Sales needed to cover the fee, the other expenses and the fixed share at today's margin; null when the margin is ≤ 0. */
@@ -94,6 +96,8 @@ export function rentabilidadDia(input: {
   /** The day's expenses, fixed ones included (they are left out and spread instead). */
   gastosDia: ReadonlyArray<{ categoria: CategoriaGasto; monto: number }>;
   fijos: { dia: number; mes: number; diasMes: number; mesFuente: string | null };
+  /** Couriers the café paid that day (delivery is free for customers since 14-dic). */
+  domicilios?: { pedidos: number; monto: number };
 }): RentabilidadDia {
   const por = new Map<string, ProductoRentable>();
   for (const it of input.items) {
@@ -138,10 +142,11 @@ export function rentabilidadDia(input: {
     ? { monto: comisionReg, estimada: false, base: input.cobrosNoEfectivo }
     : { monto: comisionBold(input.cobrosNoEfectivo).total, estimada: true, base: input.cobrosNoEfectivo };
   const otrosGastos = round2(input.gastosDia.filter((g) => g.categoria !== "comisiones" && !CATEGORIAS_FIJAS.has(g.categoria)).reduce((s, g) => s + g.monto, 0));
-  const utilidadNeta = Math.round(utilidadBruta - comision.monto - otrosGastos - input.fijos.dia);
+  const domicilios = input.domicilios ?? { pedidos: 0, monto: 0 };
+  const utilidadNeta = Math.round(utilidadBruta - comision.monto - domicilios.monto - otrosGastos - input.fijos.dia);
 
-  // Break-even at today's mix: the fee scales with sales (as a share of them), the rest does not.
-  const tasaComision = ventas > 0 ? comision.monto / ventas : 0;
+  // Break-even at today's mix: the fee and the couriers scale with sales (as a share of them), the rest does not.
+  const tasaComision = ventas > 0 ? (comision.monto + domicilios.monto) / ventas : 0;
   const contribucion = ventas > 0 ? utilidadBruta / ventas - tasaComision : 0;
   const equilibrio = contribucion > 0 ? Math.round((otrosGastos + input.fijos.dia) / contribucion) : null;
 
@@ -155,6 +160,7 @@ export function rentabilidadDia(input: {
     margenBruto: pct(utilidadBruta, ventas),
     comision,
     otrosGastos,
+    domicilios,
     fijos: input.fijos,
     utilidadNeta,
     equilibrio,

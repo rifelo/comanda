@@ -10,7 +10,7 @@ import * as React from "react";
 import { posMoney } from "@/lib/pos/types";
 import { claveNombre, partesCoincidencia, sugerirNombres, type NombreFrecuente } from "@/lib/pos/nombres";
 import { sugerenciasEfectivo } from "@/lib/pos/efectivo";
-import { useCatalog, usePos, posStore, orderTotal, modLinePrice, modSummary, clearTicket, nameTicket, renamePerson, removePerson, startTender, savePending, discardPendingEdit, setSeLoLlevamos, nombrarUna, changeQty, setLineSingle, quickCash, type OrderLine } from "../pos-store";
+import { useCatalog, usePos, posStore, orderTotal, modLinePrice, modSummary, clearTicket, nameTicket, renamePerson, removePerson, startTender, savePending, discardPendingEdit, setSeLoLlevamos, setDomicilio, editDomicilio, ajustarEmpaque, faltaDomicilio, nombrarUna, changeQty, setLineSingle, quickCash, type OrderLine } from "../pos-store";
 import { relaysLabels, type PrinterStatus } from "@/lib/printer/serial";
 import { C, F } from "./theme";
 
@@ -121,7 +121,11 @@ export function Ticket() {
   const [noteOpen, setNoteOpen] = React.useState(false);
   const editing = s.pending?.mode === "edit" ? s.pending : null;
   const hasMissing = s.order.some((l) => l.missing);
-  const canSend = s.order.length > 0 && !s.sending && !hasMissing;
+  const faltan = faltaDomicilio(s.orderType === "domicilio" ? s.domicilio : null);
+  const canSend = s.order.length > 0 && !s.sending && !hasMissing && !faltan.length;
+  // A delivery keeps its «Empaque domicilio» line in step with the drinks.
+  const firma = s.order.map((l) => `${l.id}:${l.qty}`).join(",");
+  React.useEffect(() => { ajustarEmpaque(); }, [firma, s.orderType]);
   const comboSaved = s.order.filter((l) => l.kind === "combo").reduce((acc, l) => acc + (catalog.comboById[l.id]?.saving ?? 0) * l.qty, 0);
   const listRef = React.useRef<HTMLDivElement>(null);
   const prevCount = React.useRef(s.order.length);
@@ -159,6 +163,7 @@ export function Ticket() {
             <>
               <div ref={listRef} className="tk-lines scroll">
                 {s.order.map((l, i) => <LineaRapida key={i} idx={i} line={l} />)}
+                {s.orderType === "domicilio" && s.domicilio && <FormDomicilio d={s.domicilio} faltan={faltan} />}
               </div>
               {(noteOpen || s.note) && (
                 <textarea
@@ -174,8 +179,13 @@ export function Ticket() {
               )}
               {/* The extras, small and out of the list's way. */}
               <div className="tk-tools">
-                <button type="button" className={"btn ghost sm" + (s.seLoLlevamos ? " on" : "")} aria-pressed={s.seLoLlevamos} onClick={() => setSeLoLlevamos(!s.seLoLlevamos)}>
-                  {s.seLoLlevamos ? "✓ Se lo llevamos" : "Llevar"}
+                {s.orderType !== "domicilio" && (
+                  <button type="button" className={"btn ghost sm" + (s.seLoLlevamos ? " on" : "")} aria-pressed={s.seLoLlevamos} onClick={() => setSeLoLlevamos(!s.seLoLlevamos)}>
+                    {s.seLoLlevamos ? "✓ Se lo llevamos" : "Llevar"}
+                  </button>
+                )}
+                <button type="button" className={"btn ghost sm" + (s.orderType === "domicilio" ? " on" : "")} aria-pressed={s.orderType === "domicilio"} onClick={() => setDomicilio(s.orderType !== "domicilio")}>
+                  {s.orderType === "domicilio" ? "✓ Domicilio" : "Domicilio"}
                 </button>
                 <button type="button" className="btn ghost sm" onClick={() => { if (noteOpen || s.note) { posStore.set({ note: "" }); setNoteOpen(false); } else setNoteOpen(true); }}>
                   {noteOpen || s.note ? "Quitar nota" : "Nota"}
@@ -482,3 +492,38 @@ export function qtyOnTicket(order: ReadonlyArray<OrderLine>): Record<string, num
   return out;
 }
 
+
+const COSTOS_DOMICILIO = [5000, 6000, 7000, 8000, 10000];
+
+/** A delivery taken at the register: what the courier needs. The café pays the courier. */
+function FormDomicilio({ d, faltan }: { d: NonNullable<ReturnType<typeof usePos>["domicilio"]>; faltan: string[] }) {
+  const otro = d.costo != null && !COSTOS_DOMICILIO.includes(d.costo);
+  return (
+    <div className="tk-dom" style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 8, padding: 10, border: "1px solid var(--line, #e5e5e5)", borderRadius: 12 }}>
+      <span className="qc-l">Domicilio · gratis para el cliente</span>
+      <div style={{ display: "flex", gap: 6 }}>
+        <input className="field" value={d.nombre} onChange={(e) => editDomicilio({ nombre: e.target.value })} placeholder="Quién recibe" aria-label="Quién recibe" maxLength={80} style={{ flex: 1, minWidth: 0, height: 44 }} />
+        <input className="field" value={d.telefono} inputMode="tel" onChange={(e) => editDomicilio({ telefono: e.target.value.replace(/[^\d +]/g, "").slice(0, 20) })} placeholder="Teléfono" aria-label="Teléfono" style={{ width: 140, height: 44 }} />
+      </div>
+      <input className="field" value={d.direccion} onChange={(e) => editDomicilio({ direccion: e.target.value })} placeholder="Dirección y barrio o referencia" aria-label="Dirección" maxLength={300} style={{ height: 44 }} />
+      <span className="qc-l">Cuánto cobra el domiciliario (lo paga el café)</span>
+      <div className="chips" role="group" aria-label="Valor del domicilio">
+        {COSTOS_DOMICILIO.map((v) => (
+          <button key={v} type="button" className="chip" aria-pressed={d.costo === v} onClick={() => editDomicilio({ costo: v })}>
+            <span className="ui-money">{posMoney(v)}</span>
+          </button>
+        ))}
+        <input
+          className="field"
+          inputMode="numeric"
+          placeholder="Otro"
+          aria-label="Otro valor del domicilio"
+          value={otro ? String(d.costo) : ""}
+          onChange={(e) => { const n = e.target.value.replace(/\D/g, "").slice(0, 6); editDomicilio({ costo: n ? Number(n) : null }); }}
+          style={{ width: 96, height: 40 }}
+        />
+      </div>
+      {faltan.length > 0 && <span role="alert" style={{ fontSize: 13, color: "var(--late)", fontWeight: 600 }}>Falta: {faltan.join(", ")}</span>}
+    </div>
+  );
+}

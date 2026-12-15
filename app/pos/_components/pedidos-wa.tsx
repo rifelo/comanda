@@ -207,7 +207,7 @@ function Acciones({ o, paso, domiciliarios, compacto }: { o: PosOrder; paso: Pas
       </div>
     );
   }
-  const contactos = paso.tipo === "domicilio" && (e === "listo" || !compacto) ? <Contactar o={o} domiciliarios={compacto ? domiciliarios.slice(0, 1) : domiciliarios} /> : null;
+  const contactos = paso.tipo === "domicilio" && (e === "listo" || e === "en_preparacion" || e === "en_camino" || !compacto) ? <Contactar o={o} domiciliarios={compacto ? domiciliarios.slice(0, 1) : domiciliarios} /> : null;
   if (e === "en_preparacion" || e === "aceptado") {
     if (paso.tipo === "cercano") return <button type="button" className="btn wa-btn" disabled={busy} onClick={() => void correr(() => marcarEnCaminoWhatsapp({ ordenId: o.id }))}>Listo · llevarlo</button>;
     return (
@@ -237,7 +237,7 @@ function Acciones({ o, paso, domiciliarios, compacto }: { o: PosOrder; paso: Pas
   );
 }
 
-function Contactar({ o, domiciliarios }: { o: PosOrder; domiciliarios: { nombre: string; numero: string }[] }) {
+export function Contactar({ o, domiciliarios }: { o: PosOrder; domiciliarios: { nombre: string; numero: string }[] }) {
   const direccionCafe = usePos().catalog.pago.direccionCafe ?? null;
   if (!domiciliarios.length) return <span className="wa-nota">Agrega domiciliarios en Ajustes › Sede</span>;
   return (

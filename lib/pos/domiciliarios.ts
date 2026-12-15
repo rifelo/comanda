@@ -40,6 +40,13 @@ export type PedidoDomicilio = {
   pagado: boolean;
 };
 
+/** «573001112233» → «300 111 2233» (a Colombian mobile as people write it). */
+export function telefonoLegible(t: string): string {
+  const d = t.replace(/\D/g, "");
+  const local = d.length === 12 && d.startsWith("573") ? d.slice(2) : d;
+  return local.length === 10 ? `${local.slice(0, 3)} ${local.slice(3, 6)} ${local.slice(6)}` : t;
+}
+
 const pesos = (n: number) => "$" + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 
 /**
@@ -56,7 +63,7 @@ export function mensajeDomiciliario(d: Domiciliario, p: PedidoDomicilio, cafe = 
     `Pedido ${p.folio}: ${p.items.map((i) => `${i.qty} × ${i.name}`).join(", ")}`,
     `Recibe: ${p.cliente || "(confirmar)"}`,
     `Dirección: ${p.direccion ?? "(confirmar con el cliente)"}`,
-    `Teléfono: ${p.telefono ?? "(confirmar)"}`,
+    `Teléfono: ${p.telefono ? telefonoLegible(p.telefono) : "(confirmar)"}`,
     p.pagado ? `Ya está pago (${pesos(p.total)}): no hay que cobrarle nada` : `Cobrar al entregar: ${pesos(p.total)}`,
     `El domicilio lo paga ${cafe}`,
     "Por favor confírmanos cuando lo entregues",

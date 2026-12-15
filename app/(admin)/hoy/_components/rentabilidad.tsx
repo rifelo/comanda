@@ -48,6 +48,7 @@ export function Rentabilidad({ r, esHoy }: { r: RentabilidadDia; esHoy: boolean 
             value={`−${money(r.comision.monto)}`}
             tone="var(--late)"
           />
+          {r.domicilios.monto > 0 ? <Fila label={`Domicilios (${r.domicilios.pedidos})`} hint="lo que el café les pagó a los domiciliarios" value={`−${money(r.domicilios.monto)}`} tone="var(--late)" /> : null}
           {r.otrosGastos > 0 ? <Fila label="Otros gastos del día" hint="los de Gastos, sin arriendo, servicios ni nómina" value={`−${money(r.otrosGastos)}`} tone="var(--late)" /> : null}
           <Fila
             label="Costos fijos del día"
