@@ -192,14 +192,19 @@ export function agradece(texto: string): boolean {
  * menu order 0 %, a question «…?» 12 %, a «sí»/«ok» 27 %, other text 26–32 %,
  * a bare greeting 39 % (and only 47 % by 15 s: most people who greet then
  * wait for us). A message that comes anyway is still caught: the reply is
- * redone or cut (hayMensajeNuevo). Owner, 14-dic: speed first — greeting 3 s, every other text 2 s, menu order 1 s.
+ * redone or cut (hayMensajeNuevo). 14-dic the owner tried 3 s / 2 s / 1 s; on
+ * 15-dic ~22 % of the replies landed while the customer was still typing and
+ * felt robotic («too fast»), so: greeting 8 s, other text 7 s, a question or a
+ * short «sí/ok/listo/gracias» 4–5 s, menu order 2 s.
  */
 export function esperaRafagaMs(texto: string | null | undefined): number {
   const crudo = (texto ?? "").trim();
   const t = crudo.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-zñ ]+/g, " ").replace(/\s+/g, " ").trim();
-  if (esPedidoDelMenu(crudo)) return 1_000;
-  if (/^(?:(?:hola|holi|ola|buenas|buen dia|buenos dias|buenas tardes|buenas noches|buen diaa|que mas|oye|doc|vecina?|veci|una pregunta|pregunta|disculpa|disculpe)\s?)+$/.test(t)) return 3_000;
-  return 2_000;
+  if (esPedidoDelMenu(crudo)) return 2_000;
+  if (/^(?:(?:hola|holi|ola|buenas|buen dia|buenos dias|buenas tardes|buenas noches|buen diaa|que mas|oye|doc|vecina?|veci|una pregunta|pregunta|disculpa|disculpe)\s?)+$/.test(t)) return 8_000;
+  if (/^(?:(?:s+i+|si senor|sisas|ok+|okey|vale|dale|listo|perfecto|de una|claro|bueno|gracias|muchas gracias|mil gracias|por favor|porfa|porfis)\s?)+$/.test(t)) return 4_000;
+  if (/\?\s*$/.test(crudo)) return 5_000;
+  return 7_000;
 }
 
 const sinTildes = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
