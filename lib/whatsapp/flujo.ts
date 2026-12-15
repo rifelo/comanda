@@ -174,9 +174,10 @@ export function textoDomicilio(cop: number | null | undefined, transferido: bool
   if (cop == null) return null;
   if (cop === 0) return "Sin costo";
   const v = pesosCop(cop);
+  // Orders from before 14-dic, when the customer paid the courier.
   if (transferido === true) return `${v} · vino en la transferencia: se lo pagamos al domiciliario`;
   if (transferido === false) return `${v} · el cliente se lo paga al domiciliario`;
-  return `${v} · el cliente lo suma a la transferencia o se lo paga al domiciliario`;
+  return `${v} · lo paga el café al domiciliario`;
 }
 
 /** «gracias», «muchas gracias», «mil gracias», «Dios le pague»… */
@@ -271,7 +272,7 @@ export function separarPregunta(texto: string): { resto: string; pregunta: strin
 /** The reply after creating an order, when the model wrote none. */
 export function textoPedidoCreado(folio: string, domicilio: boolean): string {
   return domicilio
-    ? `Listo, tu pedido es el ${folio}, en un momento te confirmamos el valor del domicilio y los datos de pago`
+    ? `Listo, tu pedido es el ${folio}, en un momento lo revisamos y te confirmamos para hacer el pago`
     : `Listo, tu pedido es el ${folio}, ya te confirmamos que esté en preparación`;
 }
 

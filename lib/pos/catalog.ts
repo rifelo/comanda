@@ -59,6 +59,7 @@ export async function getPosCatalog({
     vendidas,
     { data: optRecetaRows },
     nombres,
+    { data: numeroRows },
   ] = await Promise.all([
     supabase
       .from("productos")
@@ -102,6 +103,8 @@ export async function getPosCatalog({
       .select("option_id, ingrediente_id, reemplaza_id, qty, ingredientes!modifier_option_receta_ingrediente_id_fkey(name, unit), reemplaza:ingredientes!modifier_option_receta_reemplaza_id_fkey(name)")
       .eq("organization_id", organizationId),
     getNombres(supabase, organizationId),
+    // Where couriers pick orders up (the café's WhatsApp number keeps the address).
+    supabase.from("whatsapp_numeros").select("direccion, agente_activo").eq("organization_id", organizationId),
   ]);
 
   // ── categories: resolve each product's top-level tab + sub label ──────────
@@ -332,6 +335,10 @@ export async function getPosCatalog({
       transferenciaTitular: txt(org.transferencia_titular),
       datafonoLiquidacion: txt(org.datafono_liquidacion),
       domiciliarios: leerDomiciliarios(txt(org.domiciliarios)),
+      direccionCafe:
+        (((numeroRows ?? []) as { direccion: string | null; agente_activo: boolean | null }[])
+          .sort((a, b) => Number(!!b.agente_activo) - Number(!!a.agente_activo))
+          .find((r) => r.direccion?.trim())?.direccion ?? "").trim() || null,
     },
     recibo: { encabezado: txt(org.recibo_encabezado), pie: txt(org.recibo_pie), logo: txt(org.recibo_logo_url), nombre: txt(org.recibo_nombre) },
   };

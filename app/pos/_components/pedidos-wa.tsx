@@ -238,6 +238,7 @@ function Acciones({ o, paso, domiciliarios, compacto }: { o: PosOrder; paso: Pas
 }
 
 function Contactar({ o, domiciliarios }: { o: PosOrder; domiciliarios: { nombre: string; numero: string }[] }) {
+  const direccionCafe = usePos().catalog.pago.direccionCafe ?? null;
   if (!domiciliarios.length) return <span className="wa-nota">Agrega domiciliarios en Ajustes › Sede</span>;
   return (
     <>
@@ -245,7 +246,7 @@ function Contactar({ o, domiciliarios }: { o: PosOrder; domiciliarios: { nombre:
         <a
           key={d.numero}
           className="btn ghost wa-btn"
-          href={enlaceWhatsapp(d.numero, mensajeDomiciliario(d, { folio: o.folio, cliente: orderName(o), telefono: o.telefonoRecibe ?? o.customerPhone ?? null, direccion: o.direccion ?? null, items: o.items, total: o.total, pagado: o.status === "pagada" }))}
+          href={enlaceWhatsapp(d.numero, mensajeDomiciliario(d, { folio: o.folio, cliente: orderName(o), telefono: o.telefonoRecibe ?? o.customerPhone ?? null, direccion: o.direccion ?? null, items: o.items, total: o.total, pagado: o.status === "pagada" }, "PA'YO", direccionCafe))}
           target="_blank"
           rel="noopener noreferrer"
         >

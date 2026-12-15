@@ -167,6 +167,8 @@ export interface PosPagoInfo {
   datafonoLiquidacion: string | null;
   /** The café's couriers (organizations.domiciliarios), for «Contactar domiciliario». */
   domiciliarios?: { nombre: string; numero: string }[];
+  /** The café's address, where the courier picks the order up. */
+  direccionCafe?: string | null;
 }
 
 /** A barista the register can credit a sale to (ordenes.barista_id). */

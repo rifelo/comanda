@@ -967,9 +967,9 @@ export function notaAviso(a: {
       ? "Ya le mandamos los datos de pago en la conversación: NO le digas que paga " + cuando + "; si en la conversación quedó que paga por transferencia y todavía no mandó el comprobante, recuérdale con cariño que nos lo mande cuando la haga."
       : "Si en la conversación quedó que paga por transferencia (QR, Nequi, llaves), no le digas que paga " + cuando + "; si no, dile que paga " + cuando + " solo si aún no se lo dijimos.";
   const tono = "Escríbele como parte del equipo, con calidez humana y cercana, en UN solo mensaje corto, sin repetir el resumen del pedido, el total ni los datos de pago que ya le dimos. Solo da este aviso: no le contestes lo último que escribió el cliente (eso lo responde otro mensaje).";
-  const dom = a.domicilioCop && a.total != null
-    ? `El domicilio vale ${pesosCop(a.domicilioCop)}: puede sumarlo a la transferencia (en total ${pesosCop(a.total + a.domicilioCop)}) o transferir solo los productos (${pesosCop(a.total)}) y pagarle el domicilio al domiciliario al recibir.`
-    : "";
+  // Delivery is free for the customer since 14-dic (the café pays the courier):
+  // the fee the barista sets is the café's cost and is never mentioned.
+  const dom = "";
   if (a.extra === "cambio_aplicado") {
     return `Ya agregamos al pedido ${a.folio} el cambio que pidió (${a.cambio ?? "su cambio"}); ahora el pedido es ${a.items} y el total queda en ${pesosCop(a.total ?? 0)}. Confírmaselo con alegría en una frase, con el total nuevo. ${tono}`;
   }
@@ -984,7 +984,7 @@ export function notaAviso(a: {
       }
       // Nothing new to say if the agent already gave the payment details.
       if (a.pagosYaEnviados) return null;
-      return `Aceptamos el pedido ${a.folio} (${a.items}, a domicilio). Dile algo como «Super, recibimos tu pedido, es el ${a.folio}, estamos confirmando tu pago para empezar a prepararlo».${a.pagos ? ` Compártele al final los datos de transferencia tal cual (el sistema los manda en un mensaje aparte):\n${a.pagos}` : ""} ${tono}`;
+      return `Aceptamos el pedido ${a.folio} (${a.items}, a domicilio; el domicilio es gratis, no le cobres envío). Dile algo como «Super, recibimos tu pedido, es el ${a.folio}, estamos confirmando tu pago para empezar a prepararlo».${a.total != null ? ` Lo que transfiere es ${pesosCop(a.total)}.` : ""}${a.pagos ? ` Compártele al final los datos de transferencia tal cual (el sistema los manda en un mensaje aparte):\n${a.pagos}` : ""} ${tono}`;
     case "en_preparacion":
     case "aceptado":
       if (a.cercano) return `El pedido ${a.folio} (${a.items}) ya está en preparación y en unos minutos se lo llevamos a su punto (${a.direccion ?? "el que dijo"}; nómbralo como lo dijo el cliente), sin costo. ${pagoAlRecibir(a, "al recibirlo")} Este mensaje es la confirmación, no digas «te confirmamos». ${tono}`;
@@ -998,7 +998,7 @@ export function notaAviso(a: {
         : null;
     case "en_camino":
       if (a.cercano) return `El pedido ${a.folio} ya va en camino a su punto (${a.direccion ?? "el que dijo"}; nómbralo como lo dijo el cliente): uno de nosotros se lo lleva ahora mismo. Cuéntaselo con alegría y cercanía, sin volver a decir que es sin costo ni que paga al recibir. ${tono}`;
-      return `El pedido ${a.folio} ya salió con nuestro domiciliario hacia ${a.direccion ?? "su dirección"}. Cuéntale que ya va en camino, con alegría y cercanía (p. ej. «Tu pedido ya va en camino 🛵 nuestro domiciliario va para allá, que lo disfrutes mucho»).${a.domicilioCop && a.domicilioTransferido === false ? ` Recuérdale en la misma frase que el domicilio (${pesosCop(a.domicilioCop)}) se lo paga al domiciliario.` : ""} ${tono}`;
+      return `El pedido ${a.folio} ya salió con nuestro domiciliario hacia ${a.direccion ?? "su dirección"}. Cuéntale que ya va en camino, con alegría y cercanía (p. ej. «Tu pedido ya va en camino 🛵 nuestro domiciliario va para allá, que lo disfrutes mucho»).${tono}`;
     case "rechazado":
       return `No podemos preparar el pedido ${a.folio} (${a.items}). Motivo que dejó el barista: ${a.motivo ?? "otro"}${a.detalle ? ` — ${a.detalle}` : ""}. Escríbele, como parte del equipo: discúlpate con calidez, explícale el motivo con tus palabras y sin tecnicismos, dile que vamos a mejorar el servicio, y recomiéndale una alternativa del menú que sí esté disponible y se parezca a lo que pidió (si el motivo es mucha demanda, ofrece prepararlo un poco más tarde). Pregúntale si quiere que se la preparemos. Dos o tres mensajes cortos. Si en la conversación alguien del equipo ya le explicó y el cliente ya contestó (p. ej. «entonces no traiga nada»), no le ofrezcas nada más: solo una disculpa corta y cálida.`;
     default:

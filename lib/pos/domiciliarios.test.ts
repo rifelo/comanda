@@ -23,11 +23,14 @@ describe("mensajeDomiciliario", () => {
   it("has what the courier needs", () => {
     const m = mensajeDomiciliario({ nombre: "Danny", numero: "573144695514" }, p);
     expect(m).toContain("Hola Danny");
-    expect(m).toContain("Recibe: Karl · Tel 573123779085");
+    expect(m).toContain("Pedido A-1950: 1 × Milo frío");
+    expect(m).toContain("Recibe: Karl");
+    expect(m).toContain("Teléfono: 573123779085");
     expect(m).toContain("Dirección: Carrera 14 #33 B-04");
-    expect(m).toContain("Productos: 1 × Milo frío");
-    expect(m).toContain("ya pagó $7.000 por transferencia");
-    expect(m).toContain("El domicilio te lo pagamos desde PA'YO por transferencia");
+    expect(m).toContain("Ya está pago ($7.000): no hay que cobrarle nada");
+    expect(m).toContain("El domicilio lo paga PA'YO");
+    expect(m).not.toContain("Recoger en");
+    expect(mensajeDomiciliario({ nombre: "Java", numero: "1" }, p, "PA'YO", "Cra 14 #33B-04")).toContain("Recoger en: Cra 14 #33B-04");
     expect(mensajeDomiciliario({ nombre: "Danny (9 a. m.–10 p. m.)", numero: "1" }, p)).toContain("Hola Danny,");
     expect(mensajeDomiciliario({ nombre: "Danny", numero: "1" }, { ...p, pagado: false })).toContain("Cobrar al entregar: $7.000");
   });

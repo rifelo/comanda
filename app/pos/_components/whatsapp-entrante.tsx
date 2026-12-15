@@ -171,7 +171,7 @@ function Tarjeta({ o, ahora, quedan, onLuego }: { o: PosOrder; ahora: number; qu
 
         {!rechazando && tipo === "domicilio" ? (
           <div className="wa-domicilio">
-            <label className="label" htmlFor="wa-domicilio">Valor del domicilio</label>
+            <label className="label" htmlFor="wa-domicilio">Cuánto cobra el domiciliario</label>
             <div className="chips" role="group" aria-label="Valores frecuentes">
               {[5000, 6000, 7000, 8000, 10000].map((v) => (
                 <button key={v} type="button" className="chip" aria-pressed={domicilioCop === v} onClick={() => setDomicilio(String(v))}>
@@ -190,8 +190,8 @@ function Tarjeta({ o, ahora, quedan, onLuego }: { o: PosOrder; ahora: number; qu
             </div>
             <span className="muted" style={{ fontSize: 14 }}>
               {domicilioCop != null
-                ? `Le decimos al cliente: domicilio ${money(domicilioCop)}, total ${money(o.total + domicilioCop)} si lo suma a la transferencia, o se lo paga al domiciliario.`
-                : "Lo cotiza el domiciliario. Se lo decimos al cliente con los datos de pago."}
+                ? `Lo paga el café: el cliente no paga envío, transfiere ${money(o.total)}.`
+                : "Lo cotiza el domiciliario. Lo paga el café: al cliente el domicilio le sale gratis."}
             </span>
           </div>
         ) : null}

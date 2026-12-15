@@ -42,17 +42,24 @@ export type PedidoDomicilio = {
 
 const pesos = (n: number) => "$" + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 
-/** What the courier needs, ready to send. */
-export function mensajeDomiciliario(d: Domiciliario, p: PedidoDomicilio, cafe = "PA'YO"): string {
+/**
+ * What the courier needs, ready to send — the café's own template (14-dic,
+ * Java Delivery chat): where to pick it up, order number and products, who
+ * receives, address and phone, what to collect, and that the café pays the
+ * delivery (free for customers since 14-dic).
+ */
+export function mensajeDomiciliario(d: Domiciliario, p: PedidoDomicilio, cafe = "PA'YO", recogida: string | null = null): string {
   const nombre = d.nombre.replace(/\s*\(.*\)\s*$/, "");
   return [
-    `Hola ${nombre}, hay un domicilio de ${cafe} 🛵`,
-    `Pedido ${p.folio}`,
-    `Recibe: ${p.cliente || "(confirmar)"}${p.telefono ? ` · Tel ${p.telefono}` : ""}`,
+    `Hola ${nombre}, nuevo domicilio de ${cafe} 🛵`,
+    ...(recogida ? [`Recoger en: ${recogida}`] : []),
+    `Pedido ${p.folio}: ${p.items.map((i) => `${i.qty} × ${i.name}`).join(", ")}`,
+    `Recibe: ${p.cliente || "(confirmar)"}`,
     `Dirección: ${p.direccion ?? "(confirmar con el cliente)"}`,
-    `Productos: ${p.items.map((i) => `${i.qty} × ${i.name}`).join(", ")}`,
-    p.pagado ? `El cliente ya pagó ${pesos(p.total)} por transferencia ✅, no hay que cobrarle` : `Cobrar al entregar: ${pesos(p.total)}`,
-    `El domicilio te lo pagamos desde ${cafe} por transferencia`,
+    `Teléfono: ${p.telefono ?? "(confirmar)"}`,
+    p.pagado ? `Ya está pago (${pesos(p.total)}): no hay que cobrarle nada` : `Cobrar al entregar: ${pesos(p.total)}`,
+    `El domicilio lo paga ${cafe}`,
+    "Por favor confírmanos cuando lo entregues",
   ].join("\n");
 }
 

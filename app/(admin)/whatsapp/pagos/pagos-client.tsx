@@ -69,7 +69,6 @@ function Pago({ p }: { p: PagoPorAprobar }) {
   const [visto, setVisto] = useState<Set<string>>(new Set());
   const monto = p.falta || p.total;
   // The customer may add the courier's fee to the transfer or pay it on delivery.
-  const conDomicilio = p.domicilio ? monto + p.domicilio : null;
   const correr = (accion: () => Promise<{ ok: boolean; error?: string }>, ok: string) =>
     start(async () => {
       const r = await accion();
@@ -96,7 +95,7 @@ function Pago({ p }: { p: PagoPorAprobar }) {
       <div style={{ fontSize: 15 }}>{p.items.join(", ")}</div>
       {p.domicilio ? (
         <div style={{ fontSize: 14 }}>
-          🛵 Domicilio <span className="ui-money">{pesos(p.domicilio)}</span>: puede venir sumado ({pesos(conDomicilio ?? 0)}) o pagárselo al domiciliario.
+          🛵 Domicilio <span className="ui-money">{pesos(p.domicilio)}</span>: lo paga el café, no viene en la transferencia.
         </div>
       ) : null}
       {p.direccion ? <div style={{ fontSize: 14 }}>📍 {p.direccion}{p.telefonoRecibe ? ` · recibe tel ${p.telefonoRecibe}` : ""}</div> : null}
@@ -141,7 +140,7 @@ function Pago({ p }: { p: PagoPorAprobar }) {
                 onChange={() => setVisto((v) => { const n = new Set(v); if (n.has(r)) n.delete(r); else n.add(r); return n; })}
                 style={{ width: 20, height: 20, accentColor: "var(--ok)" }}
               />
-              {r === "Monto exacto" ? `Monto exacto ${pesos(monto)}${conDomicilio ? ` o ${pesos(conDomicilio)}` : ""}` : r}
+              {r === "Monto exacto" ? `Monto exacto ${pesos(monto)}` : r}
             </label>
           ))}
         </div>
@@ -150,20 +149,10 @@ function Pago({ p }: { p: PagoPorAprobar }) {
         <p className="m-0 font-semibold" style={{ color: "var(--ok)" }}>✓ {hecho}</p>
       ) : (
         <div className="flex flex-wrap" style={{ gap: 8 }}>
-          {conDomicilio ? (
-            <>
-              <Button loading={pendiente} onClick={() => correr(() => aprobarPagoWhatsapp({ ordenId: p.id, conDomicilio: true }), "Pago aprobado con domicilio: ya está en preparación")}>
-                Llegó <span className="ui-money">{pesos(conDomicilio)}</span> · con domicilio
-              </Button>
-              <Button loading={pendiente} onClick={() => correr(() => aprobarPagoWhatsapp({ ordenId: p.id, conDomicilio: false }), "Pago aprobado: el domicilio se lo paga al domiciliario")}>
-                Llegó <span className="ui-money">{pesos(monto)}</span> · domicilio al domiciliario
-              </Button>
-            </>
-          ) : (
-            <Button loading={pendiente} onClick={() => correr(() => aprobarPagoWhatsapp({ ordenId: p.id }), "Pago aprobado: ya está en preparación")}>
-              Pago recibido · preparar
-            </Button>
-          )}
+          {/* Delivery is free for the customer since 14-dic: the transfer is the products only. */}
+          <Button loading={pendiente} onClick={() => correr(() => aprobarPagoWhatsapp({ ordenId: p.id }), "Pago aprobado: ya está en preparación")}>
+            Pago recibido · preparar
+          </Button>
           <Button variant="ghost" disabled={pendiente} onClick={() => correr(() => recordarPagoWhatsapp({ ordenId: p.id }), "Le recordamos el pago al cliente")}>
             Aún no llega · recordarle
           </Button>
