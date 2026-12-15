@@ -186,15 +186,21 @@ export function agradece(texto: string): boolean {
 
 /**
  * How long the agent waits for the customer to finish a burst before
- * answering. Measured on 14 days of chats (178 back-to-back messages):
- * 4 s grouped 45 %, 10 s groups 80 %. After a bare greeting («Hola»,
- * «Buen día») the order usually comes within half a minute, so it waits
- * longer instead of answering the greeting on its own.
+ * answering, by what the last message looks like. Measured on 45 days of
+ * chats (2026-12-14), share of messages followed by another one within 10 s:
+ * menu order 0 %, a question «…?» 12 %, a «sí»/«ok» 27 %, other text 26–32 %,
+ * a bare greeting 39 % (and only 47 % by 15 s: most people who greet then
+ * wait for us). A message that comes anyway is still caught: the reply is
+ * redone or cut (hayMensajeNuevo).
  */
 export function esperaRafagaMs(texto: string | null | undefined): number {
-  const t = (texto ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-zñ ]+/g, " ").replace(/\s+/g, " ").trim();
-  const soloSaludo = /^(?:(?:hola|holi|ola|buenas|buen dia|buenos dias|buenas tardes|buenas noches|buen diaa|que mas|oye|doc|vecina?|veci|una pregunta|pregunta|disculpa|disculpe)\s?)+$/.test(t);
-  return soloSaludo ? 25_000 : 10_000;
+  const crudo = (texto ?? "").trim();
+  const t = crudo.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-zñ ]+/g, " ").replace(/\s+/g, " ").trim();
+  if (esPedidoDelMenu(crudo)) return 1_500;
+  if (/^(?:(?:hola|holi|ola|buenas|buen dia|buenos dias|buenas tardes|buenas noches|buen diaa|que mas|oye|doc|vecina?|veci|una pregunta|pregunta|disculpa|disculpe)\s?)+$/.test(t)) return 12_000;
+  if (/\?\s*\W*$/u.test(crudo) && !/^\W*$/u.test(crudo)) return 4_000;
+  if (/^(?:si+|sip|si senor|si senora|si por favor|si porfa|si gracias|dale|listo|ok|okey|vale|perfecto|correcto|asi es|exacto|de una)$/.test(t)) return 4_000;
+  return 8_000;
 }
 
 const sinTildes = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
