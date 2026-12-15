@@ -502,6 +502,12 @@ export async function responder(p: Pendiente): Promise<void> {
     console.info("[whatsapp] respuesta descartada: ya salió un aviso del pedido", p.waId);
     return;
   }
+  // The team answered while this reply was being written (the pause only stops
+  // later runs): stay quiet instead of talking over them.
+  if (!ordenId && !res.humano && (await hayEquipoDespues(p.conversacionId, ultimoCliente.at))) {
+    console.info("[whatsapp] respuesta descartada: el equipo ya le escribió", p.waId);
+    return;
+  }
   if (porDefecto && !sinNotasInternas(res.texto).trim()) res.texto = porDefecto;
   if (!ordenId && !res.humano) res.texto = conPreguntaFinal(res.texto);
   // 3) The model forgot the details the customer asked for: add them.
@@ -521,7 +527,7 @@ export async function responder(p: Pendiente): Promise<void> {
     ordenId,
     version,
     conReaccion: !!reaccion,
-    ...(interrumpible ? { seguir: async () => !(await hayMensajeNuevo(p.conversacionId, ultimoCliente.at, p.messageId)) } : {}),
+    ...(interrumpible ? { seguir: async () => !(await hayMensajeNuevo(p.conversacionId, ultimoCliente.at, p.messageId)) && !(await hayEquipoDespues(p.conversacionId, ultimoCliente.at)) } : {}),
   });
   // A summary waiting for «sí»: if nobody writes, ask once more before it's lost.
   if (completo && !ordenId && !res.humano && pideConfirmacion(res.texto)) {
@@ -580,6 +586,18 @@ async function hayAvisoDespues(conversacionId: string, desde: Date): Promise<boo
     .eq("conversacion_id", conversacionId)
     .eq("autor", "agente")
     .like("prompt_version", "%·aviso")
+    .gte("created_at", desde.toISOString())
+    .limit(1);
+  return !error && !!data?.length;
+}
+
+/** Someone from the team wrote to the customer after `desde`: they took the chat over. */
+async function hayEquipoDespues(conversacionId: string, desde: Date): Promise<boolean> {
+  const { data, error } = await db()
+    .from("whatsapp_mensajes")
+    .select("id")
+    .eq("conversacion_id", conversacionId)
+    .eq("autor", "equipo")
     .gte("created_at", desde.toISOString())
     .limit(1);
   return !error && !!data?.length;

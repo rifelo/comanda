@@ -6,7 +6,7 @@
  */
 
 /** Bumped by hand when the base instructions in lib/ai/whatsapp-agent.ts change. */
-export const PROMPT_BASE = "2026-12-07a";
+export const PROMPT_BASE = "2026-12-14a";
 
 export type Leccion = { id: string; texto: string };
 
