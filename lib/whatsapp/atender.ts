@@ -121,8 +121,21 @@ const textoCliente = (e: Entrante) => {
     const que = e.tipo === "image" ? "una imagen" : "un archivo";
     return `[El cliente envió ${que}${e.texto ? ` con el texto «${e.texto}»` : ""}. El equipo la ve en el POS; tú no la puedes ver. Si parece un comprobante de pago, dile que ya lo recibimos y que lo estamos verificando; si no, pregúntale con naturalidad qué necesita.]`;
   }
-  return e.texto ?? `[El cliente envió ${e.tipo === "audio" ? "un audio" : e.tipo === "location" ? "una ubicación" : "un mensaje"} que no puedes ver: contesta «Ok entendido, ya lo revisamos» y usa pasar_a_humano para que alguien del equipo lo revise.]`;
+  if (e.texto) return e.texto;
+  if (e.tipo === "audio" || e.tipo === "video") {
+    return `[El cliente envió ${e.tipo === "audio" ? "un audio" : "un video"} que no puedes ver: contesta «Ok entendido, ya lo revisamos» y usa pasar_a_humano para que alguien del equipo lo revise.]`;
+  }
+  // An edited message, a poll, a view-once… (Meta sends «unsupported»): 8 chats
+  // handed to the team and paused for nothing, 7–14 dic. Keep talking.
+  return MENSAJE_NO_VISIBLE;
 };
+
+/** What the agent reads for a message WhatsApp doesn't show (usually an edit). */
+export const MENSAJE_NO_VISIBLE =
+  "[El cliente editó o envió un mensaje que no puedes ver (casi siempre es un mensaje corregido). No lo pases al equipo: si con lo demás de la conversación ya sabes qué necesita, sigue normal sin mencionarlo; si te falta algo, pídele con naturalidad que te lo escriba otra vez.]";
+
+/** Exported for tests: what gets stored (and the agent reads) for each kind of message. */
+export const textoDeEntrante = (e: Entrante) => textoCliente(e);
 
 /**
  * Reactions and stickers are signals, not messages: they are kept in the
@@ -166,6 +179,13 @@ export async function registrar(entrantes: Entrante[], ecos: Eco[]): Promise<{ p
     });
     if (!nuevo) continue;
     if (e.media && e.tipo !== "sticker") medios.push({ organizationId: n.organization_id, messageId: e.messageId, media: e.media });
+    if (!["text", "image", "document", "audio", "video", "sticker", "reaction", "location", "contacts", "button", "interactive"].includes(e.tipo)) {
+      console.info("[whatsapp] tipo de mensaje no visible:", e.tipo, e.waId);
+    }
+    // A sticker gets a ❤️, like a person would (owner, 14-dic); it never gets a text reply.
+    if (e.tipo === "sticker" && atiendeA(n.agente_activo, e.waId) && !(await esProveedor(n.organization_id, e.waId, convId))) {
+      await enviarReaccion(e.phoneNumberId, e.waId, e.messageId, "❤️").catch((err) => console.warn("[whatsapp] reacción sticker:", err));
+    }
     if (!esSoloSenal(texto)) pendientes.push({ phoneNumberId: e.phoneNumberId, waId: e.waId, conversacionId: convId, messageId: e.messageId });
   }
   for (const e of ecos) {
@@ -499,6 +519,7 @@ export async function responder(p: Pendiente): Promise<void> {
   }
   let filaId = cargada.filaId;
   let ordenId: string | null = null;
+  let pedidoCreado = false;
   // What to say if the model creates or changes an order and then writes nothing.
   let porDefecto = "";
   // Asked how to transfer (llave, Nequi, QR…): the details always go out.
@@ -529,6 +550,7 @@ export async function responder(p: Pendiente): Promise<void> {
         const r = await guardarPedidoWhatsapp(db(), { organizationId: n.organization_id, restaurantId: n.restaurant_id, telefono: p.waId }, pedido, v);
         if (!r.ok) return r;
         ordenId = r.ordenId;
+        pedidoCreado = true;
         porDefecto = textoPedidoCreado(r.folio, pedido.tipo === "domicilio");
         await syncOrderConsumption(db(), n.organization_id, r.ordenId, null);
         await avisarPos(n.organization_id);
@@ -616,7 +638,8 @@ export async function responder(p: Pendiente): Promise<void> {
   // 3) The model forgot the details the customer asked for: add them.
   if (quierePagos && n.pagos) res.texto = conPagos(res.texto, n.pagos);
   // A thank-you always gets a heart, even when the model forgot to react.
-  const reaccion = res.reaccion ?? (agradece(ultimoCliente.texto) ? "❤️" : null);
+  // …and so does the «sí» that confirmed an order (owner, 14-dic).
+  const reaccion = res.reaccion ?? (agradece(ultimoCliente.texto) || pedidoCreado ? "❤️" : null);
   if (reaccion) await enviarReaccion(p.phoneNumberId, p.waId, p.messageId, reaccion);
   // Payment details asked for, orders and handovers always go out whole.
   const interrumpible = !ordenId && !res.humano && !quierePagos;

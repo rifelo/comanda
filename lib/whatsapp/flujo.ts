@@ -291,5 +291,5 @@ export const PEDIDO_A_PROVEEDOR = "para hacer un nuevo pedido (n.º";
 export function esSoloAdjunto(texto: string): boolean {
   // A placeholder may run several lines; anything typed by the customer breaks it.
   const bloques = texto.split(/\n(?=\[)/).map((b) => b.trim()).filter(Boolean);
-  return bloques.length > 0 && bloques.every((b) => /^\[(El cliente envió|Sticker|Reaccionó)/.test(b) && b.endsWith("]"));
+  return bloques.length > 0 && bloques.every((b) => /^\[(El cliente envió|El cliente editó|Sticker|Reaccionó)/.test(b) && b.endsWith("]"));
 }

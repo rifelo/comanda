@@ -31,3 +31,43 @@ describe("avisoLlevaPagos", () => {
     expect(avisoLlevaPagos("esperando_pago", "cambio_aplicado", false)).toBe(false);
   });
 });
+
+import { textoDeEntrante, MENSAJE_NO_VISIBLE } from "./atender";
+import { leerWebhook } from "./cloud-api";
+import { esSoloAdjunto } from "./flujo";
+
+describe("mensajes que no son texto (14-dic)", () => {
+  const base = { phoneNumberId: "PN", waId: "573001112233", userId: null, username: null, nombre: "Ana", messageId: "wamid.1", texto: null, media: null, reaccion: null, at: new Date() };
+  const hook = (msg: Record<string, unknown>) => ({
+    entry: [{ changes: [{ field: "messages", value: { metadata: { phone_number_id: "PN" }, contacts: [{ wa_id: "573001112233", profile: { name: "Ana" } }], messages: [{ from: "573001112233", id: "wamid.x", timestamp: "1", ...msg }] } }] }],
+  });
+
+  it("an edited / unsupported message does not hand the chat to the team", () => {
+    const t = textoDeEntrante({ ...base, tipo: "unsupported" });
+    expect(t).toBe(MENSAJE_NO_VISIBLE);
+    expect(t).not.toMatch(/pasar_a_humano|Ok entendido/);
+    expect(esSoloSenal(t)).toBe(false);
+    expect(esSoloAdjunto(t)).toBe(true);
+  });
+  it("an edit with its new text reads as a correction", () => {
+    const [e] = leerWebhook(hook({ type: "edit", edit: { original_message_id: "wamid.0", message: { type: "text", text: { body: "Mejor de 16 oz" } } } })).entrantes;
+    expect(textoDeEntrante(e)).toBe("(corrigió su mensaje anterior) Mejor de 16 oz");
+  });
+  it("a sticker and a reaction are signals: kept, never answered", () => {
+    expect(esSoloSenal(textoDeEntrante({ ...base, tipo: "sticker" }))).toBe(true);
+    const r = textoDeEntrante({ ...base, tipo: "reaction", reaccion: "❤️" });
+    expect(r).toBe("[Reaccionó con ❤️ a nuestro mensaje]");
+    expect(esSoloSenal(r)).toBe(true);
+  });
+  it("a shared location becomes a usable address", () => {
+    const [e] = leerWebhook(hook({ type: "location", location: { latitude: 5.34, longitude: -72.39, name: "Conjunto Los Lagos" } })).entrantes;
+    expect(textoDeEntrante(e)).toBe("Mi ubicación: Conjunto Los Lagos (https://maps.google.com/?q=5.34,-72.39)");
+  });
+  it("a shared contact gives name and phone", () => {
+    const [e] = leerWebhook(hook({ type: "contacts", contacts: [{ name: { formatted_name: "Pedro" }, phones: [{ phone: "+57 300 000 0000" }] }] })).entrantes;
+    expect(textoDeEntrante(e)).toBe("Contacto: Pedro +57 300 000 0000");
+  });
+  it("audio still goes to the team", () => {
+    expect(textoDeEntrante({ ...base, tipo: "audio" })).toMatch(/pasar_a_humano/);
+  });
+});

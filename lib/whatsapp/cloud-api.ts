@@ -97,6 +97,28 @@ function textoDe(m: Obj): string | null {
     return str(obj(i.button_reply).title) ?? str(obj(i.list_reply).title);
   }
   if (t === "image" || t === "video" || t === "document") return str(obj(m[t]).caption);
+  // A shared location: useful as a delivery address.
+  if (t === "location") {
+    const l = obj(m.location);
+    const lat = Number(l.latitude), lng = Number(l.longitude);
+    const lugar = [str(l.name), str(l.address)].filter(Boolean).join(", ");
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return lugar ? `Mi ubicación: ${lugar}` : null;
+    return `Mi ubicación: ${lugar ? `${lugar} ` : ""}(https://maps.google.com/?q=${lat},${lng})`;
+  }
+  // A shared contact card: name and number.
+  if (t === "contacts") {
+    const cs = arr(m.contacts).map((c) => {
+      const o = obj(c);
+      const tel = arr(o.phones).map((p) => str(obj(p).phone)).find(Boolean);
+      return [str(obj(o.name).formatted_name), tel].filter(Boolean).join(" ");
+    }).filter(Boolean);
+    return cs.length ? `Contacto: ${cs.join("; ")}` : null;
+  }
+  // An edited message, when Meta sends the new text.
+  if (t === "edit" || m.edit) {
+    const nuevo = str(obj(obj(obj(m.edit).message).text).body) ?? str(obj(obj(m.edit).text).body);
+    return nuevo ? `(corrigió su mensaje anterior) ${nuevo}` : null;
+  }
   return null;
 }
 
