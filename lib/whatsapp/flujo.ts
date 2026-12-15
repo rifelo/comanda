@@ -191,16 +191,14 @@ export function agradece(texto: string): boolean {
  * menu order 0 %, a question «…?» 12 %, a «sí»/«ok» 27 %, other text 26–32 %,
  * a bare greeting 39 % (and only 47 % by 15 s: most people who greet then
  * wait for us). A message that comes anyway is still caught: the reply is
- * redone or cut (hayMensajeNuevo). Owner, 14-dic: speed first — greeting 6 s, every other text 4 s.
+ * redone or cut (hayMensajeNuevo). Owner, 14-dic: speed first — greeting 3 s, every other text 2 s, menu order 1 s.
  */
 export function esperaRafagaMs(texto: string | null | undefined): number {
   const crudo = (texto ?? "").trim();
   const t = crudo.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-zñ ]+/g, " ").replace(/\s+/g, " ").trim();
-  if (esPedidoDelMenu(crudo)) return 1_500;
-  if (/^(?:(?:hola|holi|ola|buenas|buen dia|buenos dias|buenas tardes|buenas noches|buen diaa|que mas|oye|doc|vecina?|veci|una pregunta|pregunta|disculpa|disculpe)\s?)+$/.test(t)) return 6_000;
-  if (/\?\s*\W*$/u.test(crudo) && !/^\W*$/u.test(crudo)) return 4_000;
-  if (/^(?:si+|sip|si senor|si senora|si por favor|si porfa|si gracias|dale|listo|ok|okey|vale|perfecto|correcto|asi es|exacto|de una)$/.test(t)) return 4_000;
-  return 4_000;
+  if (esPedidoDelMenu(crudo)) return 1_000;
+  if (/^(?:(?:hola|holi|ola|buenas|buen dia|buenos dias|buenas tardes|buenas noches|buen diaa|que mas|oye|doc|vecina?|veci|una pregunta|pregunta|disculpa|disculpe)\s?)+$/.test(t)) return 3_000;
+  return 2_000;
 }
 
 const sinTildes = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();

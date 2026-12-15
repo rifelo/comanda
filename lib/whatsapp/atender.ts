@@ -220,7 +220,7 @@ async function buscarFicha(orgId: string, c: ClavesCliente): Promise<FilaFicha |
 /** How far back an unread chat is still worth reading into the file. */
 const CONTEXTO_MAX_DIAS = 7;
 /** The customer is waiting: past this, answer with the file as it is. */
-const CONTEXTO_ESPERA_MS = 8_000;
+const CONTEXTO_ESPERA_MS = 5_000;
 
 /**
  * Keeps the client file up to date with chats the agent never processed: an
