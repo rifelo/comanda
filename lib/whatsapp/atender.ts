@@ -1,15 +1,13 @@
 import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getPosCatalog } from "@/lib/pos/catalog";
-import type { PosCatalog } from "@/lib/pos/types";
 import { syncOrderConsumption } from "@/lib/pos/stock";
-import { datosDelDia, enBurbujas, fichaParaAgente, menuParaAgente, redactarAviso, responderWhatsapp, SALUDADO_HOY, type CambiosFicha, type FichaCliente, type Respuesta, type Turno } from "@/lib/ai/whatsapp-agent";
-import { responderConConsola } from "@/lib/ai/whatsapp-consola";
+import { enBurbujas, redactarAviso, responderWhatsapp, type CambiosFicha, type FichaCliente, type Turno } from "@/lib/ai/whatsapp-agent";
 import { enlaceVincular, resumenMiPayoPorTelefono, textoMiPayoParaAgente } from "@/lib/clientes/mi-payo-whatsapp";
 import { descargarMedia, enviarReaccion, enviarTexto, marcarLeidoEscribiendo, type Eco, type Entrante, type EstadoEntrega } from "./cloud-api";
 import { guardarPedidoWhatsapp, modificarPedidoWhatsapp, validarPedido } from "./pedido";
-import { atiendeA, usaConsola } from "./probadores";
-import { ESPERA_LIMITE_MS, esLimitePorNumero, inicioDiaBogota, nuevoDesdeRespuesta, sesionVigente, ultimaSesion } from "./sesion";
+import { atiendeA } from "./probadores";
+import { ESPERA_LIMITE_MS, esLimitePorNumero, inicioDiaBogota, ultimaSesion } from "./sesion";
 import { versionPrompt, type Leccion } from "./aprendizajes";
 import { agradece, conPagos, esPedidoDelMenu, esperaRafagaMs, ESTADO_WA_TEXTO, pagosEnConversacion, pesosCop, pideConfirmacion, pidePagos, textoDesdeRespuesta, textoPedidoCreado, textoRecordarConfirmacion, conPreguntaFinal, esSoloAdjunto, PEDIDO_A_PROVEEDOR } from "./flujo";
 import type { WaEstado } from "@/lib/pos/types";
@@ -327,7 +325,7 @@ export async function responder(p: Pendiente): Promise<void> {
   if (!n || !atiendeA(n.agente_activo, p.waId)) return;
   const { data: conv } = await db()
     .from("whatsapp_conversaciones")
-    .select("agente_pausado_hasta, nombre, username, user_id, agente_sesion_id, agente_sesion_at")
+    .select("agente_pausado_hasta, nombre, username, user_id")
     .eq("id", p.conversacionId)
     .single();
   // An order sent from the menu (cafepayo.com) is always taken, even while the
@@ -492,7 +490,7 @@ export async function responder(p: Pendiente): Promise<void> {
       },
     },
   };
-  const res = usaConsola(p.waId) ? await responderPorConsola(entrada, conv, p, version) : await responderWhatsapp(entrada);
+  const res = await responderWhatsapp(entrada);
   // The customer wrote again while this reply was being written: that message's
   // own run answers everything together (no double greeting, no repeated
   // question). A reply that created an order or handed over still goes out.
@@ -511,9 +509,8 @@ export async function responder(p: Pendiente): Promise<void> {
   // A thank-you always gets a heart, even when the model forgot to react.
   const reaccion = res.reaccion ?? (agradece(ultimoCliente.texto) ? "❤️" : null);
   if (reaccion) await enviarReaccion(p.phoneNumberId, p.waId, p.messageId, reaccion);
-  // Payment details asked for, orders and handovers always go out whole; so does
-  // the Console's reply (its session already counts every bubble as said).
-  const interrumpible = !ordenId && !res.humano && !quierePagos && !usaConsola(p.waId);
+  // Payment details asked for, orders and handovers always go out whole.
+  const interrumpible = !ordenId && !res.humano && !quierePagos;
   const completo = await enviarBurbujas({
     phoneNumberId: p.phoneNumberId,
     waId: p.waId,
@@ -573,14 +570,6 @@ export function sinNotasInternas(texto: string): string {
     .filter((b) => !/^\s*(reaccion[eé]|no envi[eé]|no respond[ií]|\[?nota interna|us[eé] (la herramienta|pasar_a_humano|crear_pedido|reaccionar))/i.test(b) && !/\bno envi[eé] (texto|mensaje)\b/i.test(b))
     .join("\n\n")
     .trim();
-}
-
-/** What the bar marked agotado right now (the Console session's menu is from when it started). */
-function agotadosAhora(catalog: PosCatalog): string {
-  const fuera = catalog.menu.filter((m) => m.stock === "sin").map((m) => m.name);
-  return fuera.length
-    ? `Agotado ahora mismo (manda sobre el menú que tenías): ${fuera.join(", ")}. No lo ofrezcas ni lo metas en un pedido; si lo piden, di que hoy se nos acabó y sugiere algo parecido que sí haya.`
-    : "Ahora mismo no hay nada agotado: todo el menú está disponible.";
 }
 
 /** An order notice (aceptado, listo…) went out after `desde`: it already answered that message. */
@@ -677,62 +666,6 @@ async function enviarBurbujas(a: {
     if (fallo) return false;
   }
   return true;
-}
-
-/**
- * The Claude Console agent: one session per conversation, reused while the
- * chat is active. It keeps its own history, so it gets only what is new; the
- * day's data and the client file go in when a session starts, and the Mi Pa'Yo
- * points on every turn (they change mid-chat). If the Console
- * fails, the in-app agent answers instead so the customer is never left hanging.
- */
-async function responderPorConsola(
-  entrada: Parameters<typeof responderWhatsapp>[0],
-  conv: { agente_sesion_id?: unknown; agente_sesion_at?: unknown } | null,
-  p: Pendiente,
-  version: string,
-): Promise<Respuesta> {
-  const previa = conv?.agente_sesion_at ? new Date(conv.agente_sesion_at as string) : null;
-  const sesionId = sesionVigente(previa) ? ((conv?.agente_sesion_id as string | null) ?? null) : null;
-  const nuevo = nuevoDesdeRespuesta(entrada.turnos);
-  // The session answered after the last reply we stored: that answer was dropped
-  // because the customer kept writing, so the customer never saw it.
-  const ultimaGuardada = [...(entrada.turnos as (Turno & { created_at?: string })[])].reverse().find((t) => t.autor === "agente")?.created_at;
-  const descartada = !!previa && sesionId !== null && (!ultimaGuardada || new Date(ultimaGuardada) < previa);
-  // Order notices sent from the POS went out without the session: tell it.
-  const avisos = (entrada.turnos as (Turno & { created_at?: string; prompt_version?: string | null })[]).filter(
-    (t) => t.autor === "agente" && t.prompt_version?.endsWith("·aviso") && (!previa || (t.created_at && new Date(t.created_at) > previa)),
-  );
-  const contextoTurno = [
-    `Hora en Yopal: ${entrada.ahora}.`,
-    ...(entrada.ficha?.saludadoHoy ? [SALUDADO_HOY] : []),
-    ...(descartada ? ["Tu respuesta anterior NO le llegó al cliente (siguió escribiendo antes de que saliera): contesta ahora todo junto, sin repetir el saludo si ya lo habías saludado antes."] : []),
-    ...(avisos.length ? [`Desde tu última respuesta ya le enviamos al cliente este aviso de su pedido: ${avisos.map((t) => `«${t.texto}»`).join(" ")}`] : []),
-    ...(nuevo.equipo.length ? [`Una persona del equipo le escribió al cliente: ${nuevo.equipo.map((t) => `«${t}»`).join(" ")}`] : []),
-    // The file goes in only when the session starts; points change mid-chat (a cup scanned, the @ just linked).
-    ...(entrada.ficha?.mipayo ? [`Mi Pa'Yo del cliente ahora mismo (manda sobre lo que tenías antes):\n${entrada.ficha.mipayo}`] : []),
-    // The menu also goes in only at session start; the bar marks things agotado mid-chat.
-    agotadosAhora(entrada.catalog),
-  ].join("\n");
-  try {
-    const r = await responderConConsola({
-      sesionId,
-      contextoInicial: `${datosDelDia(entrada.local, menuParaAgente(entrada.catalog), entrada.lecciones)}\n\n${fichaParaAgente(entrada.ficha)}`,
-      contextoTurno,
-      textoCliente: nuevo.cliente || entrada.turnos.at(-1)?.texto || "",
-      titulo: `WhatsApp · ${entrada.ficha?.trato ?? entrada.ficha?.perfil ?? p.waId} · ${version}`,
-      herramientas: entrada.herramientas,
-    });
-    await db()
-      .from("whatsapp_conversaciones")
-      .update({ agente_sesion_id: r.sesionId, agente_sesion_at: new Date().toISOString() })
-      .eq("id", p.conversacionId);
-    return r;
-  } catch (e) {
-    console.error("[whatsapp consola] falló, responde el agente de la app:", e);
-    await db().from("whatsapp_conversaciones").update({ agente_sesion_id: null }).eq("id", p.conversacionId);
-    return responderWhatsapp(entrada);
-  }
 }
 
 const RANGO: Record<EstadoEntrega["estado"], number> = { sent: 1, delivered: 2, read: 3, failed: 4 };
