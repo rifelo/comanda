@@ -18,8 +18,11 @@ export function TabBar({
   extraMatch,
   className,
   label = "Secciones",
+  onSelect,
 }: {
   items: NavItem[];
+  /** Runs before navigating; call `e.preventDefault()` to take over (the tablet's «Turnos» enters the operation first). */
+  onSelect?: (item: NavItem, e: React.MouseEvent<HTMLAnchorElement>) => void;
   current?: string;
   extraMatch?: Record<string, string[]>;
   className?: string;
@@ -36,6 +39,7 @@ export function TabBar({
             <Link
               key={it.id}
               href={it.href}
+              onClick={onSelect ? (e) => onSelect(it, e) : undefined}
               aria-current={on ? "page" : undefined}
               className={cn(
                 "relative flex-1 min-w-0 flex flex-col items-center justify-center gap-1 no-underline text-xs sm:text-[13px] font-semibold",
