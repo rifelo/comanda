@@ -269,9 +269,10 @@ export async function entrarEnTablet(input: unknown): Promise<Resultado> {
  * is signed by that person, as when the tablet stayed with the opener all
  * shift. With no main turno open, `ok: false, codigo: true` → ask for a code.
  */
-export async function irALaOperacion(): Promise<Resultado | { ok: false; codigo: true; error: string }> {
+export async function irALaOperacion(destino?: string): Promise<Resultado | { ok: false; codigo: true; error: string }> {
+  const ir = safeNext(destino) ?? null;
   try {
-    if (await hayAlguien()) return { ok: true, mensaje: "", ir: "/turno" };
+    if (await hayAlguien()) return { ok: true, mensaje: "", ir: ir ?? "/turno" };
     const device = await getPosDeviceFromCookie();
     if (!device) return { ok: false, error: "Esto se usa en la tablet del local." };
     const admin = createSupabaseAdminClient();
@@ -284,7 +285,7 @@ export async function irALaOperacion(): Promise<Resultado | { ok: false; codigo:
     const enEquipo = (await listRosterForSede(admin, device.organizationId, device.restaurantId)).some((p) => p.id === enCurso.abiertoPor);
     if (!enEquipo) return { ok: false, codigo: true, error: "Quien abrió el turno ya no está en el equipo: entra con tu código." };
     await ponerEnTablet(enCurso.abiertoPor);
-    return { ok: true, mensaje: "", ir: `/turno?turno=${enCurso.instanceId}` };
+    return { ok: true, mensaje: "", ir: ir ?? `/turno?turno=${enCurso.instanceId}` };
   } catch (err) {
     console.error("[turnos tablet] operación", err);
     return { ok: false, error: "No se pudo entrar. Intenta otra vez." };

@@ -4,6 +4,8 @@ import { VistaAviso } from "../_components/vista-aviso";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Button, Card, Keypad, Pill, Sheet, toast } from "@/components/ui";
+import { TabBar } from "@/components/ui/tab-bar";
+import { EQUIPO_TABS, type NavItem } from "@/lib/nav/items";
 import type { FilaEquipo } from "@/lib/turno/llegada";
 import { LoginClock } from "@/app/login/clock";
 import { empezarTurno, irALaOperacion, terminarTurno, type Pregunta, type Resultado } from "./actions";
@@ -45,7 +47,7 @@ export function TurnosTablet({
   filas: FilaEquipo[];
   equipo: Persona[];
   enTablet: string | null;
-  /** The main turno running now and who opened it: «Ir a la operación» enters as them, no code. */
+  /** The main turno running now and who opened it: a tab enters as them, no code. */
   operacion: { turno: string; persona: string } | null;
   next?: string;
   error: string | null;
@@ -68,16 +70,26 @@ export function TurnosTablet({
   }, [router]);
 
   const [yendo, setYendo] = React.useState(false);
-  async function operar() {
+  /** Where a tab tapped with no turno open goes once someone enters with their code. */
+  const [destino, setDestino] = React.useState<string | null>(null);
+  /** A tab from «Turnos»: the tablet enters the operation (as whoever is on it, or the main turno's opener), else asks for a code. */
+  async function operar(it: NavItem, e: React.MouseEvent<HTMLAnchorElement>) {
+    if (it.id === "turnos") {
+      e.preventDefault();
+      return;
+    }
+    if (enTablet) return; // someone is signed in: a plain link
+    e.preventDefault();
     if (yendo) return;
     setYendo(true);
-    const r = await irALaOperacion();
+    const r = await irALaOperacion(it.href);
     if (r.ok && r.ir) {
       window.location.assign(r.ir);
       return;
     }
     setYendo(false);
     if (!r.ok && "codigo" in r) {
+      setDestino(it.href);
       toast(r.error, "late", 4000);
       setElegir(true);
     } else if (!r.ok) toast(r.error, "late", 5000);
@@ -98,7 +110,7 @@ export function TurnosTablet({
     const profileId = pedido.tipo === "entrar" ? pedido.persona.id : (pedido.fila.personaId as string);
     if (pedido.tipo === "terminar") r = await terminarTurno({ profileId, codigo: valor, instanceId: pedido.fila.instanceId, presencia: !!pedido.fila.presencia });
     // «Empezar» from a row or from «¿No estás en el horario?»: the server decides (turno, cover or extra).
-    else r = await empezarTurno({ profileId, codigo: valor, next });
+    else r = await empezarTurno({ profileId, codigo: valor, next: destino ?? next });
     setEnviando(false);
     if (!r.ok && "pregunta" in r) {
       setPedido(null);
@@ -125,7 +137,7 @@ export function TurnosTablet({
   async function responder(cubre: boolean) {
     if (!pregunta || enviando) return;
     setEnviando(true);
-    const r = await empezarTurno({ profileId: pregunta.profileId, codigo: pregunta.codigo, next, ...(cubre ? { cubrir: pregunta.instanceId } : { extra: true }) });
+    const r = await empezarTurno({ profileId: pregunta.profileId, codigo: pregunta.codigo, next: destino ?? next, ...(cubre ? { cubrir: pregunta.instanceId } : { extra: true }) });
     setEnviando(false);
     if (!r.ok) {
       setPregunta(null);
@@ -154,7 +166,8 @@ export function TurnosTablet({
         : `${nombre}, empieza aquí`;
 
   return (
-    <main className="min-h-dvh bg-bg text-text">
+    <main className="h-dvh bg-bg text-text flex flex-col">
+      <div className="flex-1 min-h-0 overflow-y-auto">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-4">
         {vista ? <VistaAviso /> : null}
         <header className="flex items-center gap-3">
@@ -175,25 +188,15 @@ export function TurnosTablet({
           </p>
         ) : null}
 
-        {/* The way into the operation (Hoy, Tareas, Caja, Inventario, Pedidos, POS). */}
-        <button
-          type="button"
-          onClick={() => void operar()}
-          disabled={yendo}
-          className="w-full min-h-20 rounded-2xl bg-text text-bg px-5 py-4 flex items-center gap-4 text-left active:opacity-90 disabled:opacity-60"
-        >
-          <span className="flex-1 min-w-0">
-            <span className="block font-slab text-[24px] leading-[30px]">{yendo ? "Entrando…" : "Ir a la operación"}</span>
-            <span className="block text-[15px] opacity-80 truncate">
-              {enTablet
-                ? `Tareas, caja, inventario y pedidos · la tablet está con ${enTablet}`
-                : operacion
-                  ? `Tareas, caja, inventario y pedidos · ${operacion.turno} de ${operacion.persona}`
-                  : "No hay turno abierto: entra con tu código"}
-            </span>
-          </span>
-          <span aria-hidden className="text-[28px]">→</span>
-        </button>
+        <p className="m-0 text-[15px] text-muted">
+          {yendo
+            ? "Entrando…"
+            : enTablet
+              ? `La tablet está con ${enTablet}. Usa el menú de abajo para ir a Hoy, Tareas, Caja, Inventario, Pedidos o POS.`
+              : operacion
+                ? `${operacion.turno} de ${operacion.persona} · usa el menú de abajo para trabajar.`
+                : "No hay turno abierto: empieza tu turno con tu código."}
+        </p>
 
         <Card>
           {conPersona.length === 0 ? (
@@ -215,6 +218,9 @@ export function TurnosTablet({
         </button>
       </div>
 
+      </div>
+      {/* The same menu as every tablet screen: a tab enters the operation (see operar). */}
+      <TabBar items={EQUIPO_TABS} current="turnos" onSelect={(it, e) => void operar(it, e)} />
       <Sheet open={elegir} onClose={() => setElegir(false)} side="center" title="¿Quién eres?">
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
           {equipo.map((p) => (
