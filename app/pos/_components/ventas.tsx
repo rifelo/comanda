@@ -27,6 +27,7 @@ import {
   type VentasPeriodo,
 } from "@/lib/pos/ventas";
 import { favoritos } from "./catalog";
+import { ComisionesCard } from "./comisiones";
 import { Clock, IconBack, money } from "./ordenes";
 import { initials, useNow } from "./ticket";
 
@@ -194,6 +195,7 @@ export function VentasPage() {
               <PorBarista r={r} nombres={shown.nombres} local={shown.local} />
             </section>
             <aside className="vt-side">
+              {!shown.local && <ComisionesCard sig={saleSig} />}
               <MasVendidos r={r} periodo={shown.periodo} />
               <ComoPagaron r={r} porVerificar={s.pendientes.filter((o) => o.porVerificar === "transferencia").length} />
             </aside>
