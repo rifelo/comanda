@@ -99,7 +99,7 @@ describe("esperaRafagaMs", () => {
     const { esperaRafagaMs } = await import("./flujo");
     expect(esperaRafagaMs("Hola, quiero hacer este pedido:\n• 1 × Latte")).toBe(2_000);
     for (const t of ["A como el milo frio?", "Tienen servicio hoy ?", "cuánto vale el domicilio??", "?"]) expect(esperaRafagaMs(t)).toBe(5_000);
-    for (const t of ["Sí", "Si", "Siii", "si por favor", "Dale", "ok", "Listo", "Gracias"]) expect(esperaRafagaMs(t)).toBe(4_000);
+    for (const t of ["Sí", "Si", "Siii", "si por favor", "Dale", "ok", "Listo", "Gracias", "Meno", "Menoooo", "Menoo!!"]) expect(esperaRafagaMs(t)).toBe(4_000);
   });
 });
 

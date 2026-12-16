@@ -205,7 +205,7 @@ export function esperaRafagaMs(texto: string | null | undefined): number {
   const t = crudo.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-zñ ]+/g, " ").replace(/\s+/g, " ").trim();
   if (esPedidoDelMenu(crudo)) return 2_000;
   if (/^(?:(?:hola|holi|ola|buenas|buen dia|buenos dias|buenas tardes|buenas noches|buen diaa|que mas|oye|doc|vecina?|veci|una pregunta|pregunta|disculpa|disculpe)\s?)+$/.test(t)) return 8_000;
-  if (/^(?:(?:s+i+|si senor|sisas|ok+|okey|vale|dale|listo|perfecto|de una|claro|bueno|gracias|muchas gracias|mil gracias|por favor|porfa|porfis)\s?)+$/.test(t)) return 4_000;
+  if (/^(?:(?:s+i+|si senor|sisas|ok+|okey|vale|dale|listo|perfecto|de una|claro|bueno|gracias|muchas gracias|mil gracias|por favor|porfa|porfis|m+e+n+o+)\s?)+$/.test(t)) return 4_000;
   if (/\?\s*$/.test(crudo)) return 5_000;
   return 7_000;
 }
