@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cantidad, conOpciones, fechaBogota, pesos, recetaDe, recetasDelMenu, renderTicketHtml, tieneBebidas, TicketDocSchema, type RecetaLookup, type TicketDoc } from "./ticket";
+import { cantidad, capasDesdeReceta, conOpciones, fechaBogota, pesos, recetaDe, recetasDelMenu, renderTicketHtml, tieneBebidas, TicketDocSchema, type RecetaLookup, type TicketDoc } from "./ticket";
 import { armarFicha } from "@/lib/recetas/capas";
 
 const base: TicketDoc = {
@@ -275,5 +275,19 @@ describe("calientes con leche: espresso antes que la leche", () => {
     expect(recetaDe({ printsLabel: true, prep: [], recipe: americano, capas: undefined }).capas?.map((c) => c.n)).toEqual([1, 4, 5]);
     const frio = [...latte.slice(0, 1), { name: "Hielo", qty: 110, unit: "g", note: null }, ...latte.slice(1)];
     expect(recetaDe({ printsLabel: true, prep: [], recipe: frio, capas: undefined }).capas?.map((c) => c.n)).toEqual([1, 3, 4, 5, 8]);
+  });
+});
+
+describe("capasDesdeReceta · condensada al fondo", () => {
+  const r = (name: string, qty: number, unit: string) => ({ name, qty, unit, note: null }) as never;
+  it("adds Mezclar to the cuerpo when the fondo has leche condensada", () => {
+    const capas = capasDesdeReceta([r("Leche condensada", 15, "g"), r("Hielo", 130, "g"), r("Leche entera Gran Vía (bolsa 900 ml)", 150, "ml"), r("Té Chai latte Qfcol (500 g)", 15, "g")]);
+    const cuerpo = capas.find((c) => c.n === 4)!;
+    expect(cuerpo.ops).toBe("Verter + Mezclar");
+    expect(cuerpo.nota).toMatch(/Mezclar un poco con el fondo/);
+  });
+  it("leaves the cuerpo alone without condensada", () => {
+    const capas = capasDesdeReceta([r("Syrup de vainilla Monin (botella 750 ml)", 20, "ml"), r("Hielo", 130, "g"), r("Leche entera Gran Vía (bolsa 900 ml)", 150, "ml")]);
+    expect(capas.find((c) => c.n === 4)!.ops).toBe("Verter");
   });
 });
