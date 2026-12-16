@@ -289,7 +289,13 @@ export function turnoLibre(hoy: readonly TurnoDeHoy[], presentes: ReadonlySet<st
   return (
     hoy
       .filter((t) => t.cuentaPago && !t.cerrado && !t.abiertoPor && enVentana(t, ahora))
-      .filter((t) => !t.personaId || (n >= minutos(t.inicio) && !presentes.has(t.personaId)))
+      .filter(
+        (t) =>
+          !t.personaId ||
+          (n >= minutos(t.inicio) && !presentes.has(t.personaId)) ||
+          // Its person is busy in another turno they opened (they covered someone else's): this one is free.
+          hoy.some((o) => o.instanceId !== t.instanceId && o.abiertoPor === t.personaId && !o.cerrado),
+      )
       .sort((a, b) => minutos(a.inicio) - minutos(b.inicio))[0] ?? null
   );
 }

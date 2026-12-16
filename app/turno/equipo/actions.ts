@@ -129,7 +129,8 @@ export async function empezarTurno(input: unknown): Promise<Resultado> {
       if (yaEstan.some((p) => p.profileId === profileId)) {
         return { ok: false, error: `${t.nombre}, ya estás en el local. Para trabajar en la tablet toca «Ir a la operación».` };
       }
-      if (libre && t.rol !== "admin") {
+      // Admins who also work shifts are asked too; «No, solo vengo a ayudar» keeps the owner unpaid.
+      if (libre) {
         return {
           ok: false,
           error: `¿Cubres el turno ${libre.nombre}?`,
