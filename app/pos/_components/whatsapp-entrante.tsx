@@ -208,11 +208,11 @@ function Tarjeta({ o, ahora, quedan, onLuego }: { o: PosOrder; ahora: number; qu
               disabled={busy || faltaDomicilio}
               onClick={() => correr(() => aceptarPedidoWhatsapp({ ordenId: o.id, ...(tipo === "domicilio" && domicilioCop != null ? { domicilioCop } : {}) }))}
             >
-              {recoge ? "Aceptar y preparar" : faltaDomicilio ? "Escribe el valor del domicilio" : "Aceptar · confirmar pago"}
+              {recoge || !faltaDomicilio ? "Aceptar y preparar" : "Escribe el valor del domicilio"}
             </button>
             {!recoge && (
               <p className="muted" style={{ margin: 0, fontSize: 14, flexBasis: "100%" }}>
-                Es domicilio: se prepara cuando el admin confirme la transferencia. Al aceptar, le mandamos al cliente el valor del domicilio y los datos de pago.
+                Es domicilio: al aceptar sale la comanda y se prepara de una vez, sin esperar el pago. Le mandamos al cliente los datos de pago; la transferencia se registra cuando llegue.
               </p>
             )}
           </div>

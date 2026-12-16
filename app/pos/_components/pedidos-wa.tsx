@@ -50,7 +50,8 @@ const nombreCorto = (n: string) => n.replace(/\s*\(.*\)\s*$/, "");
 
 const COLUMNAS = [
   { n: 1, titulo: "Por aceptar", color: "var(--late)", pie: "Suena cada 5 minutos hasta que alguien lo acepte o diga que no podemos." },
-  { n: 2, titulo: "Esperando pago", color: "var(--brand)", pie: "No hay nada que hacer aquí: cuando el admin apruebe, pasa solo a «Preparar» y se imprime la comanda." },
+  // Only orders accepted before 16-dic can still be here; hidden when empty.
+  { n: 2, titulo: "Esperando pago", color: "var(--brand)", pie: "Pedidos aceptados antes del cambio: cuando el admin apruebe, pasan solos a «Preparar»." },
   { n: 3, titulo: "Preparar", color: "var(--strong)", pie: null },
   { n: 4, titulo: "Salida y entrega", color: "var(--ok)", pie: null },
 ] as const;
@@ -65,17 +66,18 @@ export function TableroWa({ orders }: { orders: PosOrder[] }) {
   }, []);
   const tablero = enTablero(orders);
   const sel = abierto ? tablero.find((x) => x.o.id === abierto) ?? null : null;
+  const columnas = COLUMNAS.filter((c) => c.n !== 2 || tablero.some((x) => x.paso.columna === 2));
 
   return (
     <>
-      <div className="wa-board" aria-label="Pedidos de WhatsApp por paso">
-        {COLUMNAS.map((c) => {
+      <div className={`wa-board${columnas.length === 3 ? " tres" : ""}`} aria-label="Pedidos de WhatsApp por paso">
+        {columnas.map((c, i) => {
           const lista = tablero.filter((x) => x.paso.columna === c.n);
           return (
             <section key={c.n} className="wa-col" aria-labelledby={`wa-col-${c.n}`}>
               <div className="wa-colh">
                 <span className="wa-dot" style={{ background: c.color }} aria-hidden="true" />
-                <h2 id={`wa-col-${c.n}`}>{c.n} · {c.titulo}</h2>
+                <h2 id={`wa-col-${c.n}`}>{i + 1} · {c.titulo}</h2>
                 <span className="wa-cnt">{lista.length}</span>
               </div>
               <div className="wa-col-list">
@@ -208,11 +210,16 @@ function Acciones({ o, paso, domiciliarios, compacto }: { o: PosOrder; paso: Pas
     );
   }
   const contactos = paso.tipo === "domicilio" && (e === "listo" || e === "en_preparacion" || e === "en_camino" || !compacto) ? <Contactar o={o} domiciliarios={compacto ? domiciliarios.slice(0, 1) : domiciliarios} /> : null;
+  // A delivery is made before its transfer is recorded (16-dic): record it here when it lands.
+  const transferencia = paso.tipo === "domicilio" && !pagado && !compacto
+    ? <button type="button" className="btn ghost wa-btn" onClick={() => { if (guard()) chargePending(o, "transferencia"); }}>Llegó la transferencia · <span className="ui-money">{money(Math.max(0, o.total - o.paid))}</span></button>
+    : null;
   if (e === "en_preparacion" || e === "aceptado") {
     if (paso.tipo === "cercano") return <button type="button" className="btn wa-btn" disabled={busy} onClick={() => void correr(() => marcarEnCaminoWhatsapp({ ordenId: o.id }))}>Listo · llevarlo</button>;
     return (
       <>
         {contactos}
+        {transferencia}
         <button type="button" className="btn wa-btn" disabled={busy} onClick={() => void correr(() => marcarListoWhatsapp({ ordenId: o.id }))}>
           {paso.tipo === "recoge" ? "Listo para recoger" : "Ya está listo"}
         </button>
@@ -223,6 +230,7 @@ function Acciones({ o, paso, domiciliarios, compacto }: { o: PosOrder; paso: Pas
     return (
       <>
         {contactos}
+        {transferencia}
         <button type="button" className="btn ok wa-btn" disabled={busy} onClick={() => void correr(() => marcarEnCaminoWhatsapp({ ordenId: o.id }))}>Salió con el domiciliario</button>
       </>
     );
@@ -267,7 +275,9 @@ function ahora(o: PosOrder, paso: PasoWa): { titulo: string; texto: string } {
   if (e === "en_preparacion" || e === "aceptado") {
     if (paso.tipo === "cercano") return { titulo: "Prepararlo y llevarlo", texto: `La comanda ya salió en la caja. Cuando esté listo, toca «Listo · llevarlo» y le avisamos al cliente que va en camino a ${o.direccion ?? "su punto"}. Cobra al entregar.` };
     if (paso.tipo === "recoge") return { titulo: "Prepararlo", texto: "La comanda ya salió en la caja. Cuando esté listo, toca «Listo para recoger» y le avisamos al cliente que puede pasar." };
-    return { titulo: "Prepararlo", texto: "La comanda ya salió en la caja. Mientras lo preparas puedes escribirle al domiciliario; cuando esté listo, toca «Ya está listo»." };
+    return { titulo: "Prepararlo", texto: pagado
+      ? "La comanda ya salió en la caja. Mientras lo preparas puedes escribirle al domiciliario; cuando esté listo, toca «Ya está listo»."
+      : "La comanda ya salió en la caja: prepáralo sin esperar el pago. Cuando llegue la transferencia, toca «Llegó la transferencia» (o el admin la registra). Cuando esté listo, toca «Ya está listo»." };
   }
   if (e === "listo" && paso.tipo === "domicilio") return { titulo: "Llamar al domiciliario y despacharlo", texto: "Toca «Contactar» y se abre WhatsApp con el pedido escrito. Cuando el domiciliario lo recoja, toca «Salió» y le avisamos al cliente." };
   if (e === "listo") return pagado
@@ -280,9 +290,9 @@ function ahora(o: PosOrder, paso: PasoWa): { titulo: string; texto: string } {
 }
 
 function pagoTexto(o: PosOrder, paso: PasoWa): { texto: string; ok: boolean } {
-  if (o.status === "pagada") return { texto: `${money(o.total)} · ${methodWord(o.paymentMethod) || "pagado"}${paso.tipo === "domicilio" ? " aprobada por el admin" : ""}`, ok: true };
+  if (o.status === "pagada") return { texto: `${money(o.total)} · ${methodWord(o.paymentMethod) || "pagado"}`, ok: true };
   if (o.waEstado === "esperando_pago") return { texto: `${money(o.total)} · transferencia por confirmar`, ok: false };
-  if (paso.tipo === "domicilio") return { texto: `${money(o.total)} · sin pago registrado`, ok: false };
+  if (paso.tipo === "domicilio") return { texto: `${money(o.total)} · transferencia por registrar`, ok: false };
   return { texto: `${money(o.total)} · paga al ${paso.tipo === "recoge" ? "recogerlo" : "recibirlo"}`, ok: false };
 }
 

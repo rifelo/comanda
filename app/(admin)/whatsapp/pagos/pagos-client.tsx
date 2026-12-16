@@ -33,7 +33,7 @@ export function PagosClient({ pagos }: { pagos: PagoPorAprobar[] }) {
             className="rounded-full font-bold"
             style={{ padding: "4px 12px", fontSize: 14, background: pagos.length ? "var(--late-soft)" : "var(--surface-2)", color: pagos.length ? "var(--late)" : "var(--muted)" }}
           >
-            {pagos.length === 1 ? "1 por aprobar" : `${pagos.length} por aprobar`}
+            {pagos.length === 1 ? "1 sin pago" : `${pagos.length} sin pago`}
           </span>
           <span className="text-muted" style={{ fontSize: 13 }}>Se actualiza sola cada 20 segundos</span>
         </div>
@@ -41,17 +41,16 @@ export function PagosClient({ pagos }: { pagos: PagoPorAprobar[] }) {
           pagos.map((p) => <Pago key={p.id} p={p} />)
         ) : (
           <p className="text-muted m-0">
-            No hay pagos por aprobar. Cuando el barista acepte un domicilio de WhatsApp, aparece aquí para que confirmes la transferencia.
+            No hay domicilios sin pago. Cuando el barista acepte un domicilio de WhatsApp, aparece aquí hasta que se registre la transferencia.
           </p>
         )}
       </div>
       <aside className="rounded-card border border-line bg-surface flex flex-col" style={{ padding: 18, gap: 12 }} aria-labelledby="pagos-q">
-        <h2 id="pagos-q" className="m-0 font-bold" style={{ fontSize: 16 }}>Qué pasa al aprobar</h2>
+        <h2 id="pagos-q" className="m-0 font-bold" style={{ fontSize: 16 }}>Qué pasa al registrar el pago</h2>
         <ol className="m-0 flex flex-col list-decimal" style={{ paddingLeft: 20, gap: 8, fontSize: 14, lineHeight: 1.4 }}>
-          <li>Se registra el pago como transferencia.</li>
-          <li>El pedido pasa a <b>Preparar</b> y la caja imprime la comanda y las etiquetas.</li>
-          <li>El cliente recibe: «Ya confirmamos tu pago, tu pedido ya está en preparación».</li>
-          <li>El barista llama al domiciliario y marca «Salió».</li>
+          <li>El pedido ya se está preparando desde que el barista lo aceptó: no espera este paso.</li>
+          <li>Al tocar «Pago recibido» se registra como transferencia y sale de esta lista.</li>
+          <li>Si la transferencia llega a la caja, el barista también puede registrarla allá.</li>
         </ol>
         <p className="m-0 text-muted" style={{ fontSize: 13, lineHeight: 1.4 }}>Los pedidos para recoger y las entregas cercanas no pasan por aquí: se pagan al recibirlos.</p>
       </aside>
@@ -131,7 +130,7 @@ function Pago({ p }: { p: PagoPorAprobar }) {
         </details>
       ) : null}
       {!hecho && (
-        <div className="flex flex-wrap" style={{ gap: "6px 16px" }} role="group" aria-label="Antes de aprobar, revisa">
+        <div className="flex flex-wrap" style={{ gap: "6px 16px" }} role="group" aria-label="Antes de registrar, revisa">
           {REVISAR.map((r) => (
             <label key={r} className="inline-flex items-center" style={{ gap: 8, fontSize: 14, minHeight: 32, cursor: "pointer" }}>
               <input
@@ -150,8 +149,8 @@ function Pago({ p }: { p: PagoPorAprobar }) {
       ) : (
         <div className="flex flex-wrap" style={{ gap: 8 }}>
           {/* Delivery is free for the customer since 14-dic: the transfer is the products only. */}
-          <Button loading={pendiente} onClick={() => correr(() => aprobarPagoWhatsapp({ ordenId: p.id }), "Pago aprobado: ya está en preparación")}>
-            Pago recibido · preparar
+          <Button loading={pendiente} onClick={() => correr(() => aprobarPagoWhatsapp({ ordenId: p.id }), "Pago registrado")}>
+            Pago recibido
           </Button>
           <Button variant="ghost" disabled={pendiente} onClick={() => correr(() => recordarPagoWhatsapp({ ordenId: p.id }), "Le recordamos el pago al cliente")}>
             Aún no llega · recordarle

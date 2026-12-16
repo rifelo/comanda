@@ -124,7 +124,7 @@ export async function loadPorAtender(
     ),
     safe(
       Promise.resolve(
-        db.from("ordenes").select("id", { count: "exact", head: true }).eq("organization_id", scope.orgId).eq("wa_estado", "esperando_pago"),
+        db.from("ordenes").select("id", { count: "exact", head: true }).eq("organization_id", scope.orgId).eq("order_type", "domicilio").eq("status", "pendiente").in("wa_estado", ["esperando_pago", "en_preparacion", "aceptado", "listo", "en_camino"]),
       ).then((r) => r.count ?? 0),
       0,
     ),

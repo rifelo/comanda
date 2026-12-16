@@ -858,7 +858,7 @@ export async function avisarPos(organizationId: string): Promise<void> {
 export async function avisarPedido(ordenId: string, extra?: AvisoExtra, cambio?: string): Promise<void> {
   const { data: o } = await db()
     .from("ordenes")
-    .select("organization_id, folio, customer_phone, customer_name, order_type, delivery_address, se_lo_llevamos, wa_estado, wa_motivo, wa_motivo_detalle, total_cop, domicilio_cop, domicilio_transferido, orden_items(name, qty)")
+    .select("organization_id, folio, status, customer_phone, customer_name, order_type, delivery_address, se_lo_llevamos, wa_estado, wa_motivo, wa_motivo_detalle, total_cop, domicilio_cop, domicilio_transferido, orden_items(name, qty)")
     .eq("id", ordenId)
     .maybeSingle();
   if (!o?.customer_phone || !o.wa_estado || o.wa_estado === "por_aceptar") return;
@@ -918,6 +918,7 @@ export async function avisarPedido(ordenId: string, extra?: AvisoExtra, cambio?:
     total: Number(o.total_cop ?? 0),
     domicilioCop: (o.domicilio_cop as number | null) ?? null,
     domicilioTransferido: (o.domicilio_transferido as boolean | null) ?? null,
+    pagado: o.status === "pagada",
   });
   if (!nota) return;
   const texto = await redactarAviso({
@@ -944,7 +945,7 @@ export async function avisarPedido(ordenId: string, extra?: AvisoExtra, cambio?:
     organizationId: orgId,
     conversacionId: c.id as string,
     // A delivery waiting for its transfer always gets the keys (once; again in the reminder).
-    texto: n.pagos && avisoLlevaPagos(o.wa_estado as string, extra, pagosYaEnviados) ? conPagos(texto, n.pagos) : texto,
+    texto: n.pagos && avisoLlevaPagos(o.wa_estado as string, extra, pagosYaEnviados, !recoge && o.status === "pendiente") ? conPagos(texto, n.pagos) : texto,
     pagos: n.pagos,
     ordenId: null,
     version: `${versionPrompt(lecciones)}·aviso`,
@@ -955,9 +956,14 @@ export async function avisarPedido(ordenId: string, extra?: AvisoExtra, cambio?:
 /** A notice outside the normal steps: payment reminder, or the change the team just added. */
 export type AvisoExtra = "recordar_pago" | "cambio_aplicado";
 
-/** The notice goes with the payment keys: waiting for the transfer and not sent yet, or the payment reminder. */
-export const avisoLlevaPagos = (estado: string, extra: AvisoExtra | undefined, yaEnviados: boolean): boolean =>
-  extra === "recordar_pago" || (!extra && estado === "esperando_pago" && !yaEnviados);
+/**
+ * The notice goes with the payment keys: the payment reminder, or a delivery
+ * still unpaid that is told it's accepted (now «en_preparacion» straight away;
+ * «esperando_pago» before 16-dic) and hasn't had the keys yet.
+ */
+export const avisoLlevaPagos = (estado: string, extra: AvisoExtra | undefined, yaEnviados: boolean, domicilioSinPagar = false): boolean =>
+  extra === "recordar_pago" ||
+  (!extra && !yaEnviados && (estado === "esperando_pago" || (domicilioSinPagar && estado === "en_preparacion")));
 
 /** What the agent should tell the customer at each step (internal note for redactarAviso). */
 export function notaAviso(a: {
@@ -982,6 +988,8 @@ export function notaAviso(a: {
   domicilioCop?: number | null;
   /** true = came in the transfer; false = the customer pays the courier. */
   domicilioTransferido?: boolean | null;
+  /** The order is already paid (a delivery whose transfer was recorded). */
+  pagado?: boolean;
 }): string | null {
   // Pick-up / nearby point: pays on receipt unless the conversation settled a
   // transfer (we sent the payment keys, or the customer said they'd transfer).
@@ -997,7 +1005,7 @@ export function notaAviso(a: {
     return `Ya agregamos al pedido ${a.folio} el cambio que pidió (${a.cambio ?? "su cambio"}); ahora el pedido es ${a.items} y el total queda en ${pesosCop(a.total ?? 0)}. Confírmaselo con alegría en una frase, con el total nuevo. ${tono}`;
   }
   if (a.extra === "recordar_pago") {
-    return `El pedido ${a.folio} (${a.items}) a domicilio sigue esperando su transferencia. Recuérdale con amabilidad, sin presionar, que apenas nos llegue el pago lo empezamos a preparar.${dom ? ` ${dom}` : ""}${a.pagos ? ` Compártele los datos tal cual:\n${a.pagos}` : ""} ${tono}`;
+    return `El pedido ${a.folio} (${a.items}) a domicilio sigue esperando su transferencia. Recuérdale con amabilidad, sin presionar, que nos mande el comprobante cuando la haga.${dom ? ` ${dom}` : ""}${a.pagos ? ` Compártele los datos tal cual:\n${a.pagos}` : ""} ${tono}`;
   }
   switch (a.estado) {
     case "esperando_pago":
@@ -1013,7 +1021,9 @@ export function notaAviso(a: {
       if (a.cercano) return `El pedido ${a.folio} (${a.items}) ya está en preparación y en unos minutos se lo llevamos a su punto (${a.direccion ?? "el que dijo"}; nómbralo como lo dijo el cliente), sin costo. ${pagoAlRecibir(a, "al recibirlo")} Este mensaje es la confirmación, no digas «te confirmamos». ${tono}`;
       return a.recoge
         ? `El pedido ${a.folio} (${a.items}) para recoger ya está en preparación: este mensaje es la confirmación, no digas «te confirmamos». Lo tiene listo en unos 10 minutos. ${pagoAlRecibir(a, "al recogerlo aquí")} ${tono}`
-        : `Ya confirmamos el pago del pedido ${a.folio} (${a.items}) y ya está en preparación. Dile algo como «Ya confirmamos tu pago, tu pedido ya está en preparación, te avisamos apenas salga con nuestro domiciliario». ${tono}`;
+        : a.pagado
+          ? `El pedido ${a.folio} (${a.items}) a domicilio ya está pagado y en preparación. Dile algo como «Tu pedido ya está en preparación, te avisamos apenas salga con nuestro domiciliario». Este mensaje es la confirmación. ${tono}`
+          : `Aceptamos el pedido ${a.folio} (${a.items}, a domicilio; el domicilio es gratis, no le cobres envío) y ya lo estamos preparando: no esperamos el pago para empezar. Dile algo como «Super, recibimos tu pedido, es el ${a.folio}, ya lo estamos preparando y te avisamos apenas salga con nuestro domiciliario».${a.total != null ? ` Lo que transfiere es ${pesosCop(a.total)}.` : ""}${a.pagos && !a.pagosYaEnviados ? ` Pídele con amabilidad que nos mande el comprobante cuando haga la transferencia, y compártele al final los datos tal cual (el sistema los manda en un mensaje aparte):\n${a.pagos}` : " Los datos de pago ya se los dimos: no los repitas; solo pídele con amabilidad el comprobante cuando haga la transferencia, si aún no lo mandó."} Este mensaje es la confirmación, no digas «te confirmamos». ${tono}`;
     case "listo":
       // Only pick-up is told: a delivery hears from us when it leaves with the courier.
       return a.recoge && !a.cercano
