@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { conPreguntaFinal, esSoloAdjunto, esPedidoDelMenu, listoParaPreparar, pasoWa, pideConfirmacion, pidePagos, separarPregunta, PREGUNTA_CAMBIO, PREGUNTA_PEDIDO, siguienteEstado, textoDesdeRespuesta, textoRecordarConfirmacion, tipoWa, pagosEnConversacion, textoDomicilio } from "./flujo";
 
 describe("siguienteEstado", () => {
-  it("delivery waits for the payment, pick-up goes straight to preparation", () => {
-    expect(siguienteEstado("por_aceptar", "domicilio", "aceptar")).toBe("esperando_pago");
+  it("every accepted order goes straight to preparation (deliveries no longer wait for the payment, 16-dic)", () => {
+    expect(siguienteEstado("por_aceptar", "domicilio", "aceptar")).toBe("en_preparacion");
     expect(siguienteEstado("por_aceptar", "llevar", "aceptar")).toBe("en_preparacion");
   });
-  it("the admin's approval starts the preparation", () => {
+  it("an order accepted before 16-dic still starts with the admin approval", () => {
     expect(siguienteEstado("esperando_pago", "domicilio", "aprobar_pago")).toBe("en_preparacion");
     expect(siguienteEstado("por_aceptar", "domicilio", "aprobar_pago")).toBeNull();
   });
@@ -47,9 +47,9 @@ describe("pasoWa", () => {
   it("puts each state in its board column and step", () => {
     expect(pasoWa({ ...dom, waEstado: "por_aceptar" })).toMatchObject({ columna: 1, actual: 0 });
     expect(pasoWa({ ...dom, waEstado: "esperando_pago" })).toMatchObject({ columna: 2, actual: 1 });
-    expect(pasoWa({ ...dom, waEstado: "en_preparacion" })).toMatchObject({ columna: 3, actual: 2 });
-    expect(pasoWa({ ...dom, waEstado: "listo" })).toMatchObject({ columna: 4, actual: 3 });
-    expect(pasoWa({ ...dom, waEstado: "en_camino" })).toMatchObject({ columna: 4, actual: 4 });
+    expect(pasoWa({ ...dom, waEstado: "en_preparacion" })).toMatchObject({ columna: 3, actual: 1 });
+    expect(pasoWa({ ...dom, waEstado: "listo" })).toMatchObject({ columna: 4, actual: 2 });
+    expect(pasoWa({ ...dom, waEstado: "en_camino" })).toMatchObject({ columna: 4, actual: 3 });
     expect(pasoWa({ orderType: "llevar", waEstado: "en_preparacion" })).toMatchObject({ tipo: "recoge", columna: 3, actual: 1 });
     expect(pasoWa({ orderType: "llevar", waEstado: "listo" })).toMatchObject({ columna: 4, actual: 2 });
     expect(pasoWa({ orderType: "llevar", seLoLlevamos: true, direccion: "Portería", waEstado: "en_camino" })).toMatchObject({ tipo: "cercano", columna: 4, actual: 2 });

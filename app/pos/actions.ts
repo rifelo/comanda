@@ -927,9 +927,10 @@ export async function aceptarPedidoWhatsapp(input: unknown): Promise<SimpleResul
 
 /**
  * Admin, from /whatsapp/pagos: the customer's transfer arrived. Records it
- * like a transfer at the register (same applyPago), moves the order into
- * preparation (the registers print its comanda) and the agent tells the
- * customer. Admin session only.
+ * like a transfer at the register (same applyPago). Since 16-dic deliveries
+ * are already being made when this happens, so nothing else moves; an order
+ * accepted before (still «esperando_pago») goes into preparation and the
+ * agent tells the customer, as it used to. Admin session only.
  */
 export async function aprobarPagoWhatsapp(input: unknown): Promise<SimpleResult> {
   const parsed = AprobarPagoWaSchema.safeParse(input);
@@ -943,7 +944,9 @@ export async function aprobarPagoWhatsapp(input: unknown): Promise<SimpleResult>
     .eq("id", parsed.data.ordenId)
     .eq("organization_id", orgId)
     .maybeSingle();
-  if (!cur || !siguienteEstado(cur.wa_estado as never, cur.order_type as string, "aprobar_pago")) {
+  const antiguo = !!cur && !!siguienteEstado(cur.wa_estado as never, cur.order_type as string, "aprobar_pago");
+  const enCurso = !!cur && cur.status === "pendiente" && ["en_preparacion", "aceptado", "listo", "en_camino"].includes(cur.wa_estado as string);
+  if (!cur || (!antiguo && !enCurso)) {
     return { ok: false, error: "Este pedido ya no está esperando el pago." };
   }
   if (cur.status === "pendiente" && Number(cur.total_cop) > Number(cur.paid_cop ?? 0)) {
@@ -956,14 +959,14 @@ export async function aprobarPagoWhatsapp(input: unknown): Promise<SimpleResult>
   const { data, error } = await db
     .from("ordenes")
     .update({
-      wa_estado: "en_preparacion",
+      ...(antiguo ? { wa_estado: "en_preparacion" } : {}),
       wa_pago_aprobado_at: new Date().toISOString(),
       wa_pago_aprobado_por: profile.id,
       ...(parsed.data.conDomicilio != null ? { domicilio_transferido: parsed.data.conDomicilio } : {}),
     })
     .eq("id", parsed.data.ordenId)
     .eq("organization_id", orgId)
-    .eq("wa_estado", "esperando_pago")
+    .eq("wa_estado", cur.wa_estado as string)
     .select("id");
   if (error || !data?.length) {
     console.error("[aprobarPagoWhatsapp]", error);
@@ -972,7 +975,7 @@ export async function aprobarPagoWhatsapp(input: unknown): Promise<SimpleResult>
   revalidatePath("/whatsapp/pagos");
   after(async () => {
     await avisarPos(orgId).catch(() => {});
-    await avisarPedido(parsed.data.ordenId).catch((e) => console.error("[aviso whatsapp] pago:", e));
+    if (antiguo) await avisarPedido(parsed.data.ordenId).catch((e) => console.error("[aviso whatsapp] pago:", e));
   });
   return { ok: true };
 }
@@ -987,7 +990,8 @@ export async function recordarPagoWhatsapp(input: unknown): Promise<SimpleResult
     .select("id")
     .eq("id", parsed.data.ordenId)
     .eq("organization_id", profile.organization_id as string)
-    .eq("wa_estado", "esperando_pago")
+    .eq("status", "pendiente")
+    .in("wa_estado", ["esperando_pago", "en_preparacion", "aceptado", "listo", "en_camino"])
     .maybeSingle();
   if (!data) return { ok: false, error: "Este pedido ya no está esperando el pago." };
   after(() => avisarPedido(parsed.data.ordenId, "recordar_pago").catch((e) => console.error("[aviso whatsapp] recordar:", e)));

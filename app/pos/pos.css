@@ -950,6 +950,8 @@
 .app .wa-leyenda span { display: inline-flex; align-items: center; gap: 6px; }
 .app .wa-leyenda i { width: 12px; height: 6px; border-radius: 999px; display: inline-block; }
 .app .wa-board { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; padding: 18px 24px 24px; }
+/* Three columns when nothing is left in «Esperando pago» (deliveries no longer wait, 16-dic); :where keeps the narrow-screen rules winning. */
+.app .wa-board:where(.tres) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .app .wa-col { background: var(--surface-2); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; }
 .app .wa-colh { display: flex; align-items: center; gap: 8px; padding: 4px 6px 2px; }
 .app .wa-colh h2 { font-size: 16px; font-weight: 800; }

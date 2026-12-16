@@ -2,11 +2,13 @@ import type { WaEstado } from "@/lib/pos/types";
 
 /**
  * The team's steps on a WhatsApp order (owner, 17-nov; POS paso a paso).
- *   domicilio: Nuevo → Pago (admin) → Preparar → Domiciliario → Entregado
+ *   domicilio: Nuevo → Preparar → Domiciliario → Entregado
  *   recoger:   Nuevo → Preparar → Listo → Entregado (paga al recoger)
  *   cercano:   Nuevo → Preparar → Llevar → Entregado (paga al recibir)
- * Delivery orders wait for the admin to approve the transfer before they are
- * made; pick-up and nearby points go straight to preparation. Pure, so tested.
+ * Since 16-dic a delivery no longer waits for the admin to approve the
+ * transfer: accepting sends it straight to preparation and the payment is
+ * recorded when it arrives (register or /whatsapp/pagos), without blocking.
+ * «esperando_pago» only remains on orders accepted before. Pure, so tested.
  */
 export type EventoWa = "aceptar" | "aprobar_pago" | "listo" | "salio";
 
@@ -26,7 +28,7 @@ export function tipoWa(o: { orderType: string; seLoLlevamos?: boolean | null; di
 export function siguienteEstado(estado: WaEstado | null | undefined, tipo: TipoWa | string, evento: EventoWa): WaEstado | null {
   const domicilio = tipo === "domicilio";
   const preparando = estado === "en_preparacion" || estado === "aceptado";
-  if (evento === "aceptar") return estado === "por_aceptar" ? (domicilio ? "esperando_pago" : "en_preparacion") : null;
+  if (evento === "aceptar") return estado === "por_aceptar" ? "en_preparacion" : null;
   if (evento === "aprobar_pago") return estado === "esperando_pago" ? "en_preparacion" : null;
   // A nearby point goes out as soon as it is ready («Listo · llevarlo» = salió).
   if (evento === "listo") return preparando && tipo !== "cercano" ? "listo" : null;
@@ -61,12 +63,12 @@ export type PasoWa = {
   pasos: string[];
   /** Index of the step the order is on now. */
   actual: number;
-  /** Board column: 1 Por aceptar · 2 Esperando pago · 3 Preparar · 4 Salida y entrega. */
+  /** Board column: 1 Por aceptar · 2 Esperando pago (only orders from before 16-dic) · 3 Preparar · 4 Salida y entrega. */
   columna: 1 | 2 | 3 | 4;
 };
 
 const PASOS: Record<TipoWa, string[]> = {
-  domicilio: ["Nuevo", "Pago", "Preparar", "Domiciliario", "Entregado"],
+  domicilio: ["Nuevo", "Preparar", "Domiciliario", "Entregado"],
   recoge: ["Nuevo", "Preparar", "Listo", "Entregado"],
   cercano: ["Nuevo", "Preparar", "Llevar", "Entregado"],
 };
@@ -87,11 +89,12 @@ export function pasoWa(o: {
   const tipo = tipoWa(o);
   const pasos = PASOS[tipo];
   if (e === "por_aceptar") return { tipo, pasos, actual: 0, columna: 1 };
+  // An order accepted before 16-dic, still waiting for the admin.
   if (e === "esperando_pago") return { tipo, pasos, actual: 1, columna: 2 };
-  if (e === "en_preparacion" || e === "aceptado") return { tipo, pasos, actual: tipo === "domicilio" ? 2 : 1, columna: 3 };
-  if (e === "listo") return { tipo, pasos, actual: tipo === "domicilio" ? 3 : 2, columna: 4 };
+  if (e === "en_preparacion" || e === "aceptado") return { tipo, pasos, actual: 1, columna: 3 };
+  if (e === "listo") return { tipo, pasos, actual: 2, columna: 4 };
   // en_camino: a delivery is on its last step; a nearby point is being walked over.
-  return { tipo, pasos, actual: tipo === "domicilio" ? 4 : 2, columna: 4 };
+  return { tipo, pasos, actual: tipo === "domicilio" ? 3 : 2, columna: 4 };
 }
 
 /** Did we already send the payment details in this session? (any line of them, from the agent or the team). */

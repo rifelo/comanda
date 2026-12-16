@@ -28,6 +28,9 @@ describe("avisoLlevaPagos", () => {
     expect(avisoLlevaPagos("esperando_pago", undefined, true)).toBe(false);
     expect(avisoLlevaPagos("esperando_pago", "recordar_pago", true)).toBe(true);
     expect(avisoLlevaPagos("en_preparacion", undefined, false)).toBe(false);
+    // Since 16-dic a delivery is accepted straight into preparation, still unpaid.
+    expect(avisoLlevaPagos("en_preparacion", undefined, false, true)).toBe(true);
+    expect(avisoLlevaPagos("en_preparacion", undefined, true, true)).toBe(false);
     expect(avisoLlevaPagos("esperando_pago", "cambio_aplicado", false)).toBe(false);
   });
 });

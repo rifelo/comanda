@@ -19,10 +19,10 @@ function hora(iso: string): string {
 const reloj = () => Date.now();
 
 /**
- * WhatsApp deliveries the barista accepted and that wait for the transfer:
- * the owner checks the Nequi/Bold app and approves here. Approving records
- * the payment, sends the order to preparation (the registers print its
- * comanda) and the agent tells the customer. Refreshes every 20 s.
+ * WhatsApp deliveries the barista accepted whose transfer isn't recorded yet.
+ * Since 16-dic they are made right away (no waiting); the owner checks the
+ * Nequi/Bold app and records the payment here when it lands, or the barista
+ * does it at the register. Refreshes every 20 s.
  */
 export default async function PagosWhatsappPage() {
   const { profile } = await requireAdmin();
@@ -31,7 +31,9 @@ export default async function PagosWhatsappPage() {
     .from("ordenes")
     .select("id, folio, customer_name, customer_phone, telefono_recibe, delivery_address, total_cop, paid_cop, domicilio_cop, created_at, wa_decidido_at, orden_items(name, qty)")
     .eq("organization_id", profile.organization_id)
-    .eq("wa_estado", "esperando_pago")
+    .eq("order_type", "domicilio")
+    .eq("status", "pendiente")
+    .in("wa_estado", ["esperando_pago", "en_preparacion", "aceptado", "listo", "en_camino"])
     .order("created_at", { ascending: true })
     .limit(50);
   const ordenes = (ords ?? []) as Record<string, unknown>[];
@@ -88,7 +90,7 @@ export default async function PagosWhatsappPage() {
   return (
     <div className="mx-auto w-full max-w-[1180px]">
       <AutoRefresh seconds={20} />
-      <PageHeader title="Pagos WhatsApp" sub="Domicilios aceptados por el barista. Confirma en Nequi o Bold que llegó la transferencia." back="/whatsapp" />
+      <PageHeader title="Pagos WhatsApp" sub="Domicilios de WhatsApp sin pago registrado. Ya se están preparando: confirma en Nequi o Bold cuando llegue la transferencia." back="/whatsapp" />
       <div className="px-4 sm:px-7 pb-12">
         <PagosClient pagos={pagos} />
       </div>

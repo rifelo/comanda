@@ -107,7 +107,7 @@ export function porAtender(c: PorAtenderInput, fmt: (cop: number) => string): Po
   const late: PorAtenderItem[] = [];
   const rest: PorAtenderItem[] = [];
   if ((c.pagosWhatsappPorAprobar ?? 0) > 0) {
-    late.push({ id: "pagos-whatsapp", title: n(c.pagosWhatsappPorAprobar ?? 0, "pago de WhatsApp por aprobar", "pagos de WhatsApp por aprobar"), sub: "Pedidos a domicilio esperando que confirmes la transferencia", href: "/whatsapp/pagos", tone: "late" });
+    late.push({ id: "pagos-whatsapp", title: n(c.pagosWhatsappPorAprobar ?? 0, "domicilio de WhatsApp sin pago registrado", "domicilios de WhatsApp sin pago registrado"), sub: "Ya se están preparando: confirma la transferencia cuando llegue", href: "/whatsapp/pagos", tone: "late" });
   }
   if ((c.descuentosPorAprobar ?? 0) > 0) {
     late.push({ id: "descuentos", title: n(c.descuentosPorAprobar ?? 0, "descuento por aprobar", "descuentos por aprobar"), sub: "La caja está esperando tu respuesta", href: "/descuentos", tone: "late" });
