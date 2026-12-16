@@ -31,7 +31,7 @@ export const OPERACIONES = [
   { key: "pegar", label: "Pegar" },
   { key: "disolver", label: "Disolver" },
   { key: "batir", label: "Batir" },
-  { key: "revolver", label: "Revolver" },
+  { key: "revolver", label: "Mezclar" },
   { key: "verter", label: "Verter" },
   { key: "extraer", label: "Extraer" },
   { key: "texturizar", label: "Texturizar" },

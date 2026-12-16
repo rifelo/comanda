@@ -300,6 +300,13 @@ export function capasDesdeReceta(lineas: PosMenuItem["recipe"], opciones: readon
     const enLicuadora = licuada && n >= 2 && n <= 5;
     out.push(enLicuadora ? { n, capa, lineas: lin, grupo: "Licuar · hasta que no queden trozos" } : { n, capa, ops: ops[n], lineas: lin });
   }
+  // Condensada al fondo: the cuerpo gets mixed a little with it so the
+  // flavours come together (owner, 16-dic-2026).
+  const cuerpo = out.find((c) => c.n === 4 && !c.grupo);
+  if (cuerpo && (por.get(2) ?? []).some((l) => /condensada/i.test(l.texto))) {
+    cuerpo.ops = `${cuerpo.ops} + Mezclar`;
+    cuerpo.nota = [cuerpo.nota, "Mezclar un poco con el fondo (cuchara mezcladora) para integrar los sabores"].filter(Boolean).join(" · ");
+  }
   // An option's preparation goes on the layer where its lines landed.
   for (const o of opciones) {
     if (!o.prep?.trim()) continue;
