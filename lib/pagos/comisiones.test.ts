@@ -52,6 +52,17 @@ describe("comisiones", () => {
     expect(r).toMatchObject({ torta: 1500, vasos: 600, total: 2100 });
   });
 
+  it("desglosa cada pedido con torta y cada vaso, lo más reciente primero", () => {
+    const r = comisiones(
+      [ped("a", "07:00"), ped("b", "10:00", [tinto, pastel]), ped("d", "16:00", [tinto])],
+      [vaso("10:00", "2026-12-14T10:15:00-05:00", 5, "ana"), vaso("10:00", "2026-12-14T11:00:00-05:00", 5, "ana")],
+    );
+    expect(r.detalle!.pedidos.map((p) => p.id)).toEqual(["b", "a"]);
+    expect(r.detalle!.pedidos[0]).toMatchObject({ monto: 500, productos: ["Pastel de pollo"] });
+    expect(r.detalle!.vasos).toHaveLength(1);
+    expect(r.detalle!.vasos[0]).toMatchObject({ estrellas: 5, monto: 300 });
+  });
+
   it("la bolsa se reparte en partes iguales", () => {
     expect(parteDelEquipo(29700, 3)).toBe(9900);
     expect(parteDelEquipo(1000, 3)).toBe(333);

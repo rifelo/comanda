@@ -654,6 +654,35 @@
 .app .vt-h .h2, .app .vt-bar .h2, .app .vt-pay .h2 { font-size: 17px; }
 .app .vt-h .muted { font-size: 13px; }
 .app .vt-none { font-size: 14px; margin: 0; }
+.app .vt-com { gap: 10px; }
+.app .vt-com-h { display: flex; align-items: center; gap: 8px; }
+.app .vt-com-h .h2 { font-size: 17px; flex: 1; }
+.app .vt-com-nums { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.app .vt-com-nums > div { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); min-width: 0; }
+.app .vt-com-nums .v { font-size: 24px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.app .vt-com-nums .d { font-size: 12px; color: var(--muted); font-weight: 600; }
+.app .vt-com-parte { display: flex; font-size: 14px; padding: 10px 12px; border-radius: 12px; background: var(--brand-soft); }
+.app .vt-com-people { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; }
+.app .vt-com-pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.app .vt-com-rule { font-size: 12px; margin: 0; line-height: 1.35; }
+.app .sheet.vt-com-sheet { max-width: 760px; max-height: calc(100dvh - 48px); overflow-y: auto; gap: 14px; }
+.app .vt-com-sh { display: flex; align-items: center; gap: 10px; }
+.app .vt-com-list { display: flex; flex-direction: column; gap: 8px; }
+.app .vt-com-row { display: flex; align-items: center; gap: 12px; text-align: left; padding: 12px 14px; border-radius: 14px; background: var(--surface-2); border: 1px solid transparent; font: inherit; color: inherit; cursor: pointer; }
+.app .vt-com-row:focus-visible { box-shadow: 0 0 0 3px var(--focus); }
+.app .vt-com-row .grow, .app .vt-com-amt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.app .vt-com-amt { align-items: flex-end; font-weight: 700; font-variant-numeric: tabular-nums; }
+.app .vt-com-row .d { font-size: 12px; font-weight: 600; }
+.app .vt-com-now { margin-left: 8px; font-size: 11px; }
+.app .vt-com-det { display: flex; flex-direction: column; gap: 10px; }
+.app .vt-com-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.app .vt-com-sum > div { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
+.app .vt-com-sum b { font-size: 22px; font-variant-numeric: tabular-nums; }
+.app .vt-com-h3 { font-size: 14px; font-weight: 700; margin: 6px 0 0; }
+.app .vt-com-tab { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.app .vt-com-tab .tr { display: flex; align-items: center; gap: 10px; padding: 8px 12px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.app .vt-com-tab .tr + .tr { border-top: 1px solid var(--line); }
+.app .vt-com-when { color: var(--muted); font-size: 12px; font-weight: 600; white-space: nowrap; min-width: 128px; }
 .app .vt-kpis { display: flex; gap: 12px; }
 .app .vt-kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 20px; display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; container-type: inline-size; }
 .app .vt-kpi .v .ui-money { font-size: min(1em, 12.5cqi); }

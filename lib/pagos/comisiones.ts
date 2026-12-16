@@ -16,12 +16,17 @@ const BEBIDA = new Set(["bebida", "caliente", "frío", "frio", "jugos", "envasad
 
 /** One product sold (combos already expanded): its name and category label. */
 export type LineaComision = { nombre: string; cat: string | null };
-export type PedidoComision = { id: string; at: string; fecha: string; lineas: LineaComision[] };
+export type PedidoComision = { id: string; at: string; fecha: string; lineas: LineaComision[]; folio?: string | null };
 /** A cup QR of a paid order: when its order was sold and how it was rated. */
-export type VasoComision = { ordenAt: string; fecha: string; usadaAt: string | null; estrellas: number | null; clienteId: string | null };
+export type VasoComision = { ordenAt: string; fecha: string; usadaAt: string | null; estrellas: number | null; clienteId: string | null; ordenId?: string; folio?: string | null };
 
 export type DiaComision = { fecha: string; pedidos: number; conTorta: number; vasos: number; total: number };
-export type ResultadoComisiones = { dias: DiaComision[]; torta: number; vasos: number; total: number };
+/** What earned the pool: each order with torta/pastel and each counted cup. */
+export type DetalleComisiones = {
+  pedidos: Array<{ id: string; folio: string | null; at: string; fecha: string; productos: string[]; monto: number }>;
+  vasos: Array<{ ordenId: string | null; folio: string | null; usadaAt: string; fecha: string; estrellas: number; monto: number }>;
+};
+export type ResultadoComisiones = { dias: DiaComision[]; torta: number; vasos: number; total: number; detalle?: DetalleComisiones };
 
 const norm = (s: string | null) => (s ?? "").trim().toLowerCase();
 
@@ -67,6 +72,7 @@ export function comisiones(
   };
   let torta = 0;
   let vs = 0;
+  const detalle: DetalleComisiones = { pedidos: [], vasos: [] };
   for (const p of pedidos) {
     const d = dia(p.fecha);
     d.pedidos++;
@@ -74,15 +80,19 @@ export function comisiones(
     d.conTorta++;
     d.total += porPedido;
     torta += porPedido;
+    detalle.pedidos.push({ id: p.id, folio: p.folio ?? null, at: p.at, fecha: p.fecha, productos: p.lineas.filter((l) => esTortaOPastel(l.nombre)).map((l) => l.nombre), monto: porPedido });
   }
   for (const v of vasosQueCuentan(vasos, opts)) {
     const d = dia(v.fecha);
     d.vasos++;
     d.total += porVaso;
     vs += porVaso;
+    detalle.vasos.push({ ordenId: v.ordenId ?? null, folio: v.folio ?? null, usadaAt: v.usadaAt!, fecha: v.fecha, estrellas: v.estrellas ?? 0, monto: porVaso });
   }
   const lista = [...dias.values()].sort((a, b) => a.fecha.localeCompare(b.fecha));
-  return { dias: lista, torta, vasos: vs, total: torta + vs };
+  detalle.pedidos.sort((a, b) => b.at.localeCompare(a.at));
+  detalle.vasos.sort((a, b) => b.usadaAt.localeCompare(a.usadaAt));
+  return { dias: lista, torta, vasos: vs, total: torta + vs, detalle };
 }
 
 /** Each person's equal share of the weekly pool (whole pesos, rounded down). */

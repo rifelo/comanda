@@ -41,6 +41,7 @@ import { normalizarInstagram } from "@/lib/calificaciones/calificaciones";
 import { motivoNoAplica, premioPorId } from "@/lib/clientes/premios";
 import { codigoValido } from "@/lib/clientes/premios-codigo";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { comisionesEnVivo, detalleComisiones, historialComisiones, type ComisionesEnVivo, type DetalleSemanaComisiones, type SemanaComisiones } from "@/lib/pagos/comisiones-equipo";
 import { resumirVentas, ventanaVentas, type ResumenVentas, type VentaOrden } from "@/lib/pos/ventas";
 import { esCafe } from "@/lib/menu/menu";
 import { tareasAtrasadas } from "@/lib/turno/reads";
@@ -1377,6 +1378,49 @@ export async function resumenVentas(input: unknown): Promise<ResumenVentasResult
   const antes = ((prev.data ?? []) as Array<{ total_cop: number }>).reduce((n, o) => n + Number(o.total_cop ?? 0), 0);
   const metaRaw = (org.data as { meta_diaria_cop?: number | null } | null)?.meta_diaria_cop;
   return { ok: true, resumen, antes, metaDiaria: metaRaw ? Number(metaRaw) : null, nombres, at: now };
+}
+
+// ── Comisiones del equipo («Hoy en ventas») ───────────────────────────────────
+export type ComisionesPosResult = { ok: true; vivo: ComisionesEnVivo } | { ok: false; error: string };
+
+/** The team commission pool of this week, live (lib/pagos/comisiones-equipo.ts). */
+export async function comisionesPos(): Promise<ComisionesPosResult> {
+  const { organizationId: orgId } = await requirePosAuth();
+  try {
+    return { ok: true, vivo: await comisionesEnVivo(createSupabaseAdminClient(), orgId) };
+  } catch (e) {
+    console.error("[comisionesPos] failed:", e);
+    return { ok: false, error: "No se pudieron cargar las comisiones." };
+  }
+}
+
+export type HistorialComisionesResult = { ok: true; semanas: SemanaComisiones[] } | { ok: false; error: string };
+
+/** This week and the 8 before it. */
+export async function historialComisionesPos(): Promise<HistorialComisionesResult> {
+  const { organizationId: orgId } = await requirePosAuth();
+  try {
+    return { ok: true, semanas: await historialComisiones(createSupabaseAdminClient(), orgId) };
+  } catch (e) {
+    console.error("[historialComisionesPos] failed:", e);
+    return { ok: false, error: "No se pudo cargar el historial." };
+  }
+}
+
+const DetalleComisionesSchema = z.object({ lunes: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) });
+export type DetalleComisionesResult = { ok: true; semana: DetalleSemanaComisiones } | { ok: false; error: string };
+
+/** One week's breakdown: by day, each order with torta/pastel and each rated cup. */
+export async function detalleComisionesPos(input: unknown): Promise<DetalleComisionesResult> {
+  const parsed = DetalleComisionesSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Semana inválida." };
+  const { organizationId: orgId } = await requirePosAuth();
+  try {
+    return { ok: true, semana: await detalleComisiones(createSupabaseAdminClient(), orgId, parsed.data.lunes) };
+  } catch (e) {
+    console.error("[detalleComisionesPos] failed:", e);
+    return { ok: false, error: "No se pudo cargar el desglose." };
+  }
 }
 
 // ── se lo llevamos ────────────────────────────────────────────────────────────

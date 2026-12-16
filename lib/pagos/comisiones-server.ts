@@ -13,13 +13,13 @@ export async function comisionesSemana(admin: SupabaseClient, restaurantIds: str
   const hasta = `${addDays(lunes, 7)}T05:00:00.000Z`;
   const { data: ords } = await admin
     .from("ordenes")
-    .select("id, created_at, orden_items(kind, producto_id, combo_id)")
+    .select("id, folio, created_at, orden_items(kind, producto_id, combo_id)")
     .in("restaurant_id", restaurantIds)
     .eq("status", "pagada")
     .gte("created_at", desde)
     .lt("created_at", hasta);
   type Item = { kind: string; producto_id: string | null; combo_id: string | null };
-  const ordenes = (ords ?? []) as Array<{ id: string; created_at: string; orden_items: Item[] }>;
+  const ordenes = (ords ?? []) as Array<{ id: string; folio: string | null; created_at: string; orden_items: Item[] }>;
   const ordenIds = ordenes.map((o) => o.id);
 
   const comboIds = [...new Set(ordenes.flatMap((o) => o.orden_items.map((i) => i.combo_id).filter((x): x is string => !!x)))];
@@ -54,6 +54,7 @@ export async function comisionesSemana(admin: SupabaseClient, restaurantIds: str
   }
 
   const at = new Map(ordenes.map((o) => [o.id, o.created_at]));
+  const folio = new Map(ordenes.map((o) => [o.id, o.folio]));
   const pedidos: PedidoComision[] = ordenes.map((o) => {
     const lineas: LineaComision[] = [];
     for (const it of o.orden_items) {
@@ -63,12 +64,12 @@ export async function comisionesSemana(admin: SupabaseClient, restaurantIds: str
         if (l) lineas.push(l);
       }
     }
-    return { id: o.id, at: o.created_at, fecha: fechaLocal(o.created_at), lineas };
+    return { id: o.id, folio: o.folio, at: o.created_at, fecha: fechaLocal(o.created_at), lineas };
   });
   const vasos: VasoComision[] = ((califs ?? []) as Array<{ orden_id: string; usada_at: string | null; estrellas: number | null; cliente_id: string | null }>).map(
     (c) => {
       const ordenAt = at.get(c.orden_id)!;
-      return { ordenAt, fecha: fechaLocal(ordenAt), usadaAt: c.usada_at, estrellas: c.estrellas, clienteId: c.cliente_id };
+      return { ordenAt, fecha: fechaLocal(ordenAt), usadaAt: c.usada_at, estrellas: c.estrellas, clienteId: c.cliente_id, ordenId: c.orden_id, folio: folio.get(c.orden_id) ?? null };
     },
   );
 
