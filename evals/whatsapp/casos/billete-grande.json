@@ -13,6 +13,14 @@
  },
  "historial": [
   {
+   "autor": "cliente",
+   "texto": "Dos lattes y una torta de vino para la droguería porfa"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Sí, así"
+  },
+  {
    "autor": "agente",
    "texto": "Listo, tu pedido es el A-4040, ya te confirmamos que esté en preparación\n\nSon $23.000 en total, pagas al recibir en la droguería"
   },

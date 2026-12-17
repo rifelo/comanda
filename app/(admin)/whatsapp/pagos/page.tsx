@@ -34,6 +34,8 @@ export default async function PagosWhatsappPage() {
     .eq("order_type", "domicilio")
     .eq("status", "pendiente")
     .in("wa_estado", ["esperando_pago", "en_preparacion", "aceptado", "listo", "en_camino"])
+    // Pays cash on receipt (wa_pago, 17-dic): no transfer to record.
+    .or("wa_pago.is.null,wa_pago.neq.efectivo")
     .order("created_at", { ascending: true })
     .limit(50);
   const ordenes = (ords ?? []) as Record<string, unknown>[];

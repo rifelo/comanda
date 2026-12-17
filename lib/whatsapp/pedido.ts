@@ -15,6 +15,8 @@ export interface PedidoAgente {
   /** Phone of whoever receives a delivery (digits); null for pick-up. */
   telefono: string | null;
   nota: string | null;
+  /** How they said they pay: transferencia (keys go out on confirm) or efectivo al recibir. */
+  pago?: "transferencia" | "efectivo" | null;
   lineas: {
     productoId: string;
     cantidad: number;
@@ -148,6 +150,7 @@ export async function guardarPedidoWhatsapp(
       customer_phone: ctx.telefono,
       delivery_address: p.tipo === "llevar" ? null : p.direccion!.trim(),
       telefono_recibe: p.tipo === "domicilio" ? (p.telefono ?? "").replace(/\D/g, "") || null : null,
+      wa_pago: p.pago ?? null,
     })
     .select("id")
     .single();
@@ -162,6 +165,39 @@ export async function guardarPedidoWhatsapp(
     return { ok: false, error: "No se pudieron guardar los productos." };
   }
   return { ok: true, ordenId: orden.id as string, folio };
+}
+
+/**
+ * The customer said how they pay an order already made («en efectivo», «pago
+ * al recibir», or back to transfer). Only the order's payment mark changes:
+ * no team step, even once accepted (owner, 17-dic).
+ */
+export async function cambiarPagoWhatsapp(
+  db: SupabaseClient,
+  ctx: { organizationId: string; telefono: string },
+  folio: string,
+  forma: "transferencia" | "efectivo",
+): Promise<{ ok: true; folio: string } | { ok: false; error: string }> {
+  const numero = folio.trim().toUpperCase().replace(/^(?:A-?)?/, "A-");
+  const { data: orden } = await db
+    .from("ordenes")
+    .select("id, status, entregada_at, wa_estado, paid_cop")
+    .eq("organization_id", ctx.organizationId)
+    .eq("canal", "whatsapp")
+    .eq("customer_phone", ctx.telefono)
+    .eq("folio", numero)
+    .maybeSingle();
+  if (!orden) return { ok: false, error: `No encontré el pedido ${numero} de este cliente. Revisa el número en sus últimos pedidos.` };
+  if (orden.status === "cancelada" || orden.wa_estado === "rechazado") return { ok: false, error: `El pedido ${numero} está cancelado.` };
+  if (orden.status === "pagada" || Number(orden.paid_cop ?? 0) > 0) {
+    return { ok: false, error: `El pedido ${numero} ya está pagado: no hace falta cambiar cómo paga.` };
+  }
+  const { error } = await db.from("ordenes").update({ wa_pago: forma }).eq("id", orden.id).eq("organization_id", ctx.organizationId);
+  if (error) {
+    console.error("[cambiarPagoWhatsapp]", error);
+    return { ok: false, error: "No pude guardar cómo paga. Usa pasar_a_humano con el cambio." };
+  }
+  return { ok: true, folio: numero };
 }
 
 export type ModificarResultado =

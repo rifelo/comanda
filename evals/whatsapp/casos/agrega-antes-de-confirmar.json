@@ -10,6 +10,10 @@
  },
  "historial": [
   {
+   "autor": "cliente",
+   "texto": "Buenos días, dos lattes calientes con leche entera para la droguería porfa, para Adriana y Paola"
+  },
+  {
    "autor": "agente",
    "texto": "1 Latte (para Adriana) — $8.000\n1 Latte (para Paola) — $8.000\n*Total: $16.000*\nEntrega gratis en la Droguería Multisalud, pagas al recibir\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido"
   },

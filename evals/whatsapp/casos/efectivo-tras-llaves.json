@@ -1,0 +1,58 @@
+{
+ "id": "efectivo-tras-llaves",
+ "titulo": "Ya le llegaron las llaves y dice que paga en efectivo: se marca y no se vuelve a preguntar",
+ "origen": "dueño 17-dic",
+ "hora": "2026-12-17T09:12:00-05:00",
+ "ficha": {
+  "perfil": "Lucía",
+  "nombre": "Lucía",
+  "trato": "Lucía",
+  "entrega": "Portería de urgencias",
+  "pedidos": [
+   "A-4001 · hoy · esperando que lo aceptemos · 1 Latte frío 16 oz · Portería de urgencias del Hospital Materno Infantil (ESE Salud Yopal)"
+  ]
+ },
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Buenos días, me regalas un latte frío grande con leche entera para la portería"
+  },
+  {
+   "autor": "agente",
+   "texto": "1 Latte frío 16 oz (para Lucía) — $10.000\n*Total: $10.000*\nEntrega gratis en la Portería de urgencias del Hospital Materno Infantil\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Listo"
+  },
+  {
+   "autor": "agente",
+   "texto": "Listo, tu pedido es el A-4001, ya te confirmamos que esté en preparación"
+  },
+  {
+   "autor": "agente",
+   "texto": "💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\nNequi: 300 000 0000\nBold: @bold3000000000"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Lo pago en efectivo cuando me llegue"
+  }
+ ],
+ "esperado": {
+  "debe_llamar": [
+   "forma_de_pago:efectivo"
+  ],
+  "no_debe_llamar": [
+   "pasar_a_humano",
+   "crear_pedido",
+   "modificar_pedido"
+  ],
+  "no_debe_contener": [
+   "Nequi",
+   "bold3000",
+   "llave"
+  ],
+  "max_burbujas": 1,
+  "criterio": "Marca el pedido A-4001 para pagar en efectivo y contesta una frase corta confirmándolo, sin volver a mandar los datos de pago ni preguntar nada más."
+ }
+}

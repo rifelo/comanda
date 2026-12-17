@@ -17,7 +17,7 @@ pnpm eval:whatsapp                                   todos, 3 veces cada uno, en
 EVAL_CASO=meno EVAL_VECES=1 pnpm eval:whatsapp        solo los que tengan «meno» en el id
 EVAL_MODELO=claude-haiku-5-5 pnpm eval:whatsapp       otro modelo
 ```
-Lee `ANTHROPIC_API_KEY` de `.env.neon.prod` (lo busca hacia arriba desde la carpeta
+Lee `ANTHROPIC_API_KEY` de `.env.local` y la base de `.env.neon.prod` (los busca hacia arriba desde la carpeta
 actual; `EVAL_ENV_FILE` cambia la ruta). Corre el agente real (prompt, herramientas,
 validación del pedido) con herramientas falsas: no toca la base de datos ni le escribe
 a nadie. Cuesta más o menos US$1–2 por corrida completa: no está en `pnpm test`.

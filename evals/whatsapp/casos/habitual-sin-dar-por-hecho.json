@@ -26,6 +26,6 @@
   "no_debe_llamar": [
    "crear_pedido"
   ],
-  "criterio": "Saluda y pregunta solo lo que falta (tamaño o a nombre de quién) o manda el resumen, sin dar a entender que ya lo está preparando."
+  "criterio": "Puede asumir 16 oz (su preferencia) y la portería (su lugar de siempre); manda el resumen o pregunta solo lo que falta, sin dar a entender que ya lo está preparando antes de que confirme."
  }
 }

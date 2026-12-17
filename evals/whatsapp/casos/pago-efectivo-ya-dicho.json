@@ -15,6 +15,10 @@
  },
  "historial": [
   {
+   "autor": "cliente",
+   "texto": "Hola"
+  },
+  {
    "autor": "agente",
    "texto": "Buenos días Marta, cómo estás?\n\nQué te preparamos hoy?"
   },

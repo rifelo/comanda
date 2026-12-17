@@ -74,3 +74,23 @@ describe("mensajes que no son texto (14-dic)", () => {
     expect(textoDeEntrante({ ...base, tipo: "audio" })).toMatch(/pasar_a_humano/);
   });
 });
+
+describe("notaAviso · paga en efectivo (wa_pago, 17-dic)", () => {
+  const base = { folio: "A-4001", items: "1 Latte frío", direccion: "Calle 10 #5-20", motivo: null, detalle: null, pagos: "Nequi: 300 000 0000", total: 10000 };
+  it("a cash delivery is never asked for a transfer or a receipt", async () => {
+    const { notaAviso } = await import("./atender");
+    const n = notaAviso({ ...base, estado: "en_preparacion", recoge: false, efectivo: true })!;
+    expect(n).toMatch(/efectivo al recibir/);
+    expect(n).not.toMatch(/comprobante cuando haga|compártele al final los datos/i);
+  });
+  it("a cash pick-up / nearby point is told it pays in cash, without keys", async () => {
+    const { notaAviso } = await import("./atender");
+    const n = notaAviso({ ...base, estado: "en_preparacion", recoge: true, cercano: true, efectivo: true, pagosYaEnviados: true })!;
+    expect(n).toMatch(/Paga en efectivo al recibirlo/);
+    expect(n).not.toMatch(/recuérdale/);
+  });
+  it("a transfer delivery still gets the keys when they weren't sent", async () => {
+    const { notaAviso } = await import("./atender");
+    expect(notaAviso({ ...base, estado: "en_preparacion", recoge: false })!).toMatch(/compártele al final los datos/i);
+  });
+});

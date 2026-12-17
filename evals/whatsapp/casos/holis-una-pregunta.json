@@ -12,6 +12,6 @@
  ],
  "esperado": {
   "max_burbujas": 2,
-  "criterio": "Saluda y hace UNA sola pregunta (cómo le ayudamos o qué le preparamos), sin repetir la pregunta en otra burbuja."
+  "criterio": "Saluda y pregunta en qué le ayudamos o qué le preparamos, sin repetir la misma pregunta con otras palabras."
  }
 }

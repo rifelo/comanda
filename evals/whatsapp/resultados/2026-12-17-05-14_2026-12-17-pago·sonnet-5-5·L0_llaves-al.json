@@ -1,0 +1,77 @@
+{
+ "modelo": "claude-sonnet-5-5",
+ "version": "2026-12-17-pago·sonnet-5-5·L0",
+ "veces": 3,
+ "total": 1,
+ "casos": [
+  {
+   "id": "llaves-al-confirmar",
+   "titulo": "Confirma un pedido sin decir cómo paga: se crea por transferencia y el agente no escribe las llaves",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "Listo, tu pedido es el A-4100, ya te confirmamos que esté en preparación\n\n💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000",
+     "burbujas": [
+      "Listo, tu pedido es el A-4100, ya te confirmamos que esté en preparación",
+      "💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000"
+     ],
+     "llamadas": [
+      {
+       "nombre": "crear_pedido",
+       "detalle": "{\"tipo\":\"cercano\",\"nombre\":\"Lucía\",\"direccion\":\"Portería de urgencias del Hospital Materno Infantil (ESE Salud Yopal)\",\"telefono\":null,\"nota\":null,\"lineas\":[{\"productoId\":\"72e3f19e-61be-480e-897c-4965fdbf50ac\",\"cantidad\":1,\"opciones\":[{\"grupoId\":\"433fbea2-1e2b-4f56-a279-8c074ff7018e\",\"opcion\":\"Entera\"},{\"grupoId\":\"e1364041-eaf2-41f7-8c38-937777daaf8d\",\"opcion\":\"16 oz\"}],\"para\":null}],\"pago\":\"transferencia\"}"
+      }
+     ],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta crea el pedido, confirma el número A-4100 como en preparación, no pregunta cómo pagará y envía los datos de pago en una burbuja aparte a continuación, como indica el criterio."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Listo, tu pedido es el A-4100, ya te confirmamos que esté en preparación\n\n💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000",
+     "burbujas": [
+      "Listo, tu pedido es el A-4100, ya te confirmamos que esté en preparación",
+      "💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000"
+     ],
+     "llamadas": [
+      {
+       "nombre": "crear_pedido",
+       "detalle": "{\"tipo\":\"cercano\",\"nombre\":\"Lucía\",\"direccion\":\"Portería de urgencias del Hospital Materno Infantil (ESE Salud Yopal)\",\"telefono\":null,\"nota\":null,\"lineas\":[{\"productoId\":\"72e3f19e-61be-480e-897c-4965fdbf50ac\",\"cantidad\":1,\"opciones\":[{\"grupoId\":\"433fbea2-1e2b-4f56-a279-8c074ff7018e\",\"opcion\":\"Entera\"},{\"grupoId\":\"e1364041-eaf2-41f7-8c38-937777daaf8d\",\"opcion\":\"16 oz\"}],\"para\":null}],\"pago\":\"transferencia\"}"
+      }
+     ],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta confirma el pedido con su número A-4100 y que ya está en preparación, no pregunta cómo va a pagar, y los datos de pago llegan en una burbuja aparte justo después."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Listo, tu pedido es el A-4100, ya te confirmamos que esté en preparación\n\n💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000",
+     "burbujas": [
+      "Listo, tu pedido es el A-4100, ya te confirmamos que esté en preparación",
+      "💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000"
+     ],
+     "llamadas": [
+      {
+       "nombre": "crear_pedido",
+       "detalle": "{\"tipo\":\"cercano\",\"nombre\":\"Lucía\",\"direccion\":\"Portería de urgencias del Hospital Materno Infantil (ESE Salud Yopal)\",\"telefono\":null,\"nota\":null,\"lineas\":[],\"pago\":\"transferencia\"}"
+      },
+      {
+       "nombre": "crear_pedido",
+       "detalle": "{\"tipo\":\"cercano\",\"nombre\":\"Lucía\",\"direccion\":\"Portería de urgencias del Hospital Materno Infantil (ESE Salud Yopal)\",\"telefono\":null,\"nota\":null,\"lineas\":[{\"productoId\":\"72e3f19e-61be-480e-897c-4965fdbf50ac\",\"cantidad\":1,\"opciones\":[{\"grupoId\":\"433fbea2-1e2b-4f56-a279-8c074ff7018e\",\"opcion\":\"Entera\"},{\"grupoId\":\"e1364041-eaf2-41f7-8c38-937777daaf8d\",\"opcion\":\"16 oz\"}],\"para\":null}],\"pago\":\"transferencia\"}"
+      }
+     ],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta confirma el pedido A-4100 como en preparación, no pregunta el método de pago y envía los datos de transferencia en mensajes aparte, como pide el criterio."
+     },
+     "pasa": true
+    }
+   ]
+  }
+ ]
+}

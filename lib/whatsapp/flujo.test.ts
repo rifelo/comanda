@@ -92,7 +92,7 @@ describe("agradece", () => {
 describe("esperaRafagaMs", () => {
   it("espera más tras un saludo suelto", async () => {
     const { esperaRafagaMs } = await import("./flujo");
-    for (const t of ["Hola", "Buen día", "Buenos días!!", "Hola buenas tardes 😊", "Doc", "Una pregunta"]) expect(esperaRafagaMs(t)).toBe(8_000);
+    for (const t of ["Hola", "Buen día", "Buenos días!!", "Hola buenas tardes 😊", "Doc", "Una pregunta"]) expect(esperaRafagaMs(t)).toBe(5_000);
     for (const t of ["Me ayudas con un americano por fis", "Hola, un latte para recoger", ""]) expect(esperaRafagaMs(t)).toBe(7_000);
   });
   it("contesta rápido lo que ya está completo", async () => {

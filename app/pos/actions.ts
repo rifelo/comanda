@@ -476,7 +476,7 @@ export async function listarOrdenes(input: unknown = {}): Promise<ListarPendient
   let q = supabase
     .from("ordenes")
     .select(
-      "id, folio, status, order_type, canal, total_cop, sin_gluten, notes, customer_name, customer_names, created_at, paid_at, entregada_at, listo_at, payment_method, tendered_cop, change_cop, paid_cop, merged_into, se_lo_llevamos, por_verificar, wa_estado, delivery_address, domicilio_cop, domicilio_transferido, comanda_impresa_at, customer_phone, telefono_recibe, wa_cambio, barista_id, orden_items(id, kind, producto_id, combo_id, name, qty, unit_price_cop, mods, position, customer_name), orden_pagos(id, customer_name, method, amount_cop, tendered_cop, change_cop, aprobacion, created_at)",
+      "id, folio, status, order_type, canal, total_cop, sin_gluten, notes, customer_name, customer_names, created_at, paid_at, entregada_at, listo_at, payment_method, tendered_cop, change_cop, paid_cop, merged_into, se_lo_llevamos, por_verificar, wa_estado, delivery_address, domicilio_cop, domicilio_transferido, wa_pago, comanda_impresa_at, customer_phone, telefono_recibe, wa_cambio, barista_id, orden_items(id, kind, producto_id, combo_id, name, qty, unit_price_cop, mods, position, customer_name), orden_pagos(id, customer_name, method, amount_cop, tendered_cop, change_cop, aprobacion, created_at)",
     )
     .eq("organization_id", orgId);
   if (status === "pendiente") q = q.or("status.eq.pendiente,and(status.eq.pagada,entregada_at.is.null)");
@@ -527,6 +527,7 @@ export async function listarOrdenes(input: unknown = {}): Promise<ListarPendient
       direccion: (o.delivery_address as string | null) ?? null,
       domicilioCop: (o.domicilio_cop as number | null) ?? null,
       domicilioTransferido: (o.domicilio_transferido as boolean | null) ?? null,
+      waPago: (o.wa_pago as PosOrder["waPago"]) ?? null,
       comandaImpresa: Boolean(o.comanda_impresa_at),
       customerPhone: (o.customer_phone as string | null) ?? null,
       telefonoRecibe: (o.telefono_recibe as string | null) ?? null,

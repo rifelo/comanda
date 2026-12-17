@@ -88,7 +88,14 @@ function fichaCompleta(f: Record<string, unknown> | null) {
 }
 
 function nombreLlamada(l: Llamada) {
-  return l.nombre === "reaccionar" ? `reaccionar:${l.detalle}` : l.nombre;
+  if (l.nombre === "reaccionar") return `reaccionar:${l.detalle}`;
+  // crear_pedido:efectivo / crear_pedido:transferencia, forma_de_pago:efectivo…
+  if (l.nombre === "crear_pedido") {
+    const pago = (JSON.parse(l.detalle) as { pago?: string }).pago;
+    return pago ? `crear_pedido:${pago}` : l.nombre;
+  }
+  if (l.nombre === "forma_de_pago") return `forma_de_pago:${l.detalle.split(" ").pop()}`;
+  return l.nombre;
 }
 
 async function juzgar(
@@ -124,6 +131,8 @@ async function juzgar(
         role: "user",
         content: `Evalúas la respuesta del agente de WhatsApp de un café en Colombia.
 
+Lo que el agente sabía del cliente (su ficha): ${caso.ficha ? JSON.stringify(caso.ficha) : "cliente nuevo, sin ficha"}
+
 Conversación hasta ahora:
 ${conversacion}
 
@@ -156,6 +165,7 @@ test("evals del agente de WhatsApp", async () => {
   const { responderWhatsapp, enBurbujas } =
     await import("@/lib/ai/whatsapp-agent");
   const { validarPedido } = await import("@/lib/whatsapp/pedido");
+  const { conPagos, pagosEnConversacion } = await import("@/lib/whatsapp/flujo");
   const { versionPrompt } = await import("@/lib/whatsapp/aprendizajes");
 
   const menu = JSON.parse(readFileSync(join(DIR, "menu.json"), "utf8"));
@@ -166,6 +176,21 @@ test("evals del agente de WhatsApp", async () => {
     .sort()
     .map((f) => JSON.parse(readFileSync(join(DIR, "casos", f), "utf8")) as Caso)
     .filter((c) => c.id.includes(filtro));
+  // In production a session always starts with the customer: agent turns before it are dropped.
+  for (const c of casos) if (c.historial[0]?.autor !== "cliente") throw new Error(`${c.id}: el historial debe empezar con un mensaje del cliente`);
+  // EVAL_LECCIONES=prod: the lessons approved in production (to measure the prompt exactly as it runs there).
+  let lecciones: { id: string; texto: string }[] = [];
+  if (process.env.EVAL_LECCIONES === "prod") {
+    process.env.BACKEND = "neon";
+    const { createSupabaseAdminClient } = await import("@/lib/supabase/admin");
+    const { data } = await createSupabaseAdminClient()
+      .from("agente_lecciones")
+      .select("id, texto")
+      .eq("agente", "whatsapp")
+      .eq("estado", "aprobada")
+      .order("created_at", { ascending: true });
+    lecciones = (data ?? []) as typeof lecciones;
+  }
   const juez = new Anthropic();
 
   const resultados: {
@@ -195,10 +220,14 @@ test("evals del agente de WhatsApp", async () => {
           catalog,
           local,
           ficha: fichaCompleta(caso.ficha) as never,
-          lecciones: [],
+          lecciones,
           turnos: caso.historial,
           ahora: ahoraTexto(caso.hora),
           herramientas: {
+            formaDePago: async (f, forma) => {
+              llamadas.push({ nombre: "forma_de_pago", detalle: `${f} ${forma}` });
+              return { ok: true, folio: f };
+            },
             crearPedido: async (p) => {
               const val = validarPedido(catalog, p);
               llamadas.push({
@@ -239,6 +268,9 @@ test("evals del agente de WhatsApp", async () => {
       }
       if (r.reaccion)
         llamadas.push({ nombre: "reaccionar", detalle: r.reaccion });
+      // As in production (atender): an order confirmed by transfer gets the keys right after.
+      if (r.texto && local.pagos && llamadas.some((l) => nombreLlamada(l) === "crear_pedido:transferencia") && !pagosEnConversacion(caso.historial, local.pagos))
+        r.texto = conPagos(r.texto, local.pagos);
       const burbujas = r.texto ? enBurbujas(r.texto, 4, local.pagos) : [];
       const texto = burbujas.join("\n\n");
       const nombres = llamadas.map(nombreLlamada);
@@ -295,14 +327,14 @@ test("evals del agente de WhatsApp", async () => {
   }
 
   const total = resultados.filter((r) => r.pasa).length;
-  const version = versionPrompt([], MODELO);
+  const version = versionPrompt(lecciones, MODELO);
   console.log(
     `\n${total}/${resultados.length} casos pasan · ${MODELO} · prompt ${version}`,
   );
   mkdirSync(join(DIR, "resultados"), { recursive: true });
   const fecha = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
   writeFileSync(
-    join(DIR, "resultados", `${fecha}_${version}.json`),
+    join(DIR, "resultados", `${fecha}_${version}${filtro ? `_${filtro}` : ""}.json`),
     JSON.stringify(
       { modelo: MODELO, version, veces: VECES, total, casos: resultados },
       null,

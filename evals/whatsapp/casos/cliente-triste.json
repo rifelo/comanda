@@ -10,6 +10,10 @@
  },
  "historial": [
   {
+   "autor": "cliente",
+   "texto": "Me mandas un tinto cereza de 12 a domicilio, a la Calle 10 #5-20, Diana, 300 000 0000"
+  },
+  {
    "autor": "agente",
    "texto": "1 Tinto cereza 12 oz — $10.000\n*Total: $10.000*\nDomicilio gratis a Calle 10 #5-20\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido"
   },

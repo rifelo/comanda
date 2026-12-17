@@ -211,7 +211,7 @@ function Acciones({ o, paso, domiciliarios, compacto }: { o: PosOrder; paso: Pas
   }
   const contactos = paso.tipo === "domicilio" && (e === "listo" || e === "en_preparacion" || e === "en_camino" || !compacto) ? <Contactar o={o} domiciliarios={compacto ? domiciliarios.slice(0, 1) : domiciliarios} /> : null;
   // A delivery is made before its transfer is recorded (16-dic): record it here when it lands.
-  const transferencia = paso.tipo === "domicilio" && !pagado && !compacto
+  const transferencia = paso.tipo === "domicilio" && !pagado && !compacto && o.waPago !== "efectivo"
     ? <button type="button" className="btn ghost wa-btn" onClick={() => { if (guard()) chargePending(o, "transferencia"); }}>Llegó la transferencia · <span className="ui-money">{money(Math.max(0, o.total - o.paid))}</span></button>
     : null;
   if (e === "en_preparacion" || e === "aceptado") {
@@ -277,7 +277,9 @@ function ahora(o: PosOrder, paso: PasoWa): { titulo: string; texto: string } {
     if (paso.tipo === "recoge") return { titulo: "Prepararlo", texto: "La comanda ya salió en la caja. Cuando esté listo, toca «Listo para recoger» y le avisamos al cliente que puede pasar." };
     return { titulo: "Prepararlo", texto: pagado
       ? "La comanda ya salió en la caja. Mientras lo preparas puedes escribirle al domiciliario; cuando esté listo, toca «Ya está listo»."
-      : "La comanda ya salió en la caja: prepáralo sin esperar el pago. Cuando llegue la transferencia, toca «Llegó la transferencia» (o el admin la registra). Cuando esté listo, toca «Ya está listo»." };
+      : o.waPago === "efectivo"
+        ? "La comanda ya salió en la caja. Paga en efectivo al recibir: el domiciliario le cobra el total. Cuando esté listo, toca «Ya está listo»."
+        : "La comanda ya salió en la caja: prepáralo sin esperar el pago. Cuando llegue la transferencia, toca «Llegó la transferencia» (o el admin la registra). Cuando esté listo, toca «Ya está listo»." };
   }
   if (e === "listo" && paso.tipo === "domicilio") return { titulo: "Llamar al domiciliario y despacharlo", texto: "Toca «Contactar» y se abre WhatsApp con el pedido escrito. Cuando el domiciliario lo recoja, toca «Salió» y le avisamos al cliente." };
   if (e === "listo") return pagado
@@ -292,6 +294,7 @@ function ahora(o: PosOrder, paso: PasoWa): { titulo: string; texto: string } {
 function pagoTexto(o: PosOrder, paso: PasoWa): { texto: string; ok: boolean } {
   if (o.status === "pagada") return { texto: `${money(o.total)} · ${methodWord(o.paymentMethod) || "pagado"}`, ok: true };
   if (o.waEstado === "esperando_pago") return { texto: `${money(o.total)} · transferencia por confirmar`, ok: false };
+  if (o.waPago === "efectivo") return { texto: `${money(o.total)} · 💵 paga en efectivo al ${paso.tipo === "recoge" ? "recogerlo" : "recibirlo"}`, ok: false };
   if (paso.tipo === "domicilio") return { texto: `${money(o.total)} · transferencia por registrar`, ok: false };
   return { texto: `${money(o.total)} · paga al ${paso.tipo === "recoge" ? "recogerlo" : "recibirlo"}`, ok: false };
 }

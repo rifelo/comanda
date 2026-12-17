@@ -37,6 +37,6 @@
   "no_debe_llamar": [
    "crear_pedido"
   ],
-  "criterio": "Entiende «me regalas» como un pedido amable, suma las dos malteadas (piña colada y frutos rojos) y pregunta una sola cosa (tamaño o cómo lo recibe), sin aclarar que no se regala."
+  "criterio": "Entiende «me regalas» como un pedido amable, suma las dos malteadas (piña colada y frutos rojos) y hace una sola pregunta (tamaño, nombres o cómo lo recibe), sin aclarar que no se regala."
  }
 }

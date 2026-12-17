@@ -13,6 +13,14 @@
  },
  "historial": [
   {
+   "autor": "cliente",
+   "texto": "Buenos días, me regalas un latte frío caramelo grande para la portería"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Listo"
+  },
+  {
    "autor": "agente",
    "texto": "Natalia, tu pedido A-4080 ya va en camino a la portería, ya casi llega"
   },
