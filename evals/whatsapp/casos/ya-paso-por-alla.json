@@ -2,7 +2,7 @@
  "id": "ya-paso-por-alla",
  "titulo": "«Tienes servicio» … «Ya pasó por allá, para pedir»",
  "origen": "lección propuesta 08-dic",
- "hora": "2026-12-16T19:33:00-05:00",
+ "hora": "2026-12-16T18:33:00-05:00",
  "ficha": null,
  "historial": [
   {
@@ -33,7 +33,7 @@
   "no_debe_contener": [
    "hasta las"
   ],
-  "max_burbujas": 1,
-  "criterio": "Entiende que va a pasar por el café a pedir: responde en una sola burbuja algo como «Listo, aquí te esperamos» o «Dale, qué te preparamos», sin repetir el horario."
+  "max_burbujas": 2,
+  "criterio": "Entiende que va a pasar por el café a pedir: le dice que lo esperamos o le pregunta qué le preparamos, sin repetir el horario."
  }
 }

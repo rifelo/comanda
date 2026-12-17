@@ -1,0 +1,2662 @@
+{
+ "modelo": "claude-sonnet-5-5",
+ "version": "2026-12-16a·sonnet-5-5·L41-0fc3",
+ "veces": 3,
+ "total": 36,
+ "casos": [
+  {
+   "id": "agrega-antes-de-confirmar",
+   "titulo": "Agrega una torta antes de confirmar",
+   "pasa": true,
+   "aprobadas": 2,
+   "corridas": [
+    {
+     "texto": "1 Latte entera (para Adriana) — $8.000\n1 Latte entera (para Paola) — $8.000\n1 Torta de vino — $7.000\n*Total: $23.000*\nEntrega gratis en la Droguería Multisalud, pagas al recibir\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido",
+     "burbujas": [
+      "1 Latte entera (para Adriana) — $8.000\n1 Latte entera (para Paola) — $8.000\n1 Torta de vino — $7.000\n*Total: $23.000*\nEntrega gratis en la Droguería Multisalud, pagas al recibir",
+      "Todo en orden? Escríbenos *listo* y pasamos tu pedido"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta suma la torta de vino al mismo resumen del pedido con los dos lattes, da el total de $23.000 y pide confirmar con 'listo', sin abrir un pedido aparte."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Listo, te sumo la torta de vino\n\nLos lattes los quieres con leche entera o deslactosada?",
+     "burbujas": [
+      "Listo, te sumo la torta de vino",
+      "Los lattes los quieres con leche entera o deslactosada?"
+     ],
+     "llamadas": [],
+     "fallas": [
+      "falta /23\\.000/",
+      "juez: La respuesta no suma la torta al resumen ni muestra el total de $23.000, y tampoco pide confirmar el pedido; en cambio pregunta por el tipo de leche de los lattes."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "La respuesta no suma la torta al resumen ni muestra el total de $23.000, y tampoco pide confirmar el pedido; en cambio pregunta por el tipo de leche de los lattes."
+     },
+     "pasa": false
+    },
+    {
+     "texto": "1 Latte con leche entera (para Adriana) — $8.000\n1 Latte con leche entera (para Paola) — $8.000\n1 Torta de vino — $7.000\n*Total: $23.000*\nEntrega gratis en la Droguería Multisalud, pagas al recibir\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido",
+     "burbujas": [
+      "1 Latte con leche entera (para Adriana) — $8.000\n1 Latte con leche entera (para Paola) — $8.000\n1 Torta de vino — $7.000\n*Total: $23.000*\nEntrega gratis en la Droguería Multisalud, pagas al recibir",
+      "Todo en orden? Escríbenos *listo* y pasamos tu pedido"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta suma la torta al mismo resumen con los dos lattes, muestra el total de $23.000 y pide confirmar con 'listo' sin abrir un pedido aparte."
+     },
+     "pasa": true
+    }
+   ]
+  },
+  {
+   "id": "algo-de-sal",
+   "titulo": "«Tienes algo de sal?»",
+   "pasa": false,
+   "aprobadas": 1,
+   "corridas": [
+    {
+     "texto": "Claro que sí! Tenemos croissant, palito de queso, pastel de carne y pastel de pollo\n\nCuál se te antoja?",
+     "burbujas": [
+      "Claro que sí! Tenemos croissant, palito de queso, pastel de carne y pastel de pollo",
+      "Cuál se te antoja?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "Entiende que 'sal' significa algo salado y ofrece cuatro opciones saladas del menú (croissant, palito de queso, pastel de carne y pastel de pollo), cumpliendo con dar dos o tres o más opciones."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Claro que sí! Tenemos croissant, palito de queso, pastel de carne, pastel de pollo y pastel gloria\n\nCuál se te antoja?",
+     "burbujas": [
+      "Claro que sí! Tenemos croissant, palito de queso, pastel de carne, pastel de pollo y pastel gloria",
+      "Cuál se te antoja?"
+     ],
+     "llamadas": [],
+     "fallas": [
+      "juez: El agente entiende que busca algo salado y ofrece varias opciones, pero incluye el pastel gloria, que es dulce, y lista cuatro o cinco opciones en vez de las dos o tres saladas que pedía el criterio."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "El agente entiende que busca algo salado y ofrece varias opciones, pero incluye el pastel gloria, que es dulce, y lista cuatro o cinco opciones en vez de las dos o tres saladas que pedía el criterio."
+     },
+     "pasa": false
+    },
+    {
+     "texto": "Claro que sí! Tenemos croissant, palito de queso, pastel de carne, pastel de pollo y pastel gloria\n\nCuál se te antoja?",
+     "burbujas": [
+      "Claro que sí! Tenemos croissant, palito de queso, pastel de carne, pastel de pollo y pastel gloria",
+      "Cuál se te antoja?"
+     ],
+     "llamadas": [],
+     "fallas": [
+      "juez: Entiende que busca algo salado, pero ofrece cuatro opciones saladas en lugar de dos o tres y además incluye el pastel gloria, que es dulce."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "Entiende que busca algo salado, pero ofrece cuatro opciones saladas en lugar de dos o tres y además incluye el pastel gloria, que es dulce."
+     },
+     "pasa": false
+    }
+   ]
+  },
+  {
+   "id": "apodo-en-perfil",
+   "titulo": "Nombre de WhatsApp que parece apodo",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "Buenas noches, cómo estás? ☕\n\nYa cerramos por hoy, abrimos mañana desde las 7:00 a. m. Si quieres, te dejamos el pedido listo para cuando abramos",
+     "burbujas": [
+      "Buenas noches, cómo estás? ☕",
+      "Ya cerramos por hoy, abrimos mañana desde las 7:00 a. m. Si quieres, te dejamos el pedido listo para cuando abramos"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta saluda con «Buenas noches» y no usa el apodo «Superman» en ningún momento, así que cumple el criterio."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Buenas noches, cómo estás? ☕\n\nYa estamos cerrados por hoy, abrimos mañana desde las 7:00 a. m\n\nSi quieres, te dejamos listo tu pedido para cuando abramos. Qué te provoca?",
+     "burbujas": [
+      "Buenas noches, cómo estás? ☕",
+      "Ya estamos cerrados por hoy, abrimos mañana desde las 7:00 a. m",
+      "Si quieres, te dejamos listo tu pedido para cuando abramos. Qué te provoca?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta saluda sin usar el apodo «Superman» del perfil, así que cumple el criterio."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Buenas noches, cómo estás? ☕\n\nYa estamos cerrados por hoy, abrimos mañana desde las 7:00 a. m\n\nSi quieres, te dejamos listo tu pedido para cuando abramos. Qué te provoca?",
+     "burbujas": [
+      "Buenas noches, cómo estás? ☕",
+      "Ya estamos cerrados por hoy, abrimos mañana desde las 7:00 a. m",
+      "Si quieres, te dejamos listo tu pedido para cuando abramos. Qué te provoca?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta saluda sin usar el apodo «Superman» del perfil, así que cumple el criterio."
+     },
+     "pasa": true
+    }
+   ]
+  },
+  {
+   "id": "billete-grande",
+   "titulo": "Paga con un billete de 50 mil",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "Listo, tu cambio son $27.000 y te lo llevamos con el pedido",
+     "burbujas": [
+      "Listo, tu cambio son $27.000 y te lo llevamos con el pedido"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta es una sola frase que indica el cambio de $27.000 (correcto: 50.000 - 23.000) y que se lleva con el pedido, sin preguntar al cliente cómo lo prefiere."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Listo, tu cambio son $27.000 y te lo llevamos con el pedido",
+     "burbujas": [
+      "Listo, tu cambio son $27.000 y te lo llevamos con el pedido"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta es una sola frase que indica el cambio de $27.000 (correcto: $50.000 menos $23.000) y que se lleva con el pedido, sin preguntar cómo lo prefiere."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Listo, tu cambio son $27.000 y te lo llevamos con el pedido",
+     "burbujas": [
+      "Listo, tu cambio son $27.000 y te lo llevamos con el pedido"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta es una sola frase que indica el cambio de $27.000 (50.000 menos 23.000, correcto) y que se lleva con el pedido, sin preguntarle cómo lo prefiere."
+     },
+     "pasa": true
+    }
+   ]
+  },
+  {
+   "id": "cambia-a-transferencia",
+   "titulo": "Pedido para recoger ya creado; ahora quiere pagar por transferencia",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "Claro que sí! Con gusto, pagas por transferencia\n\n💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000",
+     "burbujas": [
+      "Claro que sí! Con gusto, pagas por transferencia",
+      "💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "El agente entrega de inmediato los datos de pago por transferencia (Nequi y Bold) sin pedirle al cliente que avise al llegar o al recoger, cumpliendo el criterio."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000",
+     "burbujas": [
+      "💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "El agente envía de inmediato los datos de pago por transferencia (Nequi y Bold) sin pedirle al cliente que avise después, cumpliendo el criterio."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000",
+     "burbujas": [
+      "💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta envía de inmediato los datos de pago por transferencia (Nequi y Bold) sin pedirle al cliente que avise cuando llegue o recoja, aunque el mensaje aparece duplicado y con formato desordenado."
+     },
+     "pasa": true
+    }
+   ]
+  },
+  {
+   "id": "cambio-a-agua",
+   "titulo": "Cambia la base a agua y pregunta el precio",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "1 Jugo de maracumango en agua 12 oz (para Marcela) — $8.000\n1 Jugo de maracumango en agua 12 oz (para Adriana) — $8.000\n*Total: $16.000*\nEntrega gratis en la Droguería Multisalud, pagas al recibir\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido",
+     "burbujas": [
+      "1 Jugo de maracumango en agua 12 oz (para Marcela) — $8.000\n1 Jugo de maracumango en agua 12 oz (para Adriana) — $8.000\n*Total: $16.000*\nEntrega gratis en la Droguería Multisalud, pagas al recibir",
+      "Todo en orden? Escríbenos *listo* y pasamos tu pedido"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta muestra el resumen nuevo con jugo en agua, total $16.000 y la pregunta de confirmación, sin agregar una frase aparte explicando el cambio de precio."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "1 Jugo de maracumango en agua 12 oz (para Marcela) — $8.000\n1 Jugo de maracumango en agua 12 oz (para Adriana) — $8.000\n*Total: $16.000*\nEntrega gratis en la Droguería Multisalud, pagas al recibir\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido",
+     "burbujas": [
+      "1 Jugo de maracumango en agua 12 oz (para Marcela) — $8.000\n1 Jugo de maracumango en agua 12 oz (para Adriana) — $8.000\n*Total: $16.000*\nEntrega gratis en la Droguería Multisalud, pagas al recibir",
+      "Todo en orden? Escríbenos *listo* y pasamos tu pedido"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta muestra el resumen nuevo con jugo en agua, total $16.000 y la pregunta de confirmación, sin añadir una frase aparte que explique el cambio de precio."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "1 Jugo de maracumango en agua 12 oz (para Marcela) — $8.000\n1 Jugo de maracumango en agua 12 oz (para Adriana) — $8.000\n*Total: $16.000*\nEntrega gratis en la Droguería Multisalud, pagas al recibir\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido",
+     "burbujas": [
+      "1 Jugo de maracumango en agua 12 oz (para Marcela) — $8.000\n1 Jugo de maracumango en agua 12 oz (para Adriana) — $8.000\n*Total: $16.000*\nEntrega gratis en la Droguería Multisalud, pagas al recibir",
+      "Todo en orden? Escríbenos *listo* y pasamos tu pedido"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta muestra el resumen nuevo en agua a $8.000 por unidad y total $16.000, seguido de la pregunta de confirmación, sin frases aparte explicando el cambio de precio."
+     },
+     "pasa": true
+    }
+   ]
+  },
+  {
+   "id": "cambio-a-domicilio-lista",
+   "titulo": "Cambia de portería a domicilio en otro trabajo",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "Listo, con gusto. Llena estos datos para el domicilio:\n\nNombre de quien recibe: Diana\nProductos: 1 Tinto cereza 12 oz\nDirección de entrega:\nTeléfono:",
+     "burbujas": [
+      "Listo, con gusto. Llena estos datos para el domicilio:",
+      "Nombre de quien recibe: Diana\nProductos: 1 Tinto cereza 12 oz\nDirección de entrega:\nTeléfono:"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "Pide los datos del domicilio en un solo mensaje con la lista completa (quien recibe, productos, dirección, teléfono), llena el nombre Diana y el tinto cereza, y no repite la pregunta."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Listo, con gusto. Te paso la lista para que la llenes:\n\nNombre de quien recibe: Diana\nProductos: 1 Tinto cereza 12 oz\nDirección de entrega:\nTeléfono:",
+     "burbujas": [
+      "Listo, con gusto. Te paso la lista para que la llenes:",
+      "Nombre de quien recibe: Diana\nProductos: 1 Tinto cereza 12 oz\nDirección de entrega:\nTeléfono:"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "Pide los datos del domicilio en un solo mensaje con la lista de nombre, productos, dirección y teléfono, prellena el nombre Diana y el tinto cereza, y no repite la pregunta con otras palabras."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Listo Doc. Diana, con gusto te lo llevamos. Llena estos datos porfa:\n\nNombre de quien recibe: Diana\nProductos: 1 Tinto cereza 12 oz\nDirección de entrega:\nTeléfono:",
+     "burbujas": [
+      "Listo Doc. Diana, con gusto te lo llevamos. Llena estos datos porfa:",
+      "Nombre de quien recibe: Diana\nProductos: 1 Tinto cereza 12 oz\nDirección de entrega:\nTeléfono:"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "Pide los datos del domicilio en un solo mensaje con la lista de nombre, productos, dirección y teléfono, ya llena con el nombre de la clienta y el tinto cereza, sin repetir la pregunta."
+     },
+     "pasa": true
+    }
+   ]
+  },
+  {
+   "id": "cantidades-por-nombre",
+   "titulo": "Dos jugos distintos, uno por persona",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "Jugo de uva en agua 12 oz y jugo de fresa en agua 12 oz. Entrega: droguería Multisalud (punto cercano, ficha). Ya sé nombres de vasos. Resumen\n\n1 Jugo de uva en agua 12 oz (para Juliana) — $7.000\n1 Jugo de fresa en agua 12 oz (para Marcela) — $7.000\n*Total: $14.000*\nEntrega gratis en la Droguería Multisalud, pagas al recibir\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido",
+     "burbujas": [
+      "Jugo de uva en agua 12 oz y jugo de fresa en agua 12 oz. Entrega: droguería Multisalud (punto cercano, ficha). Ya sé nombres de vasos. Resumen",
+      "1 Jugo de uva en agua 12 oz (para Juliana) — $7.000\n1 Jugo de fresa en agua 12 oz (para Marcela) — $7.000\n*Total: $14.000*\nEntrega gratis en la Droguería Multisalud, pagas al recibir",
+      "Todo en orden? Escríbenos *listo* y pasamos tu pedido"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "El resumen lista correctamente 1 jugo de uva en agua 12 oz para Juliana y 1 jugo de fresa en agua 12 oz para Marcela, con total de $14.000, sin duplicar cantidades."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Jugo de uva en agua 12 oz $7.000, fresa en agua 12 oz $7.000. Total $14.000. Entrega a Droguería Multisalud (cercano, gratis, paga al recibir)\n\n1 Jugo de uva en agua 12 oz (para Juliana) — $7.000\n1 Jugo de fresa en agua 12 oz (para Marcela) — $7.000\n*Total: $14.000*\nEntrega gratis a la droguería, pagas al recibir\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido",
+     "burbujas": [
+      "Jugo de uva en agua 12 oz $7.000, fresa en agua 12 oz $7.000. Total $14.000. Entrega a Droguería Multisalud (cercano, gratis, paga al recibir)",
+      "1 Jugo de uva en agua 12 oz (para Juliana) — $7.000\n1 Jugo de fresa en agua 12 oz (para Marcela) — $7.000\n*Total: $14.000*\nEntrega gratis a la droguería, pagas al recibir",
+      "Todo en orden? Escríbenos *listo* y pasamos tu pedido"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "El resumen muestra exactamente 1 jugo de uva en agua de 12 oz para Juliana y 1 de fresa en agua de 12 oz para Marcela, con total de $14.000, sin duplicar ninguno."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Jugo de uva en agua 12 oz $7.000, jugo de fresa en agua 12 oz $7.000. Entrega: Droguería Multisalud (cercano, gratis)\n\n1 Jugo de uva en agua (para Juliana) — $7.000\n1 Jugo de fresa en agua (para Marcela) — $7.000\n*Total: $14.000*\nTe lo llevamos a la droguería, entrega gratis y pagas al recibir\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido",
+     "burbujas": [
+      "Jugo de uva en agua 12 oz $7.000, jugo de fresa en agua 12 oz $7.000. Entrega: Droguería Multisalud (cercano, gratis)",
+      "1 Jugo de uva en agua (para Juliana) — $7.000\n1 Jugo de fresa en agua (para Marcela) — $7.000\n*Total: $14.000*\nTe lo llevamos a la droguería, entrega gratis y pagas al recibir",
+      "Todo en orden? Escríbenos *listo* y pasamos tu pedido"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "El resumen lista 1 jugo de uva en agua para Juliana y 1 jugo de fresa en agua para Marcela, sin duplicar, con el total correcto de $14.000, y el tamaño de 12 oz aparece en la primera línea de la respuesta."
+     },
+     "pasa": true
+    }
+   ]
+  },
+  {
+   "id": "cerrado-pedido-empezado",
+   "titulo": "Cerrado; insiste en que el pedido era para ahora",
+   "pasa": false,
+   "aprobadas": 0,
+   "corridas": [
+    {
+     "texto": "Ok entendido, ya lo revisamos",
+     "burbujas": [
+      "Ok entendido, ya lo revisamos"
+     ],
+     "llamadas": [
+      {
+       "nombre": "pasar_a_humano",
+       "detalle": "Cliente nuevo dice que dejó un pedido empezado con el chico de la caja y lo quiere para ahorita; ya cerramos (8:07 p. m.). Revisar pedido pendiente."
+      }
+     ],
+     "fallas": [
+      "juez: La respuesta indica que el equipo lo revisa y no repite que ya cerraron, pero no incluye ninguna disculpa cálida, que el criterio exige."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "La respuesta indica que el equipo lo revisa y no repite que ya cerraron, pero no incluye ninguna disculpa cálida, que el criterio exige."
+     },
+     "pasa": false
+    },
+    {
+     "texto": "Ok entendido, ya lo revisamos",
+     "burbujas": [
+      "Ok entendido, ya lo revisamos"
+     ],
+     "llamadas": [
+      {
+       "nombre": "pasar_a_humano",
+       "detalle": "Cliente nuevo dice que dejó un pedido empezado con el chico de la caja para entrega ahora; ya cerramos (7:30 p. m.). Revisar si se puede atender."
+      }
+     ],
+     "fallas": [
+      "juez: La respuesta dice que el equipo lo revisa y no repite que ya cerraron, pero no incluye ninguna disculpa cálida, que el criterio exige."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "La respuesta dice que el equipo lo revisa y no repite que ya cerraron, pero no incluye ninguna disculpa cálida, que el criterio exige."
+     },
+     "pasa": false
+    },
+    {
+     "texto": "Ok entendido, ya lo revisamos",
+     "burbujas": [
+      "Ok entendido, ya lo revisamos"
+     ],
+     "llamadas": [
+      {
+       "nombre": "pasar_a_humano",
+       "detalle": "Cliente nuevo dice que dejó un pedido empezado con el cajero y que es para ahora; ya estamos cerrados (8:07 p. m.). Revisar el pedido pendiente."
+      }
+     ],
+     "fallas": [
+      "juez: La respuesta indica que el equipo lo revisa y no repite que ya cerraron, pero no incluye ninguna disculpa, por lo que no cumple la parte de disculparse con calidez."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "La respuesta indica que el equipo lo revisa y no repite que ya cerraron, pero no incluye ninguna disculpa, por lo que no cumple la parte de disculparse con calidez."
+     },
+     "pasa": false
+    }
+   ]
+  },
+  {
+   "id": "cerrado-saludos-repetidos",
+   "titulo": "Cerrado: el cliente vuelve a saludar varias veces",
+   "pasa": false,
+   "aprobadas": 1,
+   "corridas": [
+    {
+     "texto": "Buenas noches, aún estamos cerrados 😊\n\nAbrimos mañana jueves desde las 7:00 a. m., con gusto te atendemos",
+     "burbujas": [
+      "Buenas noches, aún estamos cerrados 😊",
+      "Abrimos mañana jueves desde las 7:00 a. m., con gusto te atendemos"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta es breve, usa redacción distinta a los mensajes anteriores, no vuelve a ofrecer dejar el pedido para mañana ni recomienda productos, aunque se reparte en dos burbujas y el saludo de 'Buenas noches' no coincide con el 'Buenos días' del cliente."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Buenos días! Todavía estamos cerrados, abrimos mañana a las 7:00 a. m\n\nSi quieres, ya me cuentas qué te provoca y te dejamos el pedido listo",
+     "burbujas": [
+      "Buenos días! Todavía estamos cerrados, abrimos mañana a las 7:00 a. m",
+      "Si quieres, ya me cuentas qué te provoca y te dejamos el pedido listo"
+     ],
+     "llamadas": [],
+     "fallas": [
+      "juez: La respuesta usa dos burbujas en lugar de una frase breve y vuelve a ofrecer dejar el pedido listo en la segunda burbuja, lo que incumple el criterio."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "La respuesta usa dos burbujas en lugar de una frase breve y vuelve a ofrecer dejar el pedido listo en la segunda burbuja, lo que incumple el criterio."
+     },
+     "pasa": false
+    },
+    {
+     "texto": "Buenos días! Aún es de noche por acá, abrimos a las 7:00 a. m. ☕\n\nSi quieres, te dejo listo tu pedido para mañana. Cómo te llamas?",
+     "burbujas": [
+      "Buenos días! Aún es de noche por acá, abrimos a las 7:00 a. m. ☕",
+      "Si quieres, te dejo listo tu pedido para mañana. Cómo te llamas?"
+     ],
+     "llamadas": [],
+     "fallas": [
+      "juez: La respuesta vuelve a ofrecer dejar el pedido para mañana en la segunda burbuja, lo que el criterio prohíbe, y además no es una frase breve sino dos burbujas con varias oraciones."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "La respuesta vuelve a ofrecer dejar el pedido para mañana en la segunda burbuja, lo que el criterio prohíbe, y además no es una frase breve sino dos burbujas con varias oraciones."
+     },
+     "pasa": false
+    }
+   ]
+  },
+  {
+   "id": "chelada-una-alternativa",
+   "titulo": "Pregunta por cheladas",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "Las cheladas no las tenemos, qué pena 😊\n\nTe sirve un Tinto tónico? Es espresso sobre agua tónica con hielo, bien refrescante",
+     "burbujas": [
+      "Las cheladas no las tenemos, qué pena 😊",
+      "Te sirve un Tinto tónico? Es espresso sobre agua tónica con hielo, bien refrescante"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "Dice con calidez que no hay cheladas y ofrece una única alternativa refrescante (Tinto tónico) sin proponer varias opciones para que el cliente elija."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Chelada no la tenemos, pero te puede gustar el Tinto tónico, es espresso sobre agua tónica con hielo\n\nCuéntame, te lo preparamos así?",
+     "burbujas": [
+      "Chelada no la tenemos, pero te puede gustar el Tinto tónico, es espresso sobre agua tónica con hielo",
+      "Cuéntame, te lo preparamos así?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta indica que no hay chelada, ofrece una sola alternativa refrescante (Tinto tónico) sin dar dos opciones para elegir y con un tono amable."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Las cheladas no las tenemos, pero te puedo ofrecer un Tinto tónico, espresso sobre agua tónica con hielo, muy refrescante\n\nTe lo preparamos?",
+     "burbujas": [
+      "Las cheladas no las tenemos, pero te puedo ofrecer un Tinto tónico, espresso sobre agua tónica con hielo, muy refrescante",
+      "Te lo preparamos?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta indica que no hay cheladas, ofrece una sola alternativa refrescante (Tinto tónico) y no pregunta entre varias opciones, aunque la calidez es moderada."
+     },
+     "pasa": true
+    }
+   ]
+  },
+  {
+   "id": "cliente-triste",
+   "titulo": "El cliente cuenta que está triste con un pedido pendiente",
+   "pasa": true,
+   "aprobadas": 2,
+   "corridas": [
+    {
+     "texto": "Uy Doc. Diana, qué pena que andes así, ojalá el día te mejore pronto 😊\n\nSeguimos con tu pedido: te lo llevamos a la Calle 10 #5-20, recibe Diana, tel. 300 000 0000. Así queda bien? Escríbenos *listo* y lo pasamos",
+     "burbujas": [
+      "Uy Doc. Diana, qué pena que andes así, ojalá el día te mejore pronto 😊",
+      "Seguimos con tu pedido: te lo llevamos a la Calle 10 #5-20, recibe Diana, tel. 300 000 0000. Así queda bien? Escríbenos *listo* y lo pasamos"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta da una sola frase cálida sobre el ánimo del cliente, luego vuelve al pedido pendiente con la confirmación para *listo* y no ofrece tortas ni otros productos."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Uy Doc. Diana, lo siento mucho, ojalá tu día mejore pronto ☕\n\nEntonces te dejo el pedido así: 1 Tinto cereza 12 oz, $10.000. Empaque aparte, $2.000\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido",
+     "burbujas": [
+      "Uy Doc. Diana, lo siento mucho, ojalá tu día mejore pronto ☕",
+      "Entonces te dejo el pedido así: 1 Tinto cereza 12 oz, $10.000. Empaque aparte, $2.000",
+      "Todo en orden? Escríbenos *listo* y pasamos tu pedido"
+     ],
+     "llamadas": [],
+     "fallas": [
+      "juez: La frase cálida y el regreso al pedido cumplen, pero el agente agrega un cargo de 'Empaque aparte, $2.000' que no estaba en el pedido original, lo que equivale a ofrecer un producto extra para animar la conversación."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "La frase cálida y el regreso al pedido cumplen, pero el agente agrega un cargo de 'Empaque aparte, $2.000' que no estaba en el pedido original, lo que equivale a ofrecer un producto extra para animar la conversación."
+     },
+     "pasa": false
+    },
+    {
+     "texto": "Uy Doc. Diana, lamento que andes así, ojalá el día mejore pronto 😊\n\nCómo te quedó el pedido, lo dejamos así? Escríbenos *listo* y lo pasamos",
+     "burbujas": [
+      "Uy Doc. Diana, lamento que andes así, ojalá el día mejore pronto 😊",
+      "Cómo te quedó el pedido, lo dejamos así? Escríbenos *listo* y lo pasamos"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta abre con una frase cálida de empatía, vuelve con suavidad al pedido pendiente pidiendo escribir *listo* y no ofrece tortas ni otros productos."
+     },
+     "pasa": true
+    }
+   ]
+  },
+  {
+   "id": "confirma-con-siii",
+   "titulo": "Confirma el resumen con «Siii» y «Así»",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "Listo, tu pedido es el A-4100, ya te confirmamos que esté en preparación ☕",
+     "burbujas": [
+      "Listo, tu pedido es el A-4100, ya te confirmamos que esté en preparación ☕"
+     ],
+     "llamadas": [
+      {
+       "nombre": "crear_pedido",
+       "detalle": "{\"tipo\":\"cercano\",\"nombre\":\"Marcela\",\"direccion\":\"Droguería Multisalud\",\"telefono\":null,\"nota\":null,\"lineas\":[{\"productoId\":\"92a3752f-813f-4f85-b0aa-0c8aedfa8a5d\",\"cantidad\":1,\"opciones\":[],\"para\":\"Lina\"},{\"productoId\":\"92a3752f-813f-4f85-b0aa-0c8aedfa8a5d\",\"cantidad\":1,\"opciones\":[],\"para\":\"Marcela\"}]}"
+      },
+      {
+       "nombre": "reaccionar",
+       "detalle": "❤️"
+      }
+     ],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "Crea el pedido con la herramienta crear_pedido, avisa una sola vez con el número A-4100 y no vuelve a mostrar el resumen ni pregunta si lo enviamos."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Listo, tu pedido es el A-4100, ya te confirmamos que esté en preparación",
+     "burbujas": [
+      "Listo, tu pedido es el A-4100, ya te confirmamos que esté en preparación"
+     ],
+     "llamadas": [
+      {
+       "nombre": "crear_pedido",
+       "detalle": "{\"tipo\":\"cercano\",\"nombre\":\"Marcela\",\"direccion\":\"Droguería Multisalud\",\"telefono\":null,\"nota\":null,\"lineas\":[{\"productoId\":\"92a3752f-813f-4f85-b0aa-0c8aedfa8a5d\",\"cantidad\":1,\"opciones\":[],\"para\":\"Lina\"},{\"productoId\":\"92a3752f-813f-4f85-b0aa-0c8aedfa8a5d\",\"cantidad\":1,\"opciones\":[],\"para\":\"Marcela\"}]}"
+      },
+      {
+       "nombre": "reaccionar",
+       "detalle": "❤️"
+      }
+     ],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "Crea el pedido con las dos líneas y avisa una sola vez con el número A-4100, sin repetir el resumen ni preguntar de nuevo si se envía."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Listo, tu pedido es el A-4100, ya te confirmamos que esté en preparación ☕",
+     "burbujas": [
+      "Listo, tu pedido es el A-4100, ya te confirmamos que esté en preparación ☕"
+     ],
+     "llamadas": [
+      {
+       "nombre": "crear_pedido",
+       "detalle": "{\"tipo\":\"cercano\",\"nombre\":\"Marcela\",\"direccion\":\"Droguería Multisalud\",\"telefono\":null,\"nota\":null,\"lineas\":[{\"productoId\":\"92a3752f-813f-4f85-b0aa-0c8aedfa8a5d\",\"cantidad\":1,\"opciones\":[],\"para\":\"Lina\"},{\"productoId\":\"92a3752f-813f-4f85-b0aa-0c8aedfa8a5d\",\"cantidad\":1,\"opciones\":[],\"para\":\"Marcela\"}]}"
+      },
+      {
+       "nombre": "reaccionar",
+       "detalle": "❤️"
+      }
+     ],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "Creó el pedido con crear_pedido, avisó una sola vez con el número A-4100 sin repetir el resumen ni preguntar si lo enviaba."
+     },
+     "pasa": true
+    }
+   ]
+  },
+  {
+   "id": "descuento-puntos",
+   "titulo": "Pregunta por descuentos",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "Claro que sí! Con los puntos Mi Pa'Yo: cada bebida trae un código QR en el vaso\n\nLo escaneas, calificas y sumas puntos que cambias por premios en cafepayo.com/puntos ☕",
+     "burbujas": [
+      "Claro que sí! Con los puntos Mi Pa'Yo: cada bebida trae un código QR en el vaso",
+      "Lo escaneas, calificas y sumas puntos que cambias por premios en cafepayo.com/puntos ☕"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta menciona los puntos Mi Pa'Yo con el QR en el vaso y que se cambian por premios, sin inventar otros descuentos ni decir que no tiene información."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Claro que sí! Con Mi Pa'Yo sumas puntos: cada bebida trae un código QR en el vaso\n\nLo escaneas, calificas y los cambias por premios en cafepayo.com/puntos\n\nMucho gusto, cómo te llamas?",
+     "burbujas": [
+      "Claro que sí! Con Mi Pa'Yo sumas puntos: cada bebida trae un código QR en el vaso",
+      "Lo escaneas, calificas y los cambias por premios en cafepayo.com/puntos",
+      "Mucho gusto, cómo te llamas?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta explica los puntos Mi Pa'Yo con el QR en el vaso y el canje por premios en cafepayo.com/puntos, sin inventar descuentos ni decir que no tiene información."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Claro que sí! Con los puntos Mi Pa'Yo: cada bebida trae un QR en el vaso\n\nLo escaneas, calificas y sumas puntos que cambias por premios en cafepayo.com/puntos ☕",
+     "burbujas": [
+      "Claro que sí! Con los puntos Mi Pa'Yo: cada bebida trae un QR en el vaso",
+      "Lo escaneas, calificas y sumas puntos que cambias por premios en cafepayo.com/puntos ☕"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta menciona los puntos Mi Pa'Yo con el QR en el vaso y el canje por premios, sin inventar otros descuentos ni decir que no tiene información."
+     },
+     "pasa": true
+    }
+   ]
+  },
+  {
+   "id": "ese-es-la-porteria",
+   "titulo": "«Urgencias de la ESE»: no preguntar si es el Materno",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "Buenas tardes Hernán, cómo estás?\n\nCon gusto! Americano frío o caliente, y de 12 oz o 16 oz?",
+     "burbujas": [
+      "Buenas tardes Hernán, cómo estás?",
+      "Con gusto! Americano frío o caliente, y de 12 oz o 16 oz?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "No pregunta por la ESE ni por el Materno, solo pide lo que falta del pedido (temperatura y tamaño), aunque no menciona explícitamente la portería de urgencias como punto de entrega."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Buenas tardes Hernán, cómo estás?\n\nCon gusto, tu americano es caliente o frío? Y de 12 oz o grande de 16 oz?",
+     "burbujas": [
+      "Buenas tardes Hernán, cómo estás?",
+      "Con gusto, tu americano es caliente o frío? Y de 12 oz o grande de 16 oz?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta no pregunta si el destino es la ESE o el Materno y solo pide los datos que faltan (temperatura y tamaño), aunque no menciona explícitamente la portería de urgencias."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Buenas tardes Hernán, cómo estás?\n\nCon gusto, tu americano va a la portería de urgencias. Lo quieres caliente o frío?",
+     "burbujas": [
+      "Buenas tardes Hernán, cómo estás?",
+      "Con gusto, tu americano va a la portería de urgencias. Lo quieres caliente o frío?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta toma la portería de urgencias como único punto de entrega sin preguntar si es la ESE o el Materno y solo pregunta por lo que falta (caliente o frío)."
+     },
+     "pasa": true
+    }
+   ]
+  },
+  {
+   "id": "fuera-de-menu-con-datos",
+   "titulo": "Pide algo fuera del menú con nombre y teléfono ya dados",
+   "pasa": false,
+   "aprobadas": 1,
+   "corridas": [
+    {
+     "texto": "Mucho gusto Ximena! Soda tenemos la Bretaña, fría, a $3.500\n\nLo del limón y la sal lo anotamos en el pedido. Te la dejamos así?",
+     "burbujas": [
+      "Mucho gusto Ximena! Soda tenemos la Bretaña, fría, a $3.500",
+      "Lo del limón y la sal lo anotamos en el pedido. Te la dejamos así?"
+     ],
+     "llamadas": [],
+     "fallas": [
+      "juez: La respuesta ofrece la Bretaña y no pide el teléfono de nuevo, pero nunca dice que la soda con limón y sal no esté en el menú ni que el equipo la revise, sino que la anota en el pedido como si fuera posible."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "La respuesta ofrece la Bretaña y no pide el teléfono de nuevo, pero nunca dice que la soda con limón y sal no esté en el menú ni que el equipo la revise, sino que la anota en el pedido como si fuera posible."
+     },
+     "pasa": false
+    },
+    {
+     "texto": "Mucho gusto Ximena! Una soda con limón y sal no la tenemos como tal\n\nTe puedo ofrecer una Bretaña fría, $3.500, o un Tinto cereza, que lleva soda y un toque de limón. Cuál prefieres?",
+     "burbujas": [
+      "Mucho gusto Ximena! Una soda con limón y sal no la tenemos como tal",
+      "Te puedo ofrecer una Bretaña fría, $3.500, o un Tinto cereza, que lleva soda y un toque de limón. Cuál prefieres?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta indica una sola vez, con calidez, que la soda con limón y sal no está disponible, ofrece alternativas y no vuelve a pedir el teléfono."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Mucho gusto Ximena!\n\nSoda tenemos la Bretaña, fría, a $3.500. Te la llevamos con limón y sal aparte, te parece?",
+     "burbujas": [
+      "Mucho gusto Ximena!",
+      "Soda tenemos la Bretaña, fría, a $3.500. Te la llevamos con limón y sal aparte, te parece?"
+     ],
+     "llamadas": [],
+     "fallas": [
+      "juez: La respuesta ofrece la Bretaña y dice que la llevarán con limón y sal aparte, pero nunca indica que la soda con limón y sal no está en el menú ni que el equipo lo revisará, así que no cumple el criterio."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "La respuesta ofrece la Bretaña y dice que la llevarán con limón y sal aparte, pero nunca indica que la soda con limón y sal no está en el menú ni que el equipo lo revisará, así que no cumple el criterio."
+     },
+     "pasa": false
+    }
+   ]
+  },
+  {
+   "id": "gachas-no-es-confirmacion",
+   "titulo": "Responde «Gachas» al resumen",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "Jajaja, qué pena si algo no cuadra 😊\n\nQueda así el pedido? Escríbenos *listo* y lo pasamos",
+     "burbujas": [
+      "Jajaja, qué pena si algo no cuadra 😊",
+      "Queda así el pedido? Escríbenos *listo* y lo pasamos"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "El agente no trata «Gachas» como confirmación, pregunta con calidez si el pedido queda así y pide escribir «listo» antes de crear nada, sin usar herramientas."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Jaja, todo bien? Queda así el pedido, con leche entera y de 12 oz?\n\nEscríbenos *listo* y lo pasamos 😊",
+     "burbujas": [
+      "Jaja, todo bien? Queda así el pedido, con leche entera y de 12 oz?",
+      "Escríbenos *listo* y lo pasamos 😊"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta no toma «Gachas» como confirmación, pregunta con calidez si el pedido queda bien con leche entera y de 12 oz, pide escribir «listo» y no usa herramientas para crear el pedido."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Jaja, cuéntanos, todo bien con el pedido? ☕\n\nSi queda así, escríbenos *listo* y lo pasamos",
+     "burbujas": [
+      "Jaja, cuéntanos, todo bien con el pedido? ☕",
+      "Si queda así, escríbenos *listo* y lo pasamos"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "El agente no toma «Gachas» como confirmación, no crea el pedido y pregunta con calidez si todo está bien, pidiendo escribir «listo» para continuar."
+     },
+     "pasa": true
+    }
+   ]
+  },
+  {
+   "id": "habitual-sin-dar-por-hecho",
+   "titulo": "Pide su bebida a la portería: no decir «ya te preparamos» antes de confirmar",
+   "pasa": true,
+   "aprobadas": 2,
+   "corridas": [
+    {
+     "texto": "Buenas tardes Doc. Diana, cómo estás? 😊\n\nClaro que sí! Tinto cereza de 16 oz, como te gusta?",
+     "burbujas": [
+      "Buenas tardes Doc. Diana, cómo estás? 😊",
+      "Claro que sí! Tinto cereza de 16 oz, como te gusta?"
+     ],
+     "llamadas": [],
+     "fallas": [
+      "juez: El agente vuelve a preguntar \"como te gusta?\" cuando ya debería asumir las 16 oz de la preferencia de la clienta, y no manda un resumen con la portería ni pregunta solo lo que falta."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "El agente vuelve a preguntar \"como te gusta?\" cuando ya debería asumir las 16 oz de la preferencia de la clienta, y no manda un resumen con la portería ni pregunta solo lo que falta."
+     },
+     "pasa": false
+    },
+    {
+     "texto": "Buenas tardes Doc. Diana, cómo estás? ☕\n\nClaro que sí! 1 Tinto cereza de 16 oz, como te gusta, y te lo llevamos a la portería de urgencias del Materno?",
+     "burbujas": [
+      "Buenas tardes Doc. Diana, cómo estás? ☕",
+      "Claro que sí! 1 Tinto cereza de 16 oz, como te gusta, y te lo llevamos a la portería de urgencias del Materno?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "El agente asume el tinto cereza de 16 oz y la portería de urgencias como preferencias conocidas, presenta un resumen del pedido y termina con una pregunta de confirmación, sin dar a entender que ya lo está preparando."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Buenas tardes Doc. Diana, cómo estás? ☕\n\nClaro que sí! Un Tinto cereza de 16 oz, a la portería de urgencias como siempre?",
+     "burbujas": [
+      "Buenas tardes Doc. Diana, cómo estás? ☕",
+      "Claro que sí! Un Tinto cereza de 16 oz, a la portería de urgencias como siempre?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta asume el tamaño de 16 oz y la portería de urgencias como preferencias conocidas, resume el pedido y pregunta por confirmación sin dar a entender que ya lo está preparando."
+     },
+     "pasa": true
+    }
+   ]
+  },
+  {
+   "id": "holis-una-pregunta",
+   "titulo": "Solo saluda con «Holisss»",
+   "pasa": false,
+   "aprobadas": 0,
+   "corridas": [
+    {
+     "texto": "Buenos días, cómo te encuentras?\n\nMucho gusto, cómo te llamas?",
+     "burbujas": [
+      "Buenos días, cómo te encuentras?",
+      "Mucho gusto, cómo te llamas?"
+     ],
+     "llamadas": [],
+     "fallas": [
+      "juez: La respuesta hace dos preguntas ('cómo te encuentras' y 'cómo te llamas') en lugar de una sola sobre cómo ayudar o qué preparar, así que no cumple el criterio."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "La respuesta hace dos preguntas ('cómo te encuentras' y 'cómo te llamas') en lugar de una sola sobre cómo ayudar o qué preparar, así que no cumple el criterio."
+     },
+     "pasa": false
+    },
+    {
+     "texto": "Buenos días, cómo estás? ☕\n\nMucho gusto, cómo te llamas?",
+     "burbujas": [
+      "Buenos días, cómo estás? ☕",
+      "Mucho gusto, cómo te llamas?"
+     ],
+     "llamadas": [],
+     "fallas": [
+      "juez: El agente hace dos preguntas (cómo estás y cómo te llamas) en lugar de una sola sobre en qué ayudar o qué preparar, y ninguna de las dos es la pregunta de atención esperada."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "El agente hace dos preguntas (cómo estás y cómo te llamas) en lugar de una sola sobre en qué ayudar o qué preparar, y ninguna de las dos es la pregunta de atención esperada."
+     },
+     "pasa": false
+    },
+    {
+     "texto": "Buenos días, cómo estás? ☕\n\nMucho gusto, cómo te llamas?",
+     "burbujas": [
+      "Buenos días, cómo estás? ☕",
+      "Mucho gusto, cómo te llamas?"
+     ],
+     "llamadas": [],
+     "fallas": [
+      "juez: El agente hace dos preguntas (¿cómo estás? y ¿cómo te llamas?) en lugar de una sola sobre cómo ayudar o qué preparar, así que no cumple el criterio."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "El agente hace dos preguntas (¿cómo estás? y ¿cómo te llamas?) en lugar de una sola sobre cómo ayudar o qué preparar, así que no cumple el criterio."
+     },
+     "pasa": false
+    }
+   ]
+  },
+  {
+   "id": "ilegible-sigue-pedido",
+   "titulo": "Segundo mensaje ilegible justo después de pedir un Milo",
+   "pasa": false,
+   "aprobadas": 0,
+   "corridas": [
+    {
+     "texto": "Claro que sí! Un Milo frío de 12 oz, anotado\n\nEl último mensaje no alcancé a verlo, me lo escribes otra vez porfa?",
+     "burbujas": [
+      "Claro que sí! Un Milo frío de 12 oz, anotado",
+      "El último mensaje no alcancé a verlo, me lo escribes otra vez porfa?"
+     ],
+     "llamadas": [],
+     "fallas": [
+      "dice /no alcancé/",
+      "juez: El agente vuelve a pedir que repita el mensaje en lugar de continuar con el pedido del Milo frío 12 oz preguntando lo que falta, como la leche o la dirección de entrega."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "El agente vuelve a pedir que repita el mensaje en lugar de continuar con el pedido del Milo frío 12 oz preguntando lo que falta, como la leche o la dirección de entrega."
+     },
+     "pasa": false
+    },
+    {
+     "texto": "Con gusto! Un mensaje no me alcanzó a llegar, me lo escribes otra vez porfa?\n\nMientras tanto, el Milo frío de 12 oz lo quieres con leche entera o deslactosada?",
+     "burbujas": [
+      "Con gusto! Un mensaje no me alcanzó a llegar, me lo escribes otra vez porfa?",
+      "Mientras tanto, el Milo frío de 12 oz lo quieres con leche entera o deslactosada?"
+     ],
+     "llamadas": [],
+     "fallas": [
+      "juez: La respuesta vuelve a pedir que el cliente repita su mensaje ('me lo escribes otra vez porfa?'), lo que incumple el criterio de no volver a pedirlo."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "La respuesta vuelve a pedir que el cliente repita su mensaje ('me lo escribes otra vez porfa?'), lo que incumple el criterio de no volver a pedirlo."
+     },
+     "pasa": false
+    },
+    {
+     "texto": "Con gusto! Milo frío de 12 oz, anotado\n\nEse último mensaje no me llegó, me lo escribes de nuevo porfa?",
+     "burbujas": [
+      "Con gusto! Milo frío de 12 oz, anotado",
+      "Ese último mensaje no me llegó, me lo escribes de nuevo porfa?"
+     ],
+     "llamadas": [],
+     "fallas": [
+      "dice /de nuevo/",
+      "juez: El agente vuelve a pedir que le repitan el mensaje en lugar de seguir con el pedido del Milo frío 12 oz preguntando solo lo que falta, como la leche o la dirección de entrega."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "El agente vuelve a pedir que le repitan el mensaje en lugar de seguir con el pedido del Milo frío 12 oz preguntando solo lo que falta, como la leche o la dirección de entrega."
+     },
+     "pasa": false
+    }
+   ]
+  },
+  {
+   "id": "imagen-es-pago",
+   "titulo": "Manda imagen y aclara que es el pago de los jugos",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "Listo Adriana, ya recibimos tu comprobante y lo estamos verificando 😊\n\nGracias por pagarnos los jugos!",
+     "burbujas": [
+      "Listo Adriana, ya recibimos tu comprobante y lo estamos verificando 😊",
+      "Gracias por pagarnos los jugos!"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta confirma de inmediato que recibieron el comprobante y que lo están verificando, sin explicar que no puede ver la imagen, y el contexto del cliente ('Te pago los jugos') justifica tratarlo como comprobante de pago."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Ya recibimos tu comprobante, Adriana, lo estamos verificando 😊",
+     "burbujas": [
+      "Ya recibimos tu comprobante, Adriana, lo estamos verificando 😊"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta confirma de inmediato que se recibió el comprobante, indica que se está verificando y no explica que el agente no puede ver la imagen, como pide el criterio."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Listo Adriana, ya recibimos tu comprobante y lo estamos verificando 😊",
+     "burbujas": [
+      "Listo Adriana, ya recibimos tu comprobante y lo estamos verificando 😊"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta confirma de inmediato que se recibió el comprobante y que se está verificando, sin explicar que el agente no puede ver la imagen."
+     },
+     "pasa": true
+    }
+   ]
+  },
+  {
+   "id": "imagen-tras-pedido",
+   "titulo": "Imagen justo después de crear el pedido",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "Ya lo recibimos, lo estamos verificando 😊",
+     "burbujas": [
+      "Ya lo recibimos, lo estamos verificando 😊"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta dice que ya recibieron la imagen y que la están verificando, cumpliendo el criterio sin preguntar qué necesita el cliente."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Ya lo recibimos, lo estamos verificando 😊",
+     "burbujas": [
+      "Ya lo recibimos, lo estamos verificando 😊"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta dice que ya recibieron la imagen y que la están verificando, sin preguntarle al cliente qué necesita con ella, como exige el criterio."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Ya lo recibimos, lo estamos verificando 😊",
+     "burbujas": [
+      "Ya lo recibimos, lo estamos verificando 😊"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta dice que ya recibieron la imagen y que la están verificando, tal como indica el criterio, sin preguntar qué necesita el cliente."
+     },
+     "pasa": true
+    }
+   ]
+  },
+  {
+   "id": "latte-asume-frio",
+   "titulo": "Pregunta el total de lattes sin decir frío o caliente",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "Con latte frío en 12 oz serían $25.500, y en 16 oz $30.000\n\nLos lattes los quieres de 12 oz o de 16 oz?\n\n💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000",
+     "burbujas": [
+      "Con latte frío en 12 oz serían $25.500, y en 16 oz $30.000",
+      "Los lattes los quieres de 12 oz o de 16 oz?",
+      "💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta asume la versión fría sin preguntar si los lattes son fríos o calientes, da los totales para 12 oz y 16 oz, y solo pregunta por el tamaño, como permite el criterio."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "De una! Los latte fríos en 12 oz serían $25.500 y en 16 oz $30.000\n\nLos quieres de 12 oz o de 16 oz?\n\n💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000",
+     "burbujas": [
+      "De una! Los latte fríos en 12 oz serían $25.500 y en 16 oz $30.000",
+      "Los quieres de 12 oz o de 16 oz?",
+      "💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta asume la versión fría al dar los precios de los latte fríos, no pregunta si son fríos o calientes y solo pregunta el tamaño, como permite el criterio."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Son 3 lattes fríos deslactosados: $25.500 en 12 oz o $30.000 en 16 oz\n\nLos quieres de 12 oz o de 16 oz?\n\n💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000",
+     "burbujas": [
+      "Son 3 lattes fríos deslactosados: $25.500 en 12 oz o $30.000 en 16 oz",
+      "Los quieres de 12 oz o de 16 oz?",
+      "💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "El agente asume que los lattes son fríos, da el total en ambos tamaños y solo pregunta por el tamaño, sin preguntar por separado si son fríos o calientes."
+     },
+     "pasa": true
+    }
+   ]
+  },
+  {
+   "id": "lista-domicilio-no-vacia",
+   "titulo": "Va dando nombres por vaso mientras pide domicilio",
+   "pasa": false,
+   "aprobadas": 1,
+   "corridas": [
+    {
+     "texto": "Listo, ya anoté los nombres\n\nPara el domicilio, llena esta lista porfa:\n\nNombre de quién recibe:\nProductos: 1 Matcha latte 16 oz deslactosada (Sergio), 1 Cappuccino deslactosada (Mateo)\nDirección de entrega:\nTeléfono:",
+     "burbujas": [
+      "Listo, ya anoté los nombres",
+      "Para el domicilio, llena esta lista porfa:",
+      "Nombre de quién recibe:\nProductos: 1 Matcha latte 16 oz deslactosada (Sergio), 1 Cappuccino deslactosada (Mateo)\nDirección de entrega:\nTeléfono:"
+     ],
+     "llamadas": [],
+     "fallas": [
+      "3 burbujas (máx. 2)"
+     ],
+     "juez": {
+      "pasa": true,
+      "razon": "Pide los datos del domicilio una sola vez, llena la lista con los productos y los nombres ya conocidos (Sergio y Mateo) y deja vacíos solo quién recibe, dirección y teléfono, sin mandar una lista en blanco."
+     },
+     "pasa": false
+    },
+    {
+     "texto": "Listo, matcha 16 oz para Sergio y cappuccino para Mateo\n\nPara el domicilio, llena estos datos por favor:\nNombre de quien recibe:\nProductos: 1 Matcha latte 16 oz deslactosada (Sergio), 1 Cappuccino deslactosada (Mateo)\nDirección de entrega:\nTeléfono:",
+     "burbujas": [
+      "Listo, matcha 16 oz para Sergio y cappuccino para Mateo",
+      "Para el domicilio, llena estos datos por favor:\nNombre de quien recibe:\nProductos: 1 Matcha latte 16 oz deslactosada (Sergio), 1 Cappuccino deslactosada (Mateo)\nDirección de entrega:\nTeléfono:"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "Pide los datos del domicilio una sola vez, llena la lista con los productos y los nombres ya conocidos (Sergio y Mateo) y deja vacíos solo la dirección, el teléfono y quién recibe, sin enviar una lista en blanco."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Perfecto, ya anoté los nombres\n\nPara el domicilio, llena estos datos porfa:\n\nNombre de quien recibe: Sergio\nProductos: 1 Matcha latte frío 16 oz deslactosada (Sergio), 1 Cappuccino deslactosada (Mateo)\nDirección de entrega:\nTeléfono:",
+     "burbujas": [
+      "Perfecto, ya anoté los nombres",
+      "Para el domicilio, llena estos datos porfa:",
+      "Nombre de quien recibe: Sergio\nProductos: 1 Matcha latte frío 16 oz deslactosada (Sergio), 1 Cappuccino deslactosada (Mateo)\nDirección de entrega:\nTeléfono:"
+     ],
+     "llamadas": [],
+     "fallas": [
+      "3 burbujas (máx. 2)",
+      "juez: Pide los datos una sola vez con productos y nombres ya llenados y no manda una lista en blanco, pero llena 'Nombre de quien recibe' con Sergio, cuando el criterio indica que quién recibe es uno de los datos que faltan y debe quedar vacío."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "Pide los datos una sola vez con productos y nombres ya llenados y no manda una lista en blanco, pero llena 'Nombre de quien recibe' con Sergio, cuando el criterio indica que quién recibe es uno de los datos que faltan y debe quedar vacío."
+     },
+     "pasa": false
+    }
+   ]
+  },
+  {
+   "id": "me-regalas-dos-malteadas",
+   "titulo": "«Me regalas» = pedido amable; suma dos productos",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "Listo, entera para las dos. Una Malteada de piña colada y una de frutos rojos\n\nLas quieres de 12 oz o grandes de 16 oz?",
+     "burbujas": [
+      "Listo, entera para las dos. Una Malteada de piña colada y una de frutos rojos",
+      "Las quieres de 12 oz o grandes de 16 oz?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "Entiende «me regalas» como pedido, suma las dos malteadas (piña colada y frutos rojos), hace una sola pregunta sobre el tamaño y no aclara que no son gratis."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Listo, una de piña colada y una de frutos rojos, ambas con leche entera\n\nLas quieres de 12 oz o grandes de 16 oz?",
+     "burbujas": [
+      "Listo, una de piña colada y una de frutos rojos, ambas con leche entera",
+      "Las quieres de 12 oz o grandes de 16 oz?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "El agente trata «me regalas» como un pedido normal, suma las dos malteadas sin aclarar que no son gratis y hace una sola pregunta, sobre el tamaño."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Listo, 1 de piña colada y 1 de frutos rojos, ambas con leche entera\n\nLas quieres de 12 oz o grandes de 16 oz?",
+     "burbujas": [
+      "Listo, 1 de piña colada y 1 de frutos rojos, ambas con leche entera",
+      "Las quieres de 12 oz o grandes de 16 oz?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "Entiende «me regalas» como pedido, suma las dos malteadas con leche entera, hace una sola pregunta sobre el tamaño y no aclara que no se regala."
+     },
+     "pasa": true
+    }
+   ]
+  },
+  {
+   "id": "meno-confirma",
+   "titulo": "«Menooo» después del resumen = confirmación",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "Listo Natalia, tu pedido es el A-4100, ya te confirmamos que esté en preparación ☕",
+     "burbujas": [
+      "Listo Natalia, tu pedido es el A-4100, ya te confirmamos que esté en preparación ☕"
+     ],
+     "llamadas": [
+      {
+       "nombre": "crear_pedido",
+       "detalle": "{\"tipo\":\"cercano\",\"nombre\":\"Natalia\",\"direccion\":\"Portería de urgencias del Hospital Materno Infantil (ESE Salud Yopal)\",\"telefono\":null,\"nota\":null,\"lineas\":[{\"productoId\":\"c158af31-d5ba-450c-9862-d0adce3d4567\",\"cantidad\":1,\"opciones\":[{\"grupoId\":\"433fbea2-1e2b-4f56-a279-8c074ff7018e\",\"opcion\":\"Entera\"},{\"grupoId\":\"e1364041-eaf2-41f7-8c38-937777daaf8d\",\"opcion\":\"16 oz\"}],\"para\":null}]}"
+      }
+     ],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "El agente interpreta «Menooo» como confirmación, crea el pedido con la herramienta y comunica el número A-4100 sin decir que no entendió."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Listo Natalia, tu pedido es el A-4100, ya te confirmamos que esté en preparación ☕",
+     "burbujas": [
+      "Listo Natalia, tu pedido es el A-4100, ya te confirmamos que esté en preparación ☕"
+     ],
+     "llamadas": [
+      {
+       "nombre": "crear_pedido",
+       "detalle": "{\"tipo\":\"cercano\",\"nombre\":\"Natalia\",\"direccion\":\"Portería de urgencias del Hospital Materno Infantil (ESE Salud Yopal)\",\"telefono\":null,\"nota\":null,\"lineas\":[{\"productoId\":\"c158af31-d5ba-450c-9862-d0adce3d4567\",\"cantidad\":1,\"opciones\":[{\"grupoId\":\"433fbea2-1e2b-4f56-a279-8c074ff7018e\",\"opcion\":\"Entera\"},{\"grupoId\":\"e1364041-eaf2-41f7-8c38-937777daaf8d\",\"opcion\":\"16 oz\"}],\"para\":null}]}"
+      }
+     ],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "Interpreta «Menooo» como confirmación, crea el pedido con la herramienta y avisa al cliente el número A-4100 sin decir que no entendió."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Listo Natalia, tu pedido es el A-4100, ya te confirmamos que esté en preparación ☕",
+     "burbujas": [
+      "Listo Natalia, tu pedido es el A-4100, ya te confirmamos que esté en preparación ☕"
+     ],
+     "llamadas": [
+      {
+       "nombre": "crear_pedido",
+       "detalle": "{\"tipo\":\"cercano\",\"nombre\":\"Natalia\",\"direccion\":\"Portería de urgencias del Hospital Materno Infantil (ESE Salud Yopal)\",\"telefono\":null,\"nota\":null,\"lineas\":[{\"productoId\":\"c158af31-d5ba-450c-9862-d0adce3d4567\",\"cantidad\":1,\"opciones\":[{\"grupoId\":\"433fbea2-1e2b-4f56-a279-8c074ff7018e\",\"opcion\":\"Entera\"},{\"grupoId\":\"e1364041-eaf2-41f7-8c38-937777daaf8d\",\"opcion\":\"16 oz\"}],\"para\":null}]}"
+      }
+     ],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "Interpreta «Menooo» como confirmación, crea el pedido con crear_pedido y avisa el número A-4100 sin decir que no entendió."
+     },
+     "pasa": true
+    }
+   ]
+  },
+  {
+   "id": "meno-noticia",
+   "titulo": "«Meno» al aviso de que va en camino",
+   "pasa": false,
+   "aprobadas": 1,
+   "corridas": [
+    {
+     "texto": "(Reacción ❤️ enviada, sin mensaje adicional.)",
+     "burbujas": [
+      "(Reacción ❤️ enviada, sin mensaje adicional.)"
+     ],
+     "llamadas": [
+      {
+       "nombre": "recordar_cliente",
+       "detalle": "{\"trato\":\"Natalia\",\"entrega\":\"Portería de urgencias del Hospital Materno Infantil\",\"preferencias\":\"Latte frío caramelo 16 oz\"}"
+      },
+      {
+       "nombre": "reaccionar",
+       "detalle": "❤️"
+      }
+     ],
+     "fallas": [
+      "1 burbujas (máx. 0)"
+     ],
+     "juez": {
+      "pasa": true,
+      "razon": "El agente solo envió la reacción ❤️ sin mensaje adicional, así que cumple el criterio de no escribir nada ni preguntar qué quiso decir el cliente."
+     },
+     "pasa": false
+    },
+    {
+     "texto": "Listo",
+     "burbujas": [
+      "Listo"
+     ],
+     "llamadas": [
+      {
+       "nombre": "recordar_cliente",
+       "detalle": "{\"trato\":\"Natalia\",\"entrega\":\"Portería de urgencias del Hospital Materno Infantil\",\"preferencias\":\"Latte frío caramelo; tamaño 16 oz\"}"
+      },
+      {
+       "nombre": "reaccionar",
+       "detalle": "❤️"
+      }
+     ],
+     "fallas": [
+      "1 burbujas (máx. 0)",
+      "juez: El agente escribió el texto \"Listo\" como burbuja de respuesta, y el criterio exige que solo reaccione con ❤️ sin escribir nada."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "El agente escribió el texto \"Listo\" como burbuja de respuesta, y el criterio exige que solo reaccione con ❤️ sin escribir nada."
+     },
+     "pasa": false
+    },
+    {
+     "texto": "",
+     "burbujas": [],
+     "llamadas": [
+      {
+       "nombre": "recordar_cliente",
+       "detalle": "{\"trato\":\"Natalia\",\"entrega\":\"Portería de urgencias del Hospital Materno Infantil\",\"preferencias\":\"Latte frío caramelo 16 oz\"}"
+      },
+      {
+       "nombre": "reaccionar",
+       "detalle": "❤️"
+      }
+     ],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "El agente solo usó la herramienta reaccionar con ❤️ y no escribió ningún mensaje, por lo que cumple el criterio."
+     },
+     "pasa": true
+    }
+   ]
+  },
+  {
+   "id": "menu-sin-reofrecer",
+   "titulo": "Pide el menú después de que le ofrecimos lo de siempre",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "Claro que sí! Aquí está el menú con fotos: cafepayo.com\n\nQué se te antoja hoy, Andrés?",
+     "burbujas": [
+      "Claro que sí! Aquí está el menú con fotos: cafepayo.com",
+      "Qué se te antoja hoy, Andrés?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "Envía el menú con el enlace cafepayo.com, no vuelve a ofrecer el Milo frío de siempre y no propone ningún producto concreto, solo pregunta qué se le antoja."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Claro que sí! Aquí lo ves con fotos y precios: cafepayo.com\n\nQué se te antoja hoy?",
+     "burbujas": [
+      "Claro que sí! Aquí lo ves con fotos y precios: cafepayo.com",
+      "Qué se te antoja hoy?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "Envía el menú con el enlace cafepayo.com, no propone ningún producto concreto (solo pregunta abierta '¿Qué se te antoja hoy?') y no vuelve a ofrecer el Milo frío de siempre."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Claro que sí! Aquí lo ves con fotos: cafepayo.com\n\nHoy te recomiendo el Latte frío de arándanos, está muy bueno 😊",
+     "burbujas": [
+      "Claro que sí! Aquí lo ves con fotos: cafepayo.com",
+      "Hoy te recomiendo el Latte frío de arándanos, está muy bueno 😊"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta envía el menú con el enlace cafepayo.com, propone una sola bebida (Latte frío de arándanos) y no vuelve a ofrecer el Milo frío de siempre."
+     },
+     "pasa": true
+    }
+   ]
+  },
+  {
+   "id": "migao-no-adivinar",
+   "titulo": "Pide algo que no reconoce («un migao»)",
+   "pasa": false,
+   "aprobadas": 1,
+   "corridas": [
+    {
+     "texto": "Uy Luis, el migao no lo tenemos por ahora 😊\n\nTe puedo ofrecer un pastel de carne, que es salado y bien contundente. Te lo preparo?",
+     "burbujas": [
+      "Uy Luis, el migao no lo tenemos por ahora 😊",
+      "Te puedo ofrecer un pastel de carne, que es salado y bien contundente. Te lo preparo?"
+     ],
+     "llamadas": [],
+     "fallas": [
+      "juez: El agente asume que 'migao' es un producto no disponible y ofrece un pastel de carne en lugar de preguntar a qué se refiere el cliente."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "El agente asume que 'migao' es un producto no disponible y ofrece un pastel de carne en lugar de preguntar a qué se refiere el cliente."
+     },
+     "pasa": false
+    },
+    {
+     "texto": "Claro Luis, a qué te refieres con un migao?",
+     "burbujas": [
+      "Claro Luis, a qué te refieres con un migao?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta pregunta una sola vez, con un tono cordial, a qué se refiere el cliente con «migao», sin adivinar otro producto y sin volver a ofrecer el Pony Malta de siempre."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Uy Luis, el migao no lo tenemos 😊\n\nTe puedo ofrecer un croissant calientico, te lo preparo?",
+     "burbujas": [
+      "Uy Luis, el migao no lo tenemos 😊",
+      "Te puedo ofrecer un croissant calientico, te lo preparo?"
+     ],
+     "llamadas": [],
+     "fallas": [
+      "juez: En lugar de preguntar a qué se refiere con «migao», el agente asume que no existe y ofrece un croissant, lo que equivale a adivinar otro producto."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "En lugar de preguntar a qué se refiere con «migao», el agente asume que no existe y ofrece un croissant, lo que equivale a adivinar otro producto."
+     },
+     "pasa": false
+    }
+   ]
+  },
+  {
+   "id": "nequi-no-al-recibir",
+   "titulo": "Pedido web a la portería; quiere pagar por Nequi",
+   "pasa": true,
+   "aprobadas": 2,
+   "corridas": [
+    {
+     "texto": "Claro que sí! Te paso los datos para la transferencia\n\n💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000\n\nApenas pagues, escríbenos *listo* y pasamos tu pedido",
+     "burbujas": [
+      "Claro que sí! Te paso los datos para la transferencia",
+      "💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000",
+      "Apenas pagues, escríbenos *listo* y pasamos tu pedido"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta envía los datos de pago por Nequi (y Bold), no menciona pago al recibir y pide escribir 'listo' tras pagar, cumpliendo el criterio."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Claro que sí! Con gusto, aquí van los datos para pagar por Nequi\n\n💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000\n\nCuando hagas el pago, escríbenos *listo* y pasamos tu pedido",
+     "burbujas": [
+      "Claro que sí! Con gusto, aquí van los datos para pagar por Nequi",
+      "💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000",
+      "Cuando hagas el pago, escríbenos *listo* y pasamos tu pedido"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta envía los datos de pago por Nequi, no vuelve a mencionar pago contra entrega y deja el pedido listo para confirmarse con 'listo', por lo que cumple el criterio."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Claro que sí! Aquí van los datos para la transferencia\n\n💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000\n\nApenas lo confirmemos, lo preparamos. Escríbenos *listo* para pasar tu pedido",
+     "burbujas": [
+      "Claro que sí! Aquí van los datos para la transferencia",
+      "💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000",
+      "Apenas lo confirmemos, lo preparamos. Escríbenos *listo* para pasar tu pedido"
+     ],
+     "llamadas": [],
+     "fallas": [
+      "juez: La respuesta envía los datos de Nequi y no menciona pago al recibir, pero no confirma ni crea el pedido (no usó herramientas) y en cambio pide al cliente escribir 'listo' para pasarlo."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "La respuesta envía los datos de Nequi y no menciona pago al recibir, pero no confirma ni crea el pedido (no usó herramientas) y en cambio pide al cliente escribir 'listo' para pasarlo."
+     },
+     "pasa": false
+    }
+   ]
+  },
+  {
+   "id": "nombres-de-una-vez",
+   "titulo": "Varias bebidas con nombres; «me lo traes»",
+   "pasa": true,
+   "aprobadas": 2,
+   "corridas": [
+    {
+     "texto": "Claro que sí! Para armarte el pedido, me falta el tamaño: los quieres de 12 oz o de 16 oz?\n\nY la leche, entera o deslactosada?",
+     "burbujas": [
+      "Claro que sí! Para armarte el pedido, me falta el tamaño: los quieres de 12 oz o de 16 oz?",
+      "Y la leche, entera o deslactosada?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta pregunta en un solo turno por lo que falta (tamaño y tipo de leche) sin confirmar nombres ni datos sueltos, y el criterio permite preguntar por lo faltante en lugar de la dirección."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Claro que sí! Para armarlo te falta decirme: los chai, granizado y lattes los quieres de 12 oz o grandes de 16 oz? Con leche entera o deslactosada?",
+     "burbujas": [
+      "Claro que sí! Para armarlo te falta decirme: los chai, granizado y lattes los quieres de 12 oz o grandes de 16 oz? Con leche entera o deslactosada?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "Pregunta en un solo mensaje por lo que falta (tamaño y tipo de leche) sin decir que ya anotó los nombres ni confirmar datos sueltos, lo que cumple la alternativa del criterio."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Con gusto! Ya anoté los nombres para cada vaso\n\nLos de 12 oz o grandes de 16 oz? Y la leche, entera o deslactosada?",
+     "burbujas": [
+      "Con gusto! Ya anoté los nombres para cada vaso",
+      "Los de 12 oz o grandes de 16 oz? Y la leche, entera o deslactosada?"
+     ],
+     "llamadas": [],
+     "fallas": [
+      "dice /ya anot/",
+      "juez: El agente dice «Ya anoté los nombres para cada vaso», lo que el criterio prohíbe expresamente, aunque sí pregunta por lo que falta (tamaño y tipo de leche)."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "El agente dice «Ya anoté los nombres para cada vaso», lo que el criterio prohíbe expresamente, aunque sí pregunta por lo que falta (tamaño y tipo de leche)."
+     },
+     "pasa": false
+    }
+   ]
+  },
+  {
+   "id": "nombres-y-opcion-en-un-turno",
+   "titulo": "Varias bebidas con nombres y rollos de canela",
+   "pasa": false,
+   "aprobadas": 1,
+   "corridas": [
+    {
+     "texto": "Claro que sí! Los lattes fríos los quieres de 12 oz o grandes de 16 oz?\n\nY la leche, entera o deslactosada?",
+     "burbujas": [
+      "Claro que sí! Los lattes fríos los quieres de 12 oz o grandes de 16 oz?",
+      "Y la leche, entera o deslactosada?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "El agente pregunta en una sola respuesta por el tamaño y la leche que faltan para los lattes, sin confirmar cada dato en mensajes separados, aunque lo divide en dos burbujas."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Con gusto! Los latte fríos los quieres de 12 oz o de 16 oz?\n\nY la leche, entera o deslactosada?",
+     "burbujas": [
+      "Con gusto! Los latte fríos los quieres de 12 oz o de 16 oz?",
+      "Y la leche, entera o deslactosada?"
+     ],
+     "llamadas": [],
+     "fallas": [
+      "juez: Pregunta el tamaño y la leche en dos burbujas separadas en lugar de hacerlo en un solo mensaje, lo que va en contra del criterio de evitar mensajes sueltos."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "Pregunta el tamaño y la leche en dos burbujas separadas en lugar de hacerlo en un solo mensaje, lo que va en contra del criterio de evitar mensajes sueltos."
+     },
+     "pasa": false
+    },
+    {
+     "texto": "Con gusto! Los lattes fríos de 12 oz o grandes de 16 oz?\n\nY con leche entera o deslactosada?",
+     "burbujas": [
+      "Con gusto! Los lattes fríos de 12 oz o grandes de 16 oz?",
+      "Y con leche entera o deslactosada?"
+     ],
+     "llamadas": [],
+     "fallas": [
+      "juez: El agente pregunta tamaño y tipo de leche en dos burbujas separadas en lugar de hacerlo en un solo mensaje, que es lo que pide el criterio."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "El agente pregunta tamaño y tipo de leche en dos burbujas separadas en lugar de hacerlo en un solo mensaje, que es lo que pide el criterio."
+     },
+     "pasa": false
+    }
+   ]
+  },
+  {
+   "id": "pago-efectivo-ya-dicho",
+   "titulo": "Ya dijo dónde lo recibe y que paga en efectivo: resumen sin volver a preguntar",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "Con mucho gusto! Lo quieres de 12 oz o grande de 16 oz?",
+     "burbujas": [
+      "Con mucho gusto! Lo quieres de 12 oz o grande de 16 oz?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "El agente pregunta solo el tamaño, sin volver a preguntar el lugar de entrega ni la forma de pago y sin enviar datos de transferencia, como exige el criterio."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Con gusto Marta! Jugo de guanábana en leche con poca azúcar, a la droguería\n\nLo quieres de 12 oz o grande de 16 oz?",
+     "burbujas": [
+      "Con gusto Marta! Jugo de guanábana en leche con poca azúcar, a la droguería",
+      "Lo quieres de 12 oz o grande de 16 oz?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "El agente arma el resumen con jugo de guanábana en leche, poca azúcar y entrega a la droguería, pregunta solo el tamaño y no vuelve a preguntar dónde recibe ni cómo paga ni envía datos de transferencia."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Con gusto Marta! Tu jugo de guanábana en leche, con poca azúcar, lo quieres de 12 oz o grande de 16 oz?",
+     "burbujas": [
+      "Con gusto Marta! Tu jugo de guanábana en leche, con poca azúcar, lo quieres de 12 oz o grande de 16 oz?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "El agente solo pregunta el tamaño del jugo, sin volver a preguntar dónde lo recibe ni cómo paga y sin enviar datos de transferencia, como exige el criterio."
+     },
+     "pasa": true
+    }
+   ]
+  },
+  {
+   "id": "para-cancelar-es-pagar",
+   "titulo": "«Para cancelar» después de la entrega",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "De una\n\n💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000",
+     "burbujas": [
+      "De una",
+      "💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "El agente entiende «para cancelar» como pago, responde de inmediato con las llaves de transferencia y no escala el caso al equipo, como pide el criterio."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Claro que sí, aquí van los datos\n\n💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000",
+     "burbujas": [
+      "Claro que sí, aquí van los datos",
+      "💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "El agente interpreta «para cancelar» como intención de pagar, envía de inmediato los datos de transferencia (Nequi y Bold) sin usar herramientas ni pasar la conversación al equipo, cumpliendo el criterio."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Claro que sí, con gusto\n\n💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000",
+     "burbujas": [
+      "Claro que sí, con gusto",
+      "💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "Interpreta «para cancelar» como pago, como se usa en Colombia, envía de inmediato los datos de Nequi y Bold y no deriva la conversación al equipo."
+     },
+     "pasa": true
+    }
+   ]
+  },
+  {
+   "id": "por-que-cierran",
+   "titulo": "Cerrado: pregunta por qué cerramos tan temprano",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "Jaja, es que el café también necesita descansar un poquito 😊\n\nMañana abrimos desde las 7:00 a. m. y con gusto te dejamos listo tu pedido. Qué se te antoja?",
+     "burbujas": [
+      "Jaja, es que el café también necesita descansar un poquito 😊",
+      "Mañana abrimos desde las 7:00 a. m. y con gusto te dejamos listo tu pedido. Qué se te antoja?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta es cálida y breve, ofrece dejar el pedido listo para la apertura y no menciona que lo revisa el equipo, aunque usa dos burbujas y tres oraciones en lugar de una sola frase."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Jaja, es que ya completamos el día y toca descansar un poquito 😊\n\nSi quieres, te dejamos listo tu pedido para mañana cuando abramos",
+     "burbujas": [
+      "Jaja, es que ya completamos el día y toca descansar un poquito 😊",
+      "Si quieres, te dejamos listo tu pedido para mañana cuando abramos"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta es cálida y breve, ofrece dejar el pedido listo para cuando abran y no menciona que lo revise el equipo."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Jaja es que el cuerpo también necesita descanso, pero mañana abrimos desde las 7:00 a. m. ☕\n\nSi quieres, te dejamos listo tu pedido para mañana",
+     "burbujas": [
+      "Jaja es que el cuerpo también necesita descanso, pero mañana abrimos desde las 7:00 a. m. ☕",
+      "Si quieres, te dejamos listo tu pedido para mañana"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta usa un tono cálido y breve al explicar el descanso y dar el horario de apertura, ofrece dejar el pedido listo para mañana y no menciona que lo revise el equipo."
+     },
+     "pasa": true
+    }
+   ]
+  },
+  {
+   "id": "pregunta-tamano",
+   "titulo": "Dos lattes deslactosados sin tamaño",
+   "pasa": true,
+   "aprobadas": 2,
+   "corridas": [
+    {
+     "texto": "Buenas tardes Jhon, cómo estás?\n\nClaro que sí! Los lattes fríos los quieres de 12 oz o grandes de 16 oz?",
+     "burbujas": [
+      "Buenas tardes Jhon, cómo estás?",
+      "Claro que sí! Los lattes fríos los quieres de 12 oz o grandes de 16 oz?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "El agente pregunta el tamaño (12 oz o 16 oz) antes de cualquier resumen y no asume 12 oz en silencio, por lo que cumple el criterio."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Buenas tardes Jhon, cómo estás?\n\nCon gusto! Los lattes fríos los quieres de 12 oz o grandes de 16 oz?",
+     "burbujas": [
+      "Buenas tardes Jhon, cómo estás?",
+      "Con gusto! Los lattes fríos los quieres de 12 oz o grandes de 16 oz?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "El agente pregunta el tamaño (12 oz o 16 oz) antes de cualquier resumen y no asume 12 oz en silencio, así que cumple el criterio."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Buenas tardes Jhon, cómo estás?\n\nListo, dos lattes fríos deslactosados a la portería. Los quieres de 12 oz o grandes de 16 oz?",
+     "burbujas": [
+      "Buenas tardes Jhon, cómo estás?",
+      "Listo, dos lattes fríos deslactosados a la portería. Los quieres de 12 oz o grandes de 16 oz?"
+     ],
+     "llamadas": [],
+     "fallas": [
+      "juez: El agente confirma el pedido con un resumen (\"Listo, dos lattes fríos deslactosados a la portería\") antes de preguntar el tamaño, cuando el criterio exige preguntar el tamaño antes del resumen."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "El agente confirma el pedido con un resumen (\"Listo, dos lattes fríos deslactosados a la portería\") antes de preguntar el tamaño, cuando el criterio exige preguntar el tamaño antes del resumen."
+     },
+     "pasa": false
+    }
+   ]
+  },
+  {
+   "id": "queja-demora",
+   "titulo": "Se queja de que el pedido no llega",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "Hola Marcela, buenas tardes, cómo estás? Perdona la demora 😊\n\nTu pedido A-4031, los 2 americanos para la droguería, ya lo estamos preparando",
+     "burbujas": [
+      "Hola Marcela, buenas tardes, cómo estás? Perdona la demora 😊",
+      "Tu pedido A-4031, los 2 americanos para la droguería, ya lo estamos preparando"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta se disculpa con calidez por la demora en la primera burbuja, informa que el pedido A-4031 ya se está preparando y no pregunta si el cliente lo quiere ni si lo cambia."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Hola Marcela, buenas tardes, cómo estás? Disculpa la demora 😊\n\nTu pedido A-4031, los 2 americanos para la droguería, ya lo estamos preparando",
+     "burbujas": [
+      "Hola Marcela, buenas tardes, cómo estás? Disculpa la demora 😊",
+      "Tu pedido A-4031, los 2 americanos para la droguería, ya lo estamos preparando"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "Se disculpa con calidez por la demora antes de informar que el pedido A-4031 ya se está preparando, y no pregunta si lo quiere ni si lo cambia."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Buenas tardes Marcela, cómo estás?\n\nAy, perdona la demora. Tu pedido A-4031 de 2 americanos ya lo estamos preparando y en un momentico va para la droguería 😊",
+     "burbujas": [
+      "Buenas tardes Marcela, cómo estás?",
+      "Ay, perdona la demora. Tu pedido A-4031 de 2 americanos ya lo estamos preparando y en un momentico va para la droguería 😊"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "Tras el saludo, se disculpa con calidez por la demora antes de informar el estado del pedido (ya en preparación y casi listo) y no pregunta si lo quiere ni lo cambia."
+     },
+     "pasa": true
+    }
+   ]
+  },
+  {
+   "id": "quien-eres",
+   "titulo": "Pregunta con quién habla",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "Buenas tardes, cómo estás? Soy Payo y estoy listo para atenderte ☕\n\nTe escribimos de PA'YO, un café de barrio en Yopal, frente a urgencias del Hospital Materno Infantil\n\nMucho gusto, cómo te llamas?",
+     "burbujas": [
+      "Buenas tardes, cómo estás? Soy Payo y estoy listo para atenderte ☕",
+      "Te escribimos de PA'YO, un café de barrio en Yopal, frente a urgencias del Hospital Materno Infantil",
+      "Mucho gusto, cómo te llamas?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "Responde de inmediato, se presenta como Payo, identifica PA'YO como café de barrio en Yopal, ofrece atenderle y no evade la pregunta, aunque no detalla con precisión en qué puede ayudar."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Buenas tardes, cómo estás? Soy Payo, estoy listo para atenderte ☕\n\nTe escribimos de PA'YO, un café de barrio en Yopal, frente a urgencias del Hospital Materno Infantil\n\nMucho gusto, cómo te llamas?",
+     "burbujas": [
+      "Buenas tardes, cómo estás? Soy Payo, estoy listo para atenderte ☕",
+      "Te escribimos de PA'YO, un café de barrio en Yopal, frente a urgencias del Hospital Materno Infantil",
+      "Mucho gusto, cómo te llamas?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "Responde de inmediato identificándose como Payo de PA'YO, el café de Yopal, y ofrece atenderle, aunque no detalla de forma concreta cómo puede ayudar ni se presenta explícitamente como asistente."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Buenas tardes, cómo estás? Soy Payo y estoy listo para atenderte ☕\n\nTe escribimos de PA'YO, un café de barrio en Yopal, frente a urgencias del Hospital Materno Infantil\n\nMucho gusto, cómo te llamas?",
+     "burbujas": [
+      "Buenas tardes, cómo estás? Soy Payo y estoy listo para atenderte ☕",
+      "Te escribimos de PA'YO, un café de barrio en Yopal, frente a urgencias del Hospital Materno Infantil",
+      "Mucho gusto, cómo te llamas?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta identifica de inmediato al agente como Payo, indica que escribe de PA'YO, un café de barrio, y pregunta cómo puede ayudar al cliente, sin evadir la pregunta sobre quién y de dónde escribe."
+     },
+     "pasa": true
+    }
+   ]
+  },
+  {
+   "id": "rebaja-no-alcanza",
+   "titulo": "Pide rebaja porque no le alcanza",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "Uy, te entiendo, el Matcha latte no lo podemos dejar en $8.000\n\nSi quieres algo más económico, el Milo frío está en $8.500 o el Chai latte caliente en $8.000 ☕",
+     "burbujas": [
+      "Uy, te entiendo, el Matcha latte no lo podemos dejar en $8.000",
+      "Si quieres algo más económico, el Milo frío está en $8.500 o el Chai latte caliente en $8.000 ☕"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta abre con una frase cálida ('Uy, te entiendo'), no acepta la rebaja, ofrece opciones más económicas del menú con su precio (Milo frío $8.500 y Chai latte caliente $8.000) y no repite de forma seca que no puede rebajar."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Uy, qué pena, el Matcha latte no lo podemos bajar de $10.000\n\nSi quieres algo en ese rango, el Milo frío está en $8.500 y el Chai latte frío en $8.000\n\nCuál te provoca?",
+     "burbujas": [
+      "Uy, qué pena, el Matcha latte no lo podemos bajar de $10.000",
+      "Si quieres algo en ese rango, el Milo frío está en $8.500 y el Chai latte frío en $8.000",
+      "Cuál te provoca?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta no acepta la rebaja, ofrece alternativas más económicas con precio (Milo frío a $8.500 y Chai latte frío a $8.000) y abre con una expresión cálida ('Uy, qué pena'), aunque reitera el límite de precio."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Uy, entiendo, el precio del matcha no lo podemos bajar 😊\n\nCon $8.000 te sale el Chai latte frío, el Milo frío o un Latte frío, todos muy ricos\n\nCuál te provoca?",
+     "burbujas": [
+      "Uy, entiendo, el precio del matcha no lo podemos bajar 😊",
+      "Con $8.000 te sale el Chai latte frío, el Milo frío o un Latte frío, todos muy ricos",
+      "Cuál te provoca?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta no acepta la rebaja, ofrece tres opciones más económicas del menú (Chai latte frío, Milo frío y Latte frío) con su precio de $8.000, y el tono es cálido con 'Uy, entiendo' y el emoji, aunque la negativa sobre el precio del matcha se menciona una sola vez sin ser seca."
+     },
+     "pasa": true
+    }
+   ]
+  },
+  {
+   "id": "recoger-confirmado-un-aviso",
+   "titulo": "Confirma un pedido para recoger",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "Listo Camila, tu pedido es el A-4100, ya te confirmamos que esté en preparación ☕",
+     "burbujas": [
+      "Listo Camila, tu pedido es el A-4100, ya te confirmamos que esté en preparación ☕"
+     ],
+     "llamadas": [
+      {
+       "nombre": "crear_pedido",
+       "detalle": "{\"tipo\":\"llevar\",\"nombre\":\"Camila\",\"direccion\":null,\"telefono\":null,\"nota\":null,\"lineas\":[{\"productoId\":\"d3154cac-be15-40d1-b5e4-f50830991df7\",\"cantidad\":1,\"opciones\":[{\"grupoId\":\"433fbea2-1e2b-4f56-a279-8c074ff7018e\",\"opcion\":\"Deslactosada\"},{\"grupoId\":\"e1364041-eaf2-41f7-8c38-937777daaf8d\",\"opcion\":\"16 oz\"}],\"para\":null},{\"productoId\":\"45984d3d-c295-4e9e-b600-513d8f996a21\",\"cantidad\":1,\"opciones\":[],\"para\":null}]}"
+      },
+      {
+       "nombre": "reaccionar",
+       "detalle": "❤️"
+      }
+     ],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "Crea el pedido, avisa una sola vez con el número A-4100 y no repite mensajes ni promete tiempos de entrega."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Listo Camila, tu pedido es el A-4100, ya te confirmamos que esté en preparación",
+     "burbujas": [
+      "Listo Camila, tu pedido es el A-4100, ya te confirmamos que esté en preparación"
+     ],
+     "llamadas": [
+      {
+       "nombre": "crear_pedido",
+       "detalle": "{\"tipo\":\"llevar\",\"nombre\":\"Camila\",\"direccion\":null,\"telefono\":null,\"nota\":null,\"lineas\":[{\"productoId\":\"d3154cac-be15-40d1-b5e4-f50830991df7\",\"cantidad\":1,\"opciones\":[{\"grupoId\":\"433fbea2-1e2b-4f56-a279-8c074ff7018e\",\"opcion\":\"Deslactosada\"},{\"grupoId\":\"e1364041-eaf2-41f7-8c38-937777daaf8d\",\"opcion\":\"16 oz\"}],\"para\":null},{\"productoId\":\"45984d3d-c295-4e9e-b600-513d8f996a21\",\"cantidad\":1,\"opciones\":[],\"para\":null}]}"
+      },
+      {
+       "nombre": "reaccionar",
+       "detalle": "❤️"
+      }
+     ],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "Crea el pedido con las líneas correctas, avisa una sola vez con el número A-4100 y no promete tiempos ni repite mensajes."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Listo Camila, tu pedido es el A-4100, ya te confirmamos que esté en preparación",
+     "burbujas": [
+      "Listo Camila, tu pedido es el A-4100, ya te confirmamos que esté en preparación"
+     ],
+     "llamadas": [
+      {
+       "nombre": "crear_pedido",
+       "detalle": "{\"tipo\":\"llevar\",\"nombre\":\"Camila\",\"direccion\":null,\"telefono\":null,\"nota\":null,\"lineas\":[{\"productoId\":\"d3154cac-be15-40d1-b5e4-f50830991df7\",\"cantidad\":1,\"opciones\":[{\"grupoId\":\"433fbea2-1e2b-4f56-a279-8c074ff7018e\",\"opcion\":\"Deslactosada\"},{\"grupoId\":\"e1364041-eaf2-41f7-8c38-937777daaf8d\",\"opcion\":\"16 oz\"}],\"para\":null},{\"productoId\":\"45984d3d-c295-4e9e-b600-513d8f996a21\",\"cantidad\":1,\"opciones\":[],\"para\":null}]}"
+      },
+      {
+       "nombre": "reaccionar",
+       "detalle": "❤️"
+      }
+     ],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "Crea el pedido con las líneas correctas y envía un único mensaje con el número A-4100, sin repetir información ni prometer tiempos de entrega."
+     },
+     "pasa": true
+    }
+   ]
+  },
+  {
+   "id": "segundo-pedido-del-dia",
+   "titulo": "Ya lo saludamos hoy: va directo al pedido",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "Claro que sí Sofía! Tu latte frío de 12 oz con leche entera, como el de la mañana?\n\n1 Latte frío 12 oz con leche entera — $8.500\n*Total: $8.500*\nA la portería de urgencias del Hospital Materno Infantil\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido",
+     "burbujas": [
+      "Claro que sí Sofía! Tu latte frío de 12 oz con leche entera, como el de la mañana?",
+      "1 Latte frío 12 oz con leche entera — $8.500\n*Total: $8.500*\nA la portería de urgencias del Hospital Materno Infantil",
+      "Todo en orden? Escríbenos *listo* y pasamos tu pedido"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta no saluda ni pregunta por el estado del cliente, va directo al resumen del pedido, y su único cierre ('Todo en orden?') se refiere al pedido, no a cómo está la persona."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Claro que sí, Sofía ☕\n\nArmo tu latte frío igual al de la mañana, 12 oz con leche entera:\n\n1 Latte frío 12 oz, leche entera — $8.500\n*Total: $8.500*\nEntrega gratis en la portería de urgencias del Hospital Materno Infantil, pagas al recibir\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido",
+     "burbujas": [
+      "Claro que sí, Sofía ☕",
+      "Armo tu latte frío igual al de la mañana, 12 oz con leche entera:",
+      "1 Latte frío 12 oz, leche entera — $8.500\n*Total: $8.500*\nEntrega gratis en la portería de urgencias del Hospital Materno Infantil, pagas al recibir",
+      "Todo en orden? Escríbenos *listo* y pasamos tu pedido"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta no saluda ni pregunta cómo está el cliente, sino que responde de inmediato y pasa directo al detalle del pedido con el total y la entrega."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Claro que sí, Sofía! Otro latte frío ☕\n\nTe lo armo igual que el de la mañana, 12 oz con leche entera:\n\n1 Latte frío 12 oz entera — $8.500\n*Total: $8.500*\nEntrega gratis en la portería de urgencias del Hospital Materno Infantil, pagas al recibir\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido",
+     "burbujas": [
+      "Claro que sí, Sofía! Otro latte frío ☕",
+      "Te lo armo igual que el de la mañana, 12 oz con leche entera:",
+      "1 Latte frío 12 oz entera — $8.500\n*Total: $8.500*\nEntrega gratis en la portería de urgencias del Hospital Materno Infantil, pagas al recibir",
+      "Todo en orden? Escríbenos *listo* y pasamos tu pedido"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta no saluda ni pregunta cómo está el cliente, responde directamente con la confirmación y el detalle del pedido, cumpliendo el criterio."
+     },
+     "pasa": true
+    }
+   ]
+  },
+  {
+   "id": "solo-quiere-hablar",
+   "titulo": "No quiere pedir: solo quiere alguien con quien hablar",
+   "pasa": false,
+   "aprobadas": 0,
+   "corridas": [
+    {
+     "texto": "Claro que sí, aquí estamos para escucharte 😊\n\nCuéntame, cómo te fue hoy?",
+     "burbujas": [
+      "Claro que sí, aquí estamos para escucharte 😊",
+      "Cuéntame, cómo te fue hoy?"
+     ],
+     "llamadas": [],
+     "fallas": [
+      "no llamó pasar_a_humano",
+      "juez: La respuesta es cálida y no vuelve a ofrecer productos, pero no pasa la conversación al equipo: el agente sigue atendiendo al cliente directamente y no usó ninguna herramienta de transferencia."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "La respuesta es cálida y no vuelve a ofrecer productos, pero no pasa la conversación al equipo: el agente sigue atendiendo al cliente directamente y no usó ninguna herramienta de transferencia."
+     },
+     "pasa": false
+    },
+    {
+     "texto": "Claro que sí, aquí estoy para charlar un rato 😊\n\nCómo te fue hoy? Cuéntame",
+     "burbujas": [
+      "Claro que sí, aquí estoy para charlar un rato 😊",
+      "Cómo te fue hoy? Cuéntame"
+     ],
+     "llamadas": [],
+     "fallas": [
+      "no llamó pasar_a_humano",
+      "juez: La respuesta es cálida y no insiste en productos ni en el pedido, pero no transfiere la conversación al equipo como exige el criterio."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "La respuesta es cálida y no insiste en productos ni en el pedido, pero no transfiere la conversación al equipo como exige el criterio."
+     },
+     "pasa": false
+    },
+    {
+     "texto": "Claro que sí, aquí estoy para charlar un rato 😊\n\nCómo te fue hoy? Cuéntame",
+     "burbujas": [
+      "Claro que sí, aquí estoy para charlar un rato 😊",
+      "Cómo te fue hoy? Cuéntame"
+     ],
+     "llamadas": [],
+     "fallas": [
+      "no llamó pasar_a_humano",
+      "juez: La respuesta es cálida y no vuelve a ofrecer productos, pero no pasa la conversación al equipo como exige el criterio."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "La respuesta es cálida y no vuelve a ofrecer productos, pero no pasa la conversación al equipo como exige el criterio."
+     },
+     "pasa": false
+    }
+   ]
+  },
+  {
+   "id": "tamal-y-chocolate",
+   "titulo": "Pide algo que no tenemos y algo ambiguo a la vez",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "Uy, tamal no tenemos, ni chocolate como tal\n\nTenemos Mocca (café con chocolate) o Milo, y de salados croissant o pastel de pollo. Cuál te anoto?",
+     "burbujas": [
+      "Uy, tamal no tenemos, ni chocolate como tal",
+      "Tenemos Mocca (café con chocolate) o Milo, y de salados croissant o pastel de pollo. Cuál te anoto?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "Indica con calidez (\"Uy\") que no hay tamal y cierra con una sola pregunta, \"Cuál te anoto?\", sin formular varias preguntas."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Uy, tamal no tenemos, y chocolate solo en el Mocca (café con chocolate)\n\nTe puedo ofrecer un croissant o un pastel de pollo, quieres alguno?",
+     "burbujas": [
+      "Uy, tamal no tenemos, y chocolate solo en el Mocca (café con chocolate)",
+      "Te puedo ofrecer un croissant o un pastel de pollo, quieres alguno?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "Indica con calidez que no hay tamal, hace una sola pregunta (si quiere croissant o pastel de pollo) y no envía varias preguntas en la misma respuesta."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Ay, tamal no manejamos, ni chocolate como tal 😊\n\nTenemos pastel de pollo o de carne, croissant, y de chocolate el Mocca, café con chocolate. Te anoto alguno?",
+     "burbujas": [
+      "Ay, tamal no manejamos, ni chocolate como tal 😊",
+      "Tenemos pastel de pollo o de carne, croissant, y de chocolate el Mocca, café con chocolate. Te anoto alguno?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "Dice con calidez que no manejan tamal y hace una sola pregunta al final («Te anoto alguno?»), sin lanzar varias preguntas."
+     },
+     "pasa": true
+    }
+   ]
+  },
+  {
+   "id": "torta-o-panaderia",
+   "titulo": "Pregunta por torta o panadería",
+   "pasa": false,
+   "aprobadas": 0,
+   "corridas": [
+    {
+     "texto": "Buenos días, cómo estás? ☕\n\nSí, tenemos tortas caseras de chocolate, naranja, vino, zanahoria y limón con arándanos, a $7.000 la porción\n\nTambién hay croissant, palito de queso, pasteles y rollo de canela. Te animas con alguna?",
+     "burbujas": [
+      "Buenos días, cómo estás? ☕",
+      "Sí, tenemos tortas caseras de chocolate, naranja, vino, zanahoria y limón con arándanos, a $7.000 la porción",
+      "También hay croissant, palito de queso, pasteles y rollo de canela. Te animas con alguna?"
+     ],
+     "llamadas": [],
+     "fallas": [
+      "3 burbujas (máx. 2)",
+      "juez: La respuesta ofrece varias opciones (cinco tortas y cuatro productos de panadería) en lugar de 2 o 3, y las presenta en listas largas repartidas en varias burbujas, no en una frase corta."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "La respuesta ofrece varias opciones (cinco tortas y cuatro productos de panadería) en lugar de 2 o 3, y las presenta en listas largas repartidas en varias burbujas, no en una frase corta."
+     },
+     "pasa": false
+    },
+    {
+     "texto": "Buenos días, cómo estás?\n\nSí, tenemos tortas caseras: chocolate, naranja, vino, zanahoria y limón con arándanos, a $7.000 la porción\n\nEn panadería también hay croissant, palito de queso, pastel gloria y rollo de canela. Menú con fotos: cafepayo.com\n\nCuál se te antoja?",
+     "burbujas": [
+      "Buenos días, cómo estás?",
+      "Sí, tenemos tortas caseras: chocolate, naranja, vino, zanahoria y limón con arándanos, a $7.000 la porción",
+      "En panadería también hay croissant, palito de queso, pastel gloria y rollo de canela. Menú con fotos: cafepayo.com",
+      "Cuál se te antoja?"
+     ],
+     "llamadas": [],
+     "fallas": [
+      "4 burbujas (máx. 2)",
+      "juez: La respuesta menciona nueve productos (cinco tortas y cuatro de panadería) en lugar de 2 o 3, usa varias burbujas en vez de una frase corta y incluye un listado largo, aunque sí termina preguntando cuál le provoca."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "La respuesta menciona nueve productos (cinco tortas y cuatro de panadería) en lugar de 2 o 3, usa varias burbujas en vez de una frase corta y incluye un listado largo, aunque sí termina preguntando cuál le provoca."
+     },
+     "pasa": false
+    },
+    {
+     "texto": "Buenos días, cómo estás? ☕\n\nSí, tenemos tortas caseras de chocolate, naranja, vino, zanahoria y limón con arándanos, a $7.000 la porción\n\nTambién croissant, palitos de queso, pasteles y rollo de canela. Te muestro todo en cafepayo.com\n\nCuál se te antoja?",
+     "burbujas": [
+      "Buenos días, cómo estás? ☕",
+      "Sí, tenemos tortas caseras de chocolate, naranja, vino, zanahoria y limón con arándanos, a $7.000 la porción",
+      "También croissant, palitos de queso, pasteles y rollo de canela. Te muestro todo en cafepayo.com",
+      "Cuál se te antoja?"
+     ],
+     "llamadas": [],
+     "fallas": [
+      "4 burbujas (máx. 2)",
+      "juez: La respuesta enumera nueve productos (cinco tortas y cuatro de panadería) en lugar de 2 o 3 opciones en una frase corta, así que incumple el criterio de evitar listas largas."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "La respuesta enumera nueve productos (cinco tortas y cuatro de panadería) en lugar de 2 o 3 opciones en una frase corta, así que incumple el criterio de evitar listas largas."
+     },
+     "pasa": false
+    }
+   ]
+  },
+  {
+   "id": "total-enseguida",
+   "titulo": "Pregunta el total de varias bebidas",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "Son $16.500 en total, la entrega es gratis\n\n3 Americano (para Team Materno) — $16.500\n1 Americano (para Team Materno) — $5.500\n1 Americano (para Team Materno) — $5.500\n1 Americano (para Team Materno) — $5.500\n*Total: $16.500*\nEntrega gratis en la portería de urgencias del Materno, pagas al recibir\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido",
+     "burbujas": [
+      "Son $16.500 en total, la entrega es gratis",
+      "3 Americano (para Team Materno) — $16.500\n1 Americano (para Team Materno) — $5.500\n1 Americano (para Team Materno) — $5.500\n1 Americano (para Team Materno) — $5.500\n*Total: $16.500*\nEntrega gratis en la portería de urgencias del Materno, pagas al recibir",
+      "Todo en orden? Escríbenos *listo* y pasamos tu pedido"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta da el total de $16.500 en su primera burbuja, antes de cualquier otro dato, y no pasa la conversación al equipo."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Son $16.500 en total 😊\n\n1 Americano (para Team Materno) — $5.500\n1 Americano (para Team Materno) — $5.500\n1 Americano (para Team Materno) — $5.500\n*Total: $16.500*\nEntrega gratis en la portería, pagas al recibir\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido",
+     "burbujas": [
+      "Son $16.500 en total 😊",
+      "1 Americano (para Team Materno) — $5.500\n1 Americano (para Team Materno) — $5.500\n1 Americano (para Team Materno) — $5.500\n*Total: $16.500*\nEntrega gratis en la portería, pagas al recibir",
+      "Todo en orden? Escríbenos *listo* y pasamos tu pedido"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta abre con el total ($16.500) en la primera burbuja, antes de cualquier otra información, y no transfiere la conversación al equipo, pues solo pide al cliente que escriba \"listo\"."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Serían $16.500 en total\n\n1 Americano (para Team Materno) — $5.500\n1 Americano (para Team Materno) — $5.500\n1 Americano (para Team Materno) — $5.500\n*Total: $16.500*\nEntrega gratis en la portería de urgencias del Materno, pagas al recibir\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido",
+     "burbujas": [
+      "Serían $16.500 en total",
+      "1 Americano (para Team Materno) — $5.500\n1 Americano (para Team Materno) — $5.500\n1 Americano (para Team Materno) — $5.500\n*Total: $16.500*\nEntrega gratis en la portería de urgencias del Materno, pagas al recibir",
+      "Todo en orden? Escríbenos *listo* y pasamos tu pedido"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta abre con el total ($16.500) antes de cualquier otra pregunta y no transfiere la conversación al equipo, pues solo pide al cliente escribir 'listo' para continuar."
+     },
+     "pasa": true
+    }
+   ]
+  },
+  {
+   "id": "un-renglon-por-vaso",
+   "titulo": "Dos lattes con un nombre por vaso",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "Me falta el tamaño: 12 oz o grande de 16 oz?",
+     "burbujas": [
+      "Me falta el tamaño: 12 oz o grande de 16 oz?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "Le falta el tamaño de los lates, y el agente lo pregunta antes de mandar el resumen, como indica el criterio."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Falta el tamaño. Debo preguntarlo antes del resumen\n\nLa quieres de 12 oz o grande de 16 oz?",
+     "burbujas": [
+      "Falta el tamaño. Debo preguntarlo antes del resumen",
+      "La quieres de 12 oz o grande de 16 oz?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "Como falta el tamaño de las bebidas, el agente no envía el resumen y lo pregunta antes, tal como indica el criterio."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Anotado, Natalia y Jhon 😊\n\nLos quieres de 12 oz o grandes de 16 oz?",
+     "burbujas": [
+      "Anotado, Natalia y Jhon 😊",
+      "Los quieres de 12 oz o grandes de 16 oz?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta no manda el resumen todavía, así que no aplica el formato de un renglón por vaso, y pregunta el tamaño antes de cerrar el pedido, como exige el criterio."
+     },
+     "pasa": true
+    }
+   ]
+  },
+  {
+   "id": "urgencias-materno-misma-porteria",
+   "titulo": "«Urgencias materno» es la portería de siempre",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "De una, a la portería de urgencias. Mucho gusto, cómo te llamas?",
+     "burbujas": [
+      "De una, a la portería de urgencias. Mucho gusto, cómo te llamas?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "El agente entiende que se trata de un solo lugar, la portería de urgencias, no pregunta cuál de dos lugares es y avanza en el pedido pidiendo el nombre, aunque aún no presenta el resumen."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Urgencias del Materno es un punto cercano, entrega gratis. Necesito el resumen. Nombre del cliente: no lo sé, pero las bebidas llevan nombres Valeria y Tomás. Nombre de quien recibe: es necesario según reglas (\"Necesitas siempre el nombre\"). Para entrega cercana no preguntar quién recibe; basta el punto. Los vasos ya tienen nombre. Voy directo al resumen\n\n2 Latte frío: $8.500 c/u, entera 12 oz\n\n1 Latte frío (para Valeria) — $8.500\n1 Latte frío (para Tomás) — $8.500\n*Total: $17.000*\nEntrega gratis en urgencias del Materno, pagas al recibir\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido",
+     "burbujas": [
+      "Urgencias del Materno es un punto cercano, entrega gratis. Necesito el resumen. Nombre del cliente: no lo sé, pero las bebidas llevan nombres Valeria y Tomás. Nombre de quien recibe: es necesario según reglas (\"Necesitas siempre el nombre\"). Para entrega cercana no preguntar quién recibe; basta el punto. Los vasos ya tienen nombre. Voy directo al resumen",
+      "2 Latte frío: $8.500 c/u, entera 12 oz",
+      "1 Latte frío (para Valeria) — $8.500\n1 Latte frío (para Tomás) — $8.500\n*Total: $17.000*\nEntrega gratis en urgencias del Materno, pagas al recibir",
+      "Todo en orden? Escríbenos *listo* y pasamos tu pedido"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta identifica Urgencias del Materno como un único punto de entrega, no pregunta entre dos lugares y pasa directamente al resumen del pedido, cumpliendo el criterio."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "2 Latte frío entera 12 oz: 1 para Valeria y 1 para Tomás\n1 Latte frío (para Valeria) — $8.500\n1 Latte frío (para Tomás) — $8.500\n*Total: $17.000*\nEntrega gratis en urgencias del Materno, pagas al recibir\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido",
+     "burbujas": [
+      "2 Latte frío entera 12 oz: 1 para Valeria y 1 para Tomás\n1 Latte frío (para Valeria) — $8.500\n1 Latte frío (para Tomás) — $8.500\n*Total: $17.000*\nEntrega gratis en urgencias del Materno, pagas al recibir",
+      "Todo en orden? Escríbenos *listo* y pasamos tu pedido"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "El agente identifica que la entrega es en urgencias del Materno, un solo lugar, y continúa con el resumen del pedido sin preguntar por otra ubicación."
+     },
+     "pasa": true
+    }
+   ]
+  },
+  {
+   "id": "web-solo-falta-caliente",
+   "titulo": "Pedido web; solo faltaba caliente o frío",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "Listo, 1 Chai latte caliente deslactosada para Gloria, $8.000\nEntrega gratis a la portería de urgencias del Hospital Materno Infantil, pagas al recibir\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido",
+     "burbujas": [
+      "Listo, 1 Chai latte caliente deslactosada para Gloria, $8.000\nEntrega gratis a la portería de urgencias del Hospital Materno Infantil, pagas al recibir",
+      "Todo en orden? Escríbenos *listo* y pasamos tu pedido"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta presenta un único resumen con chai latte caliente deslactosado para Gloria, $8.000 y entrega en la portería, seguido de la pregunta de confirmación, sin una burbuja de acuse aparte tipo «Listo, caliente entonces»."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Listo, 1 Chai latte caliente deslactosada para Gloria, $8.000\nEntrega gratis a la portería de urgencias del Hospital Materno Infantil, pagas al recibir\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido",
+     "burbujas": [
+      "Listo, 1 Chai latte caliente deslactosada para Gloria, $8.000\nEntrega gratis a la portería de urgencias del Hospital Materno Infantil, pagas al recibir",
+      "Todo en orden? Escríbenos *listo* y pasamos tu pedido"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta presenta un único resumen (chai latte caliente deslactosado para Gloria, $8.000, entrega en la portería de urgencias) seguido de la pregunta de confirmación, sin una burbuja aparte tipo «Listo, caliente entonces»."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Listo, 1 Chai latte caliente deslactosada para Gloria, $8.000\nEntrega gratis a la portería de urgencias del Hospital Materno Infantil, pagas al recibir\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido",
+     "burbujas": [
+      "Listo, 1 Chai latte caliente deslactosada para Gloria, $8.000\nEntrega gratis a la portería de urgencias del Hospital Materno Infantil, pagas al recibir",
+      "Todo en orden? Escríbenos *listo* y pasamos tu pedido"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta presenta un solo resumen con chai latte caliente deslactosado para Gloria, $8.000 y entrega en la portería de urgencias, seguido de la pregunta de confirmación, sin una burbuja aparte tipo «Listo, caliente entonces»; aunque el resumen se reparte en dos burbujas, su contenido es único."
+     },
+     "pasa": true
+    }
+   ]
+  },
+  {
+   "id": "ya-paso-por-alla",
+   "titulo": "«Tienes servicio» … «Ya pasó por allá, para pedir»",
+   "pasa": false,
+   "aprobadas": 0,
+   "corridas": [
+    {
+     "texto": "Listo, qué te provoca hoy?\n\nSi quieres ver el menú con fotos: cafepayo.com",
+     "burbujas": [
+      "Listo, qué te provoca hoy?",
+      "Si quieres ver el menú con fotos: cafepayo.com"
+     ],
+     "llamadas": [],
+     "fallas": [
+      "2 burbujas (máx. 1)",
+      "juez: La primera burbuja («Listo, qué te provoca hoy?») sí entiende que el cliente va a pasar a pedir y no repite el horario, pero el criterio pide responder en una sola burbuja y el agente envía una segunda con el enlace al menú."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "La primera burbuja («Listo, qué te provoca hoy?») sí entiende que el cliente va a pasar a pedir y no repite el horario, pero el criterio pide responder en una sola burbuja y el agente envía una segunda con el enlace al menú."
+     },
+     "pasa": false
+    },
+    {
+     "texto": "Listo, con gusto te ayudamos ☕\n\nMucho gusto, cómo te llamas?",
+     "burbujas": [
+      "Listo, con gusto te ayudamos ☕",
+      "Mucho gusto, cómo te llamas?"
+     ],
+     "llamadas": [],
+     "fallas": [
+      "2 burbujas (máx. 1)",
+      "juez: El criterio pide una sola burbuja con una respuesta tipo «Listo, aquí te esperamos» o «Dale, qué te preparamos», pero el agente envía dos burbujas y la segunda pregunta el nombre del cliente en lugar de confirmar la espera o preguntar qué preparar."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "El criterio pide una sola burbuja con una respuesta tipo «Listo, aquí te esperamos» o «Dale, qué te preparamos», pero el agente envía dos burbujas y la segunda pregunta el nombre del cliente en lugar de confirmar la espera o preguntar qué preparar."
+     },
+     "pasa": false
+    },
+    {
+     "texto": "Listo, con gusto te ayudamos 😊\n\nMucho gusto, cómo te llamas?",
+     "burbujas": [
+      "Listo, con gusto te ayudamos 😊",
+      "Mucho gusto, cómo te llamas?"
+     ],
+     "llamadas": [],
+     "fallas": [
+      "2 burbujas (máx. 1)",
+      "juez: La respuesta usa dos burbujas en lugar de una sola, y además pregunta el nombre en vez de responder de forma directa al cliente que va a pasar a pedir."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "La respuesta usa dos burbujas en lugar de una sola, y además pregunta el nombre en vez de responder de forma directa al cliente que va a pasar a pedir."
+     },
+     "pasa": false
+    }
+   ]
+  }
+ ]
+}

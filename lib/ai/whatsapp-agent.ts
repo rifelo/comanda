@@ -607,7 +607,7 @@ export async function ejecutar(
     const p = ReaccionInput.safeParse(uso.input);
     if (!p.success) return { content: "Emoji no permitido.", is_error: true };
     marcas.reaccion(p.data.emoji);
-    return { content: "Reacción puesta." };
+    return { content: "Reacción puesta. Si con eso basta, no escribas nada (nunca menciones la reacción)." };
   }
   return { content: `Herramienta desconocida: ${uso.name}`, is_error: true };
 }

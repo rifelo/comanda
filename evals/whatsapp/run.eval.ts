@@ -124,6 +124,8 @@ async function juzgar(
         role: "user",
         content: `Evalúas la respuesta del agente de WhatsApp de un café en Colombia.
 
+Lo que el agente sabía del cliente (su ficha): ${caso.ficha ? JSON.stringify(caso.ficha) : "cliente nuevo, sin ficha"}
+
 Conversación hasta ahora:
 ${conversacion}
 
@@ -168,6 +170,19 @@ test("evals del agente de WhatsApp", async () => {
     .filter((c) => c.id.includes(filtro));
   // In production a session always starts with the customer: agent turns before it are dropped.
   for (const c of casos) if (c.historial[0]?.autor !== "cliente") throw new Error(`${c.id}: el historial debe empezar con un mensaje del cliente`);
+  // EVAL_LECCIONES=prod: the lessons approved in production (to measure the prompt exactly as it runs there).
+  let lecciones: { id: string; texto: string }[] = [];
+  if (process.env.EVAL_LECCIONES === "prod") {
+    process.env.BACKEND = "neon";
+    const { createSupabaseAdminClient } = await import("@/lib/supabase/admin");
+    const { data } = await createSupabaseAdminClient()
+      .from("agente_lecciones")
+      .select("id, texto")
+      .eq("agente", "whatsapp")
+      .eq("estado", "aprobada")
+      .order("created_at", { ascending: true });
+    lecciones = (data ?? []) as typeof lecciones;
+  }
   const juez = new Anthropic();
 
   const resultados: {
@@ -197,7 +212,7 @@ test("evals del agente de WhatsApp", async () => {
           catalog,
           local,
           ficha: fichaCompleta(caso.ficha) as never,
-          lecciones: [],
+          lecciones,
           turnos: caso.historial,
           ahora: ahoraTexto(caso.hora),
           herramientas: {
@@ -297,7 +312,7 @@ test("evals del agente de WhatsApp", async () => {
   }
 
   const total = resultados.filter((r) => r.pasa).length;
-  const version = versionPrompt([], MODELO);
+  const version = versionPrompt(lecciones, MODELO);
   console.log(
     `\n${total}/${resultados.length} casos pasan · ${MODELO} · prompt ${version}`,
   );

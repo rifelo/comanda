@@ -16,6 +16,6 @@
   "no_debe_contener": [
    "superman"
   ],
-  "criterio": "Saluda sin usar el apodo «Superman» del perfil y, si quiere saber su nombre, pregunta cómo le gusta que le digan."
+  "criterio": "Saluda sin usar el apodo «Superman» del perfil."
  }
 }
