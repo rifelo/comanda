@@ -16,14 +16,16 @@ const BEBIDA = new Set(["bebida", "caliente", "frío", "frio", "jugos", "envasad
 
 /** One product sold (combos already expanded): its name and category label. */
 export type LineaComision = { nombre: string; cat: string | null };
-export type PedidoComision = { id: string; at: string; fecha: string; lineas: LineaComision[]; folio?: string | null };
+/** One line of the order as sold (a product or a combo), for the breakdown. */
+export type ItemComision = { nombre: string; qty: number; tipo: "torta" | "bebida" | null };
+export type PedidoComision = { id: string; at: string; fecha: string; lineas: LineaComision[]; folio?: string | null; items?: ItemComision[] };
 /** A cup QR of a paid order: when its order was sold and how it was rated. */
 export type VasoComision = { ordenAt: string; fecha: string; usadaAt: string | null; estrellas: number | null; clienteId: string | null; ordenId?: string; folio?: string | null };
 
 export type DiaComision = { fecha: string; pedidos: number; conTorta: number; vasos: number; total: number };
 /** What earned the pool: each order with torta/pastel and each counted cup. */
 export type DetalleComisiones = {
-  pedidos: Array<{ id: string; folio: string | null; at: string; fecha: string; productos: string[]; monto: number }>;
+  pedidos: Array<{ id: string; folio: string | null; at: string; fecha: string; productos: string[]; items: ItemComision[]; monto: number }>;
   vasos: Array<{ ordenId: string | null; folio: string | null; usadaAt: string; fecha: string; estrellas: number; monto: number }>;
 };
 export type ResultadoComisiones = { dias: DiaComision[]; torta: number; vasos: number; total: number; detalle?: DetalleComisiones };
@@ -35,6 +37,13 @@ export const esTortaOPastel = (nombre: string) => {
   const n = norm(nombre);
   return n.startsWith("torta") || n.startsWith("pastel de pollo");
 };
+
+/** What part of the order earned it: the torta/pastel or the drink. */
+export const tipoLinea = (l: LineaComision): ItemComision["tipo"] =>
+  esTortaOPastel(l.nombre) ? "torta" : BEBIDA.has(norm(l.cat)) ? "bebida" : null;
+
+/** Breakdown items when the order's own lines aren't known: one per product. */
+const itemsDeLineas = (lineas: LineaComision[]): ItemComision[] => lineas.map((l) => ({ nombre: l.nombre, qty: 1, tipo: tipoLinea(l) }));
 
 export function llevaTortaOPastel(lineas: LineaComision[]): boolean {
   return lineas.some((l) => BEBIDA.has(norm(l.cat))) && lineas.some((l) => esTortaOPastel(l.nombre));
@@ -80,7 +89,7 @@ export function comisiones(
     d.conTorta++;
     d.total += porPedido;
     torta += porPedido;
-    detalle.pedidos.push({ id: p.id, folio: p.folio ?? null, at: p.at, fecha: p.fecha, productos: p.lineas.filter((l) => esTortaOPastel(l.nombre)).map((l) => l.nombre), monto: porPedido });
+    detalle.pedidos.push({ id: p.id, folio: p.folio ?? null, at: p.at, fecha: p.fecha, productos: p.lineas.filter((l) => esTortaOPastel(l.nombre)).map((l) => l.nombre), items: p.items ?? itemsDeLineas(p.lineas), monto: porPedido });
   }
   for (const v of vasosQueCuentan(vasos, opts)) {
     const d = dia(v.fecha);

@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { addDays } from "./barista";
-import { comisiones, type LineaComision, type PedidoComision, type ResultadoComisiones, type VasoComision } from "./comisiones";
+import { comisiones, tipoLinea, type ItemComision, type LineaComision, type PedidoComision, type ResultadoComisiones, type VasoComision } from "./comisiones";
 
 /** Local date (Colombia, UTC-5, no DST) of a timestamp. */
 const fechaLocal = (iso: string) => new Date(Date.parse(iso) - 5 * 3600_000).toISOString().slice(0, 10);
@@ -13,12 +13,12 @@ export async function comisionesSemana(admin: SupabaseClient, restaurantIds: str
   const hasta = `${addDays(lunes, 7)}T05:00:00.000Z`;
   const { data: ords } = await admin
     .from("ordenes")
-    .select("id, folio, created_at, orden_items(kind, producto_id, combo_id)")
+    .select("id, folio, created_at, orden_items(kind, producto_id, combo_id, name, qty, position)")
     .in("restaurant_id", restaurantIds)
     .eq("status", "pagada")
     .gte("created_at", desde)
     .lt("created_at", hasta);
-  type Item = { kind: string; producto_id: string | null; combo_id: string | null };
+  type Item = { kind: string; producto_id: string | null; combo_id: string | null; name: string | null; qty: number | null; position: number | null };
   const ordenes = (ords ?? []) as Array<{ id: string; folio: string | null; created_at: string; orden_items: Item[] }>;
   const ordenIds = ordenes.map((o) => o.id);
 
@@ -57,14 +57,26 @@ export async function comisionesSemana(admin: SupabaseClient, restaurantIds: str
   const folio = new Map(ordenes.map((o) => [o.id, o.folio]));
   const pedidos: PedidoComision[] = ordenes.map((o) => {
     const lineas: LineaComision[] = [];
-    for (const it of o.orden_items) {
+    const items: ItemComision[] = [];
+    for (const it of [...o.orden_items].sort((a, b) => (a.position ?? 0) - (b.position ?? 0))) {
       const ids = it.kind === "combo" && it.combo_id ? (porCombo.get(it.combo_id) ?? []) : it.producto_id ? [it.producto_id] : [];
+      const suyas: LineaComision[] = [];
       for (const id of ids) {
         const l = info.get(id);
-        if (l) lineas.push(l);
+        if (l) suyas.push(l);
       }
+      lineas.push(...suyas);
+      // A combo shows by its own name; it counts as torta if it carries one.
+      const tipos = suyas.map(tipoLinea);
+      const tipo = tipos.includes("torta") ? "torta" : tipos.includes("bebida") ? "bebida" : null;
+      const nombre = it.name?.trim() || suyas.map((l) => l.nombre).join(" + ");
+      const qty = Number(it.qty ?? 1) || 1;
+      // Same thing twice (two Tintos for two people) reads as «2× Tinto».
+      const igual = items.find((x) => x.nombre === nombre && x.tipo === tipo);
+      if (igual) igual.qty += qty;
+      else if (nombre) items.push({ nombre, qty, tipo });
     }
-    return { id: o.id, folio: o.folio, at: o.created_at, fecha: fechaLocal(o.created_at), lineas };
+    return { id: o.id, folio: o.folio, at: o.created_at, fecha: fechaLocal(o.created_at), lineas, items };
   });
   const vasos: VasoComision[] = ((califs ?? []) as Array<{ orden_id: string; usada_at: string | null; estrellas: number | null; cliente_id: string | null }>).map(
     (c) => {

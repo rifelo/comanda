@@ -59,6 +59,7 @@ describe("comisiones", () => {
     );
     expect(r.detalle!.pedidos.map((p) => p.id)).toEqual(["b", "a"]);
     expect(r.detalle!.pedidos[0]).toMatchObject({ monto: 500, productos: ["Pastel de pollo"] });
+    expect(r.detalle!.pedidos[0].items.map((i) => i.tipo)).toContain("torta");
     expect(r.detalle!.vasos).toHaveLength(1);
     expect(r.detalle!.vasos[0]).toMatchObject({ estrellas: 5, monto: 300 });
   });
