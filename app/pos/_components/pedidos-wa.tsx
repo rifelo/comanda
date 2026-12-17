@@ -376,6 +376,7 @@ export function TarjetaPasoWa({ o, paso, onClose }: { o: PosOrder; paso: PasoWa;
             <button type="button" className="btn ghost sm" aria-expanded={chat} onClick={() => setChat((v) => !v)}>{chat ? "Ocultar conversación" : "Ver conversación"}</button>
             {tickets && !preparando && <button type="button" className="btn ghost sm" onClick={() => printTicketFor(o, "comanda")}>Reimprimir comanda</button>}
             {!preparando && <button type="button" className="btn ghost sm" onClick={() => printLabelFor(o)}>Reimprimir etiquetas</button>}
+            {tickets && <button type="button" className="btn ghost sm" onClick={() => printTicketFor(o, "recibo")}>Imprimir factura</button>}
             {paso.tipo === "domicilio" && <span className="muted wa-paso-nota">El domicilio se lo pagamos al domiciliario por transferencia</span>}
           </div>
         </article>
