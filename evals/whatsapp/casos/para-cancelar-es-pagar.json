@@ -13,6 +13,14 @@
  },
  "historial": [
   {
+   "autor": "cliente",
+   "texto": "Un latte frío caramelo para la portería porfa"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Sí"
+  },
+  {
    "autor": "agente",
    "texto": "Tu pedido A-4060 ya va en camino a la portería, ya casi llega"
   },

@@ -10,8 +10,12 @@
  },
  "historial": [
   {
+   "autor": "cliente",
+   "texto": "Buenos días, me regalas un latte frío caramelo grande para la portería"
+  },
+  {
    "autor": "agente",
-   "texto": "1 Latte frío caramelo 16 oz (para Natalia) — $12.500\n*Total: $12.500*\nEntrega gratis en la Portería de urgencias, pagas al recibir\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido"
+   "texto": "1 Latte frío caramelo 16 oz (para Natalia) — $12.000\n*Total: $12.000*\nEntrega gratis en la Portería de urgencias, pagas al recibir\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido"
   },
   {
    "autor": "cliente",

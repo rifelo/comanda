@@ -13,6 +13,14 @@
  },
  "historial": [
   {
+   "autor": "cliente",
+   "texto": "Me regalas un granizado de café para la portería porfa"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Sí"
+  },
+  {
    "autor": "agente",
    "texto": "Listo, tu pedido es el A-4070, ya te confirmamos que esté en preparación"
   },

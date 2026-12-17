@@ -166,6 +166,8 @@ test("evals del agente de WhatsApp", async () => {
     .sort()
     .map((f) => JSON.parse(readFileSync(join(DIR, "casos", f), "utf8")) as Caso)
     .filter((c) => c.id.includes(filtro));
+  // In production a session always starts with the customer: agent turns before it are dropped.
+  for (const c of casos) if (c.historial[0]?.autor !== "cliente") throw new Error(`${c.id}: el historial debe empezar con un mensaje del cliente`);
   const juez = new Anthropic();
 
   const resultados: {

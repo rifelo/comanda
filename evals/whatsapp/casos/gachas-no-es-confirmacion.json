@@ -6,6 +6,10 @@
  "ficha": null,
  "historial": [
   {
+   "autor": "cliente",
+   "texto": "Tomás - Latte frío\nMauricio - Latte frío\nValeria - Latte frío vainilla\n2 rollos de canela\nPara la portería de urgencias, leche entera, de 12"
+  },
+  {
    "autor": "agente",
    "texto": "1 Latte frío 12 oz (para Tomás) — $8.500\n1 Latte frío 12 oz (para Mauricio) — $8.500\n1 Latte frío vainilla 12 oz (para Valeria) — $10.500\n2 Rollo de canela — $20.000\n*Total: $47.500*\nEntrega gratis en la Portería de urgencias, pagas al recibir\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido"
   },
