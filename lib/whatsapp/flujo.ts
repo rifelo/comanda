@@ -280,7 +280,7 @@ export function separarPregunta(texto: string): { resto: string; pregunta: strin
 /** The reply after creating an order, when the model wrote none. */
 export function textoPedidoCreado(folio: string, domicilio: boolean): string {
   return domicilio
-    ? `Listo, tu pedido es el ${folio}, en un momento lo revisamos y te confirmamos para hacer el pago`
+    ? `Listo, tu pedido es el ${folio}, en un momento lo revisamos y te confirmamos`
     : `Listo, tu pedido es el ${folio}, ya te confirmamos que esté en preparación`;
 }
 

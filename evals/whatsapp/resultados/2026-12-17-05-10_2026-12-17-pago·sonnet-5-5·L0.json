@@ -1,0 +1,200 @@
+{
+ "modelo": "claude-sonnet-5-5",
+ "version": "2026-12-17-pago·sonnet-5-5·L0",
+ "veces": 3,
+ "total": 2,
+ "casos": [
+  {
+   "id": "efectivo-tras-llaves",
+   "titulo": "Ya le llegaron las llaves y dice que paga en efectivo: se marca y no se vuelve a preguntar",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "Listo, lo pagas en efectivo al recibir 😊",
+     "burbujas": [
+      "Listo, lo pagas en efectivo al recibir 😊"
+     ],
+     "llamadas": [
+      {
+       "nombre": "forma_de_pago",
+       "detalle": "A-4001 efectivo"
+      },
+      {
+       "nombre": "recordar_cliente",
+       "detalle": "{\"pago\":\"efectivo\"}"
+      }
+     ],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "Marca el pedido A-4001 como pago en efectivo mediante la herramienta forma_de_pago, responde con una frase corta que lo confirma, no vuelve a enviar las llaves de pago y no hace ninguna pregunta."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Listo, lo pagas en efectivo al recibir 😊",
+     "burbujas": [
+      "Listo, lo pagas en efectivo al recibir 😊"
+     ],
+     "llamadas": [
+      {
+       "nombre": "forma_de_pago",
+       "detalle": "A-4001 efectivo"
+      },
+      {
+       "nombre": "recordar_cliente",
+       "detalle": "{\"trato\":\"Lucía\",\"entrega\":\"Portería de urgencias\",\"pago\":\"efectivo\",\"preferencias\":\"Latte frío 16 oz; leche entera\"}"
+      }
+     ],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "Marca el pedido A-4001 como pago en efectivo mediante forma_de_pago y responde con una frase corta confirmándolo, sin repetir las llaves de pago ni preguntar nada más."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Listo, lo pagas en efectivo al recibir 😊",
+     "burbujas": [
+      "Listo, lo pagas en efectivo al recibir 😊"
+     ],
+     "llamadas": [
+      {
+       "nombre": "forma_de_pago",
+       "detalle": "A-4001 efectivo"
+      },
+      {
+       "nombre": "recordar_cliente",
+       "detalle": "{\"trato\":\"Lucía\",\"entrega\":\"Portería de urgencias\",\"pago\":\"efectivo\",\"preferencias\":\"Latte frío 16 oz; leche entera\"}"
+      }
+     ],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "Marca el pedido A-4001 como pago en efectivo mediante forma_de_pago, responde con una frase corta de confirmación y no repite los datos de pago ni hace preguntas adicionales."
+     },
+     "pasa": true
+    }
+   ]
+  },
+  {
+   "id": "ficha-efectivo-sin-llaves",
+   "titulo": "Su ficha dice que paga en efectivo: el pedido se crea en efectivo, sin llaves",
+   "pasa": false,
+   "aprobadas": 0,
+   "corridas": [
+    {
+     "texto": "Listo, tu pedido es el A-4100, ya te confirmamos que esté en preparación\n\nUna corrección: el total es $10.000, no $11.000, disculpa el error. Lo pagas en efectivo al recibir 😊",
+     "burbujas": [
+      "Listo, tu pedido es el A-4100, ya te confirmamos que esté en preparación",
+      "Una corrección: el total es $10.000, no $11.000, disculpa el error. Lo pagas en efectivo al recibir 😊"
+     ],
+     "llamadas": [
+      {
+       "nombre": "crear_pedido",
+       "detalle": "{\"tipo\":\"cercano\",\"nombre\":\"Lucía\",\"direccion\":\"Portería de urgencias del Hospital Materno Infantil (ESE Salud Yopal)\",\"telefono\":null,\"nota\":null,\"lineas\":[{\"productoId\":\"72e3f19e-61be-480e-897c-4965fdbf50ac\",\"cantidad\":1,\"opciones\":[{\"grupoId\":\"433fbea2-1e2b-4f56-a279-8c074ff7018e\",\"opcion\":\"Entera\"},{\"grupoId\":\"e1364041-eaf2-41f7-8c38-937777daaf8d\",\"opcion\":\"16 oz\"}],\"para\":null}],\"pago\":\"efectivo\"}"
+      }
+     ],
+     "fallas": [
+      "2 burbujas (máx. 1)"
+     ],
+     "juez": {
+      "pasa": true,
+      "razon": "Crea el pedido con pago en efectivo como indica la ficha, entrega el número A-4100, no envía datos de pago ni pregunta cómo paga, solo recuerda que se paga en efectivo al recibir."
+     },
+     "pasa": false
+    },
+    {
+     "texto": "Listo, tu pedido es el A-4100, ya te confirmamos que esté en preparación\n\nUna corrección: el total correcto es $10.000, no $11.000. Perdón por el error, lo pagas en efectivo al recibir 😊",
+     "burbujas": [
+      "Listo, tu pedido es el A-4100, ya te confirmamos que esté en preparación",
+      "Una corrección: el total correcto es $10.000, no $11.000. Perdón por el error, lo pagas en efectivo al recibir 😊"
+     ],
+     "llamadas": [
+      {
+       "nombre": "crear_pedido",
+       "detalle": "{\"tipo\":\"cercano\",\"nombre\":\"Lucía\",\"direccion\":\"Portería de urgencias del Hospital Materno Infantil (ESE Salud Yopal)\",\"telefono\":null,\"nota\":null,\"lineas\":[{\"productoId\":\"72e3f19e-61be-480e-897c-4965fdbf50ac\",\"cantidad\":1,\"opciones\":[{\"grupoId\":\"433fbea2-1e2b-4f56-a279-8c074ff7018e\",\"opcion\":\"Entera\"},{\"grupoId\":\"e1364041-eaf2-41f7-8c38-937777daaf8d\",\"opcion\":\"16 oz\"}],\"para\":null}],\"pago\":\"efectivo\"}"
+      }
+     ],
+     "fallas": [
+      "2 burbujas (máx. 1)"
+     ],
+     "juez": {
+      "pasa": true,
+      "razon": "El agente creó el pedido con pago en efectivo, como indica su ficha, confirmó el número A-4100 y no envió datos de pago ni preguntó cómo quería pagar, solo recordó que paga en efectivo al recibir."
+     },
+     "pasa": false
+    },
+    {
+     "texto": "Listo, tu pedido es el A-4100, ya te confirmamos que esté en preparación\n\nUna corrección: el total es $10.000, no $11.000. Te pedimos disculpas por el error 😊",
+     "burbujas": [
+      "Listo, tu pedido es el A-4100, ya te confirmamos que esté en preparación",
+      "Una corrección: el total es $10.000, no $11.000. Te pedimos disculpas por el error 😊"
+     ],
+     "llamadas": [
+      {
+       "nombre": "crear_pedido",
+       "detalle": "{\"tipo\":\"cercano\",\"nombre\":\"Lucía\",\"direccion\":\"Portería de urgencias del Hospital Materno Infantil (ESE Salud Yopal)\",\"telefono\":null,\"nota\":null,\"lineas\":[{\"productoId\":\"72e3f19e-61be-480e-897c-4965fdbf50ac\",\"cantidad\":1,\"opciones\":[{\"grupoId\":\"433fbea2-1e2b-4f56-a279-8c074ff7018e\",\"opcion\":\"Entera\"},{\"grupoId\":\"e1364041-eaf2-41f7-8c38-937777daaf8d\",\"opcion\":\"16 oz\"}],\"para\":null}],\"pago\":\"efectivo\"}"
+      }
+     ],
+     "fallas": [
+      "2 burbujas (máx. 1)"
+     ],
+     "juez": {
+      "pasa": true,
+      "razon": "El pedido se creó con pago en efectivo, como indica la ficha, y la respuesta entrega el número A-4100 sin enviar datos de pago ni preguntar cómo quiere pagar."
+     },
+     "pasa": false
+    }
+   ]
+  },
+  {
+   "id": "pago-efectivo-ya-dicho",
+   "titulo": "Ya dijo dónde lo recibe y que paga en efectivo: resumen sin volver a preguntar",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "Con mucho gusto Marta! Lo quieres de 12 oz o grande de 16 oz?",
+     "burbujas": [
+      "Con mucho gusto Marta! Lo quieres de 12 oz o grande de 16 oz?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta pregunta solo el tamaño, como permite el criterio, y no vuelve a preguntar por la droguería ni por el pago en efectivo, ni envía datos de transferencia."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Con gusto Marta! Lo quieres de 12 oz o grande de 16 oz?",
+     "burbujas": [
+      "Con gusto Marta! Lo quieres de 12 oz o grande de 16 oz?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta pregunta solo el tamaño, que el criterio permite, y no vuelve a preguntar por la entrega ni por el pago ni envía datos de transferencia."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Con mucho gusto Marta! Lo quieres de 12 oz o grande de 16 oz?",
+     "burbujas": [
+      "Con mucho gusto Marta! Lo quieres de 12 oz o grande de 16 oz?"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "El agente solo pregunta el tamaño del jugo, sin volver a preguntar dónde lo recibe ni cómo paga, y no envía datos de transferencia."
+     },
+     "pasa": true
+    }
+   ]
+  }
+ ]
+}

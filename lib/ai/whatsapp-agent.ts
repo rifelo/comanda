@@ -81,6 +81,8 @@ export type Herramientas = {
   crearPedido: (p: PedidoAgente) => Promise<{ ok: true; folio: string; total: number } | { ok: false; error: string }>;
   /** Rewrites a not-yet-accepted order whole, keeping its number. */
   modificarPedido: (folio: string, p: PedidoAgente) => Promise<{ ok: true; folio: string; total: number } | { ok: false; error: string }>;
+  /** How the customer pays an order already made (cash on receipt or transfer). */
+  formaDePago: (folio: string, forma: "transferencia" | "efectivo") => Promise<{ ok: true; folio: string } | { ok: false; error: string }>;
   pasarAHumano: (motivo: string) => Promise<void>;
   recordarCliente: (cambios: CambiosFicha) => Promise<void>;
 };
@@ -152,6 +154,13 @@ const PedidoInput = z.object({
   })),
 });
 const ModificarInput = PedidoInput.extend({ folio: z.string() });
+const CrearInput = PedidoInput.extend({ pago: z.enum(["transferencia", "efectivo"]) });
+const PagoInput = z.object({ folio: z.string(), forma: z.enum(["transferencia", "efectivo"]) });
+const PAGO_PROP = {
+  type: "string",
+  enum: ["transferencia", "efectivo"],
+  description: "efectivo si el cliente dijo que paga en efectivo o al recibir (o su ficha dice que paga así); si no, transferencia: al crear el pedido el sistema le manda los datos de pago.",
+};
 const HumanoInput = z.object({ motivo: z.string() });
 /** A handoff needs a real reason: not empty, not «placeholder» or «test». */
 export const motivoValido = (m: string) => m.trim().length >= 12 && !/^(placeholder|test|prueba|todo|tbd|motivo|n\/?a|x+)\b/i.test(m.trim());
@@ -207,8 +216,8 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
     strict: true,
     input_schema: {
       type: "object",
-      properties: TOOLS_PEDIDO_PROPS,
-      required: ["tipo", "nombre", "direccion", "telefono", "nota", "lineas"],
+      properties: { ...TOOLS_PEDIDO_PROPS, pago: PAGO_PROP },
+      required: ["tipo", "nombre", "direccion", "telefono", "nota", "pago", "lineas"],
       additionalProperties: false,
     },
   },
@@ -224,6 +233,21 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
         ...(TOOLS_PEDIDO_PROPS),
       },
       required: ["folio", "tipo", "nombre", "direccion", "telefono", "nota", "lineas"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "forma_de_pago",
+    description:
+      "Guarda cómo paga un pedido que ya hizo. Úsala apenas diga que paga en efectivo o al recibir (o que mejor transfiere): el pedido queda marcado y nadie le vuelve a pedir la transferencia. No hace falta modificar_pedido ni el equipo.",
+    strict: true,
+    input_schema: {
+      type: "object",
+      properties: {
+        folio: { type: "string", description: "Número del pedido, p. ej. A-2102." },
+        forma: { type: "string", enum: ["efectivo", "transferencia"], description: "efectivo = paga en efectivo al recibir o al recoger; transferencia = va a transferir." },
+      },
+      required: ["folio", "forma"],
       additionalProperties: false,
     },
   },
@@ -316,12 +340,12 @@ export function reglasAgente(nombre: string): string {
 /** What changes by the day: the café's data, approved lessons and the menu. */
 export function datosDelDia(local: LocalInfo, menu: string, lecciones: Leccion[] = []): string {
   const pago = local.pagos
-    ? `Los datos de pago van siempre solos en un mensaje aparte (línea en blanco antes), sin frase de introducción ni metidos en el resumen: el sistema les pone el formato. Si recoge en el café, paga ahí al recogerlo (efectivo, tarjeta o transferencia); no le mandes datos de pago salvo que pida transferir antes. Si es domicilio, se paga por transferencia antes de prepararlo: después de crear el pedido le compartes los datos tal cual y le dices que apenas confirmemos su pago lo preparamos:\n${local.pagos}`
-    : "Si recoge en el café, paga ahí al recogerlo. Si es domicilio, se paga por transferencia antes de prepararlo, pero no tienes los datos: si los piden, pasa a humano.";
+    ? `Los datos de pago van siempre solos en un mensaje aparte (línea en blanco antes), sin frase de introducción ni metidos en el resumen: el sistema les pone el formato. Cuando confirma un pedido que paga por transferencia, el sistema le manda estos datos solo, justo después de tu mensaje; si dijo que paga en efectivo o al recibir, no se los mandes (ver playbook Pagos):\n${local.pagos}`
+    : "No tienes los datos de pago: el cliente paga al recibir o al recoger; si piden datos para transferir, pasa a humano.";
   return `# Lo que sabes del local
 - Dirección: ${local.direccion ?? "no la tienes; si la piden, pasa a humano"}
 - Horario: ${local.horario ?? "no lo tienes; si lo piden, pasa a humano"}
-- Entregas cercanas gratis (las llevamos nosotros, paga al recibir). En crear_pedido, en direccion va solo el nombre del punto (lo que está antes de «:»), siempre igual, aunque el cliente lo nombre a su manera: ${local.puntosCercanos?.length ? local.puntosCercanos.join(" | ") : "ninguna por ahora"}
+- Entregas cercanas gratis (las llevamos nosotros). En crear_pedido, en direccion va solo el nombre del punto (lo que está antes de «:»), siempre igual, aunque el cliente lo nombre a su manera: ${local.puntosCercanos?.length ? local.puntosCercanos.join(" | ") : "ninguna por ahora"}
 - Domicilios: ${local.domicilios ?? "se hacen en Yopal y el envío es gratis para el cliente (lo paga el café)"}
 - Menú con fotos: cafepayo.com${local.instagram ? `\n- Instagram: @${local.instagram}` : ""}
 - Pago: ${pago}
@@ -571,11 +595,17 @@ export async function ejecutar(
   marcas: { humano: () => void; reaccion: (emoji: string) => void },
 ): Promise<{ content: string; is_error?: boolean }> {
   if (uso.name === "crear_pedido") {
-    const p = PedidoInput.safeParse(uso.input);
+    const p = CrearInput.safeParse(uso.input);
     if (!p.success) return { content: "Datos del pedido incompletos; revisa y vuelve a intentarlo.", is_error: true };
-    const r = await h.crearPedido(aPedido(p.data));
+    const r = await h.crearPedido({ ...aPedido(p.data), pago: p.data.pago });
     return r.ok
-      ? { content: `Pedido creado: número ${r.folio}, total de productos ${posMoney(r.total)}.` }
+      ? {
+          content:
+            `Pedido creado: número ${r.folio}, total de productos ${posMoney(r.total)}.` +
+            (p.data.pago === "transferencia"
+              ? " El sistema le manda los datos de pago en un mensaje aparte: no los escribas tú."
+              : " Paga en efectivo al recibir: no le mandes datos de pago."),
+        }
       : { content: r.error, is_error: true };
   }
   if (uso.name === "modificar_pedido") {
@@ -585,6 +615,18 @@ export async function ejecutar(
     return r.ok
       ? { content: `Pedido ${r.folio} actualizado, total de productos ${posMoney(r.total)}. El equipo lo ve ya cambiado.` }
       : { content: r.error, is_error: true };
+  }
+  if (uso.name === "forma_de_pago") {
+    const p = PagoInput.safeParse(uso.input);
+    if (!p.success) return { content: "Falta el número del pedido o la forma de pago.", is_error: true };
+    const r = await h.formaDePago(p.data.folio, p.data.forma);
+    if (!r.ok) return { content: r.error, is_error: true };
+    return {
+      content:
+        p.data.forma === "efectivo"
+          ? `Listo, el pedido ${r.folio} queda para pagar en efectivo al recibir. Contesta en una frase corta (p. ej. «Listo, lo pagas en efectivo al recibir 😊»), guarda en su ficha con recordar_cliente que paga en efectivo, y no le vuelvas a mandar datos de pago ni a preguntar cómo paga.`
+          : `Listo, el pedido ${r.folio} queda para pagar por transferencia. Si aún no tiene los datos de pago, dáselos tal cual.`,
+    };
   }
   if (uso.name === "pasar_a_humano") {
     const p = HumanoInput.safeParse(uso.input);

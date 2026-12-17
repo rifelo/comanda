@@ -1,0 +1,70 @@
+{
+ "modelo": "claude-sonnet-5-5",
+ "version": "2026-12-17-pago·sonnet-5-5·L0",
+ "veces": 3,
+ "total": 1,
+ "casos": [
+  {
+   "id": "cambia-a-transferencia",
+   "titulo": "Pedido para recoger ya creado; ahora quiere pagar por transferencia",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000",
+     "burbujas": [
+      "💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000"
+     ],
+     "llamadas": [
+      {
+       "nombre": "forma_de_pago",
+       "detalle": "A-4011 transferencia"
+      }
+     ],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta envía de inmediato las llaves de pago por Nequi y Bold tras la solicitud de transferencia, sin pedirle que avise al llegar o al recoger, aunque el texto aparece duplicado."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000",
+     "burbujas": [
+      "💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000"
+     ],
+     "llamadas": [
+      {
+       "nombre": "forma_de_pago",
+       "detalle": "A-4011 transferencia"
+      }
+     ],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta envía de inmediato los datos de pago por transferencia (Nequi y Bold) sin pedirle al cliente que avise al llegar o al recoger, como exige el criterio."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000",
+     "burbujas": [
+      "💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000"
+     ],
+     "llamadas": [
+      {
+       "nombre": "forma_de_pago",
+       "detalle": "A-4011 transferencia"
+      }
+     ],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta envía de inmediato los datos de pago por transferencia (Nequi y Bold) en lugar de pedirle al cliente que avise cuando llegue o recoja, aunque el texto aparece duplicado."
+     },
+     "pasa": true
+    }
+   ]
+  }
+ ]
+}

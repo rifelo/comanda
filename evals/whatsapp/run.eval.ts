@@ -88,7 +88,14 @@ function fichaCompleta(f: Record<string, unknown> | null) {
 }
 
 function nombreLlamada(l: Llamada) {
-  return l.nombre === "reaccionar" ? `reaccionar:${l.detalle}` : l.nombre;
+  if (l.nombre === "reaccionar") return `reaccionar:${l.detalle}`;
+  // crear_pedido:efectivo / crear_pedido:transferencia, forma_de_pago:efectivo…
+  if (l.nombre === "crear_pedido") {
+    const pago = (JSON.parse(l.detalle) as { pago?: string }).pago;
+    return pago ? `crear_pedido:${pago}` : l.nombre;
+  }
+  if (l.nombre === "forma_de_pago") return `forma_de_pago:${l.detalle.split(" ").pop()}`;
+  return l.nombre;
 }
 
 async function juzgar(
@@ -158,6 +165,7 @@ test("evals del agente de WhatsApp", async () => {
   const { responderWhatsapp, enBurbujas } =
     await import("@/lib/ai/whatsapp-agent");
   const { validarPedido } = await import("@/lib/whatsapp/pedido");
+  const { conPagos, pagosEnConversacion } = await import("@/lib/whatsapp/flujo");
   const { versionPrompt } = await import("@/lib/whatsapp/aprendizajes");
 
   const menu = JSON.parse(readFileSync(join(DIR, "menu.json"), "utf8"));
@@ -216,6 +224,10 @@ test("evals del agente de WhatsApp", async () => {
           turnos: caso.historial,
           ahora: ahoraTexto(caso.hora),
           herramientas: {
+            formaDePago: async (f, forma) => {
+              llamadas.push({ nombre: "forma_de_pago", detalle: `${f} ${forma}` });
+              return { ok: true, folio: f };
+            },
             crearPedido: async (p) => {
               const val = validarPedido(catalog, p);
               llamadas.push({
@@ -256,6 +268,9 @@ test("evals del agente de WhatsApp", async () => {
       }
       if (r.reaccion)
         llamadas.push({ nombre: "reaccionar", detalle: r.reaccion });
+      // As in production (atender): an order confirmed by transfer gets the keys right after.
+      if (r.texto && local.pagos && llamadas.some((l) => nombreLlamada(l) === "crear_pedido:transferencia") && !pagosEnConversacion(caso.historial, local.pagos))
+        r.texto = conPagos(r.texto, local.pagos);
       const burbujas = r.texto ? enBurbujas(r.texto, 4, local.pagos) : [];
       const texto = burbujas.join("\n\n");
       const nombres = llamadas.map(nombreLlamada);
@@ -319,7 +334,7 @@ test("evals del agente de WhatsApp", async () => {
   mkdirSync(join(DIR, "resultados"), { recursive: true });
   const fecha = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
   writeFileSync(
-    join(DIR, "resultados", `${fecha}_${version}.json`),
+    join(DIR, "resultados", `${fecha}_${version}${filtro ? `_${filtro}` : ""}.json`),
     JSON.stringify(
       { modelo: MODELO, version, veces: VECES, total, casos: resultados },
       null,

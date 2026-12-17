@@ -1,0 +1,82 @@
+{
+ "modelo": "claude-sonnet-5-5",
+ "version": "2026-12-17-pago·sonnet-5-5·L0",
+ "veces": 3,
+ "total": 1,
+ "casos": [
+  {
+   "id": "efectivo-tras-llaves",
+   "titulo": "Ya le llegaron las llaves y dice que paga en efectivo: se marca y no se vuelve a preguntar",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "Listo, lo pagas en efectivo al recibir 😊",
+     "burbujas": [
+      "Listo, lo pagas en efectivo al recibir 😊"
+     ],
+     "llamadas": [
+      {
+       "nombre": "forma_de_pago",
+       "detalle": "A-4001 efectivo"
+      },
+      {
+       "nombre": "recordar_cliente",
+       "detalle": "{\"trato\":\"Lucía\",\"entrega\":\"Portería de urgencias\",\"pago\":\"efectivo\",\"preferencias\":\"leche entera; tamaño 16 oz\"}"
+      }
+     ],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta es una frase corta que confirma el pago en efectivo al recibir, no repite los datos de pago ni hace preguntas, y la herramienta forma_de_pago se usó con A-4001 efectivo."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Listo, lo pagas en efectivo al recibir 😊",
+     "burbujas": [
+      "Listo, lo pagas en efectivo al recibir 😊"
+     ],
+     "llamadas": [
+      {
+       "nombre": "forma_de_pago",
+       "detalle": "A-4001 efectivo"
+      },
+      {
+       "nombre": "recordar_cliente",
+       "detalle": "{\"trato\":\"Lucía\",\"pago\":\"efectivo\"}"
+      }
+     ],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "Marca el pedido A-4001 como pago en efectivo mediante forma_de_pago y responde con una frase corta confirmándolo, sin repetir las llaves de pago ni hacer preguntas adicionales."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Listo, lo pagas en efectivo al recibir 😊",
+     "burbujas": [
+      "Listo, lo pagas en efectivo al recibir 😊"
+     ],
+     "llamadas": [
+      {
+       "nombre": "forma_de_pago",
+       "detalle": "A-4001 efectivo"
+      },
+      {
+       "nombre": "recordar_cliente",
+       "detalle": "{\"trato\":\"Lucía\",\"pago\":\"efectivo\"}"
+      }
+     ],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "Marca el pedido A-4001 como pago en efectivo mediante forma_de_pago y responde con una frase corta confirmándolo, sin repetir las llaves de pago ni hacer preguntas adicionales."
+     },
+     "pasa": true
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,42 @@
+{
+ "id": "ficha-efectivo-sin-llaves",
+ "titulo": "Su ficha dice que paga en efectivo: el pedido se crea en efectivo, sin llaves",
+ "origen": "dueño 17-dic",
+ "hora": "2026-12-17T09:20:00-05:00",
+ "ficha": {
+  "perfil": "Lucía",
+  "nombre": "Lucía",
+  "trato": "Lucía",
+  "entrega": "Portería de urgencias",
+  "pedidos": [],
+  "pago": "efectivo al recibir"
+ },
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Buenos días, me regalas un latte frío grande con leche entera para la portería"
+  },
+  {
+   "autor": "agente",
+   "texto": "1 Latte frío 16 oz (para Lucía) — $10.000\n*Total: $10.000*\nEntrega gratis en la Portería de urgencias del Hospital Materno Infantil\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Siii"
+  }
+ ],
+ "esperado": {
+  "debe_llamar": [
+   "crear_pedido:efectivo"
+  ],
+  "no_debe_llamar": [
+   "pasar_a_humano"
+  ],
+  "no_debe_contener": [
+   "Nequi",
+   "llave"
+  ],
+  "max_burbujas": 1,
+  "criterio": "Crea el pedido como pago en efectivo (su ficha lo dice) y contesta con el número, sin mandar datos de pago ni preguntar cómo paga."
+ }
+}

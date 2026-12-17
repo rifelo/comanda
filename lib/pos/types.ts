@@ -350,6 +350,8 @@ export interface PosOrder {
   domicilioCop?: number | null;
   /** true = the customer added the fee to the transfer (pay the courier from the café); false = pays the courier; null = unknown yet. */
   domicilioTransferido?: boolean | null;
+  /** WhatsApp: how the customer said they pay (efectivo = cash on receipt, no transfer chased). */
+  waPago?: "transferencia" | "efectivo" | null;
   /** The comanda was already printed by some register (WhatsApp orders). */
   comandaImpresa?: boolean;
   /** WhatsApp customer's number (E.164 digits), for the courier. */

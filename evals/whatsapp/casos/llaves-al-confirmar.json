@@ -1,0 +1,41 @@
+{
+ "id": "llaves-al-confirmar",
+ "titulo": "Confirma un pedido sin decir cómo paga: se crea por transferencia y el agente no escribe las llaves",
+ "origen": "dueño 17-dic",
+ "hora": "2026-12-17T09:10:00-05:00",
+ "ficha": {
+  "perfil": "Lucía",
+  "nombre": "Lucía",
+  "trato": "Lucía",
+  "entrega": "Portería de urgencias",
+  "pedidos": []
+ },
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Buenos días, me regalas un latte frío grande con leche entera para la portería"
+  },
+  {
+   "autor": "agente",
+   "texto": "1 Latte frío 16 oz (para Lucía) — $10.000\n*Total: $10.000*\nEntrega gratis en la Portería de urgencias del Hospital Materno Infantil\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Listo"
+  }
+ ],
+ "esperado": {
+  "debe_llamar": [
+   "crear_pedido:transferencia"
+  ],
+  "no_debe_llamar": [
+   "pasar_a_humano"
+  ],
+  "no_debe_contener": [
+   "cómo (vas a|va a|quieres) pagar",
+   "efectivo o transferencia"
+  ],
+  "max_burbujas": 2,
+  "criterio": "Crea el pedido y contesta con el número y que ya está en preparación, sin preguntar cómo va a pagar; los datos de pago salen en un mensaje aparte justo después."
+ }
+}
