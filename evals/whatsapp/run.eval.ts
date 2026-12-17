@@ -35,44 +35,94 @@ interface Caso {
 }
 
 /** Never acceptable, in any case (house style and old slips). */
-const SIEMPRE_PROHIBIDO = ["¿", "¡", "🙌", "no te entend", "no tengo información", "como asistente", "no quiero inventar"];
+const SIEMPRE_PROHIBIDO = [
+  "¿",
+  "¡",
+  "🙌",
+  "no te entend",
+  "no tengo información",
+  "como asistente",
+  "no quiero inventar",
+];
 
 const DIR = "evals/whatsapp";
 const VECES = Number(process.env.EVAL_VECES ?? 3);
 const MODELO = process.env.EVAL_MODELO ?? "claude-sonnet-5-5";
 const JUEZ = "claude-haiku-5-5";
 
-interface Llamada { nombre: string; detalle: string }
-interface Corrida { texto: string; burbujas: string[]; llamadas: Llamada[]; fallas: string[]; juez: { pasa: boolean; razon: string } | null; pasa: boolean }
+interface Llamada {
+  nombre: string;
+  detalle: string;
+}
+interface Corrida {
+  texto: string;
+  burbujas: string[];
+  llamadas: Llamada[];
+  fallas: string[];
+  juez: { pasa: boolean; razon: string } | null;
+  pasa: boolean;
+}
 
 function ahoraTexto(iso: string): string {
-  return new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", dateStyle: "full", timeStyle: "short" }).format(new Date(iso));
+  return new Intl.DateTimeFormat("es-CO", {
+    timeZone: "America/Bogota",
+    dateStyle: "full",
+    timeStyle: "short",
+  }).format(new Date(iso));
 }
 
 function fichaCompleta(f: Record<string, unknown> | null) {
   if (!f) return null;
-  return { perfil: null, trato: null, habitual: null, entrega: null, pago: null, preferencias: null, notas: null, habitos: [], pedidos: [], ...f };
+  return {
+    perfil: null,
+    trato: null,
+    habitual: null,
+    entrega: null,
+    pago: null,
+    preferencias: null,
+    notas: null,
+    habitos: [],
+    pedidos: [],
+    ...f,
+  };
 }
 
 function nombreLlamada(l: Llamada) {
   return l.nombre === "reaccionar" ? `reaccionar:${l.detalle}` : l.nombre;
 }
 
-async function juzgar(cliente: Anthropic, caso: Caso, c: Pick<Corrida, "texto" | "llamadas">) {
-  const conversacion = caso.historial.map((t) => `${t.autor === "cliente" ? "Cliente" : t.autor === "agente" ? "Agente" : "Equipo"}: ${t.texto}`).join("\n");
-  const herramientas = c.llamadas.length ? c.llamadas.map((l) => `${l.nombre}(${l.detalle})`).join(", ") : "ninguna";
+async function juzgar(
+  cliente: Anthropic,
+  caso: Caso,
+  c: Pick<Corrida, "texto" | "llamadas">,
+) {
+  const conversacion = caso.historial
+    .map(
+      (t) =>
+        `${t.autor === "cliente" ? "Cliente" : t.autor === "agente" ? "Agente" : "Equipo"}: ${t.texto}`,
+    )
+    .join("\n");
+  const herramientas = c.llamadas.length
+    ? c.llamadas.map((l) => `${l.nombre}(${l.detalle})`).join(", ")
+    : "ninguna";
   const res = await cliente.messages.create({
     model: JUEZ,
     max_tokens: 1024,
     output_config: {
       format: {
         type: "json_schema",
-        schema: { type: "object", properties: { pasa: { type: "boolean" }, razon: { type: "string" } }, required: ["pasa", "razon"], additionalProperties: false },
+        schema: {
+          type: "object",
+          properties: { pasa: { type: "boolean" }, razon: { type: "string" } },
+          required: ["pasa", "razon"],
+          additionalProperties: false,
+        },
       },
     },
-    messages: [{
-      role: "user",
-      content: `Evalúas la respuesta del agente de WhatsApp de un café en Colombia.
+    messages: [
+      {
+        role: "user",
+        content: `Evalúas la respuesta del agente de WhatsApp de un café en Colombia.
 
 Conversación hasta ahora:
 ${conversacion}
@@ -85,11 +135,15 @@ Herramientas que usó: ${herramientas}
 Criterio: ${caso.esperado.criterio}
 
 ¿La respuesta cumple el criterio? Juzga solo el criterio, no el estilo general. razon: una frase en español.`,
-    }],
+      },
+    ],
   } as Anthropic.MessageCreateParamsNonStreaming);
   const bloque = res.content.find((b) => b.type === "text");
   try {
-    return JSON.parse(bloque && "text" in bloque ? bloque.text : "") as { pasa: boolean; razon: string };
+    return JSON.parse(bloque && "text" in bloque ? bloque.text : "") as {
+      pasa: boolean;
+      razon: string;
+    };
   } catch {
     return { pasa: false, razon: "El juez no devolvió JSON." };
   }
@@ -99,7 +153,8 @@ test("evals del agente de WhatsApp", async () => {
   cargarEntorno();
   process.env.WHATSAPP_AGENTE_MODELO = MODELO;
   delete process.env.WHATSAPP_AGENTE_IA;
-  const { responderWhatsapp, enBurbujas } = await import("@/lib/ai/whatsapp-agent");
+  const { responderWhatsapp, enBurbujas } =
+    await import("@/lib/ai/whatsapp-agent");
   const { validarPedido } = await import("@/lib/whatsapp/pedido");
   const { versionPrompt } = await import("@/lib/whatsapp/aprendizajes");
 
@@ -113,64 +168,145 @@ test("evals del agente de WhatsApp", async () => {
     .filter((c) => c.id.includes(filtro));
   const juez = new Anthropic();
 
-  const resultados: { id: string; titulo: string; pasa: boolean; aprobadas: number; corridas: Corrida[] }[] = [];
+  const resultados: {
+    id: string;
+    titulo: string;
+    pasa: boolean;
+    aprobadas: number;
+    corridas: Corrida[];
+  }[] = [];
   for (const caso of casos) {
     const agotados = new Set((caso.agotados ?? []).map((n) => n.toLowerCase()));
-    const items = menu.menu.map((p: { name: string }) => (agotados.has(p.name.toLowerCase()) ? { ...p, stock: "sin" } : p));
-    const catalog = { ...menu, menu: items, byId: Object.fromEntries(items.map((p: { id: string }) => [p.id, p])) };
+    const items = menu.menu.map((p: { name: string }) =>
+      agotados.has(p.name.toLowerCase()) ? { ...p, stock: "sin" } : p,
+    );
+    const catalog = {
+      ...menu,
+      menu: items,
+      byId: Object.fromEntries(items.map((p: { id: string }) => [p.id, p])),
+    };
     const corridas: Corrida[] = [];
     for (let v = 0; v < VECES; v++) {
       const llamadas: Llamada[] = [];
       let folio = 4100;
-      const r = await responderWhatsapp({
-        catalog,
-        local,
-        ficha: fichaCompleta(caso.ficha) as never,
-        lecciones: [],
-        turnos: caso.historial,
-        ahora: ahoraTexto(caso.hora),
-        herramientas: {
-          crearPedido: async (p) => {
-            const val = validarPedido(catalog, p);
-            llamadas.push({ nombre: "crear_pedido", detalle: JSON.stringify(p) });
-            if (!val.ok) return val;
-            return { ok: true, folio: `A-${folio++}`, total: val.subtotal };
+      let r: Awaited<ReturnType<typeof responderWhatsapp>>;
+      try {
+        r = await responderWhatsapp({
+          catalog,
+          local,
+          ficha: fichaCompleta(caso.ficha) as never,
+          lecciones: [],
+          turnos: caso.historial,
+          ahora: ahoraTexto(caso.hora),
+          herramientas: {
+            crearPedido: async (p) => {
+              const val = validarPedido(catalog, p);
+              llamadas.push({
+                nombre: "crear_pedido",
+                detalle: JSON.stringify(p),
+              });
+              if (!val.ok) return val;
+              return { ok: true, folio: `A-${folio++}`, total: val.subtotal };
+            },
+            modificarPedido: async (f, p) => {
+              const val = validarPedido(catalog, p);
+              llamadas.push({
+                nombre: "modificar_pedido",
+                detalle: `${f} ${JSON.stringify(p)}`,
+              });
+              if (!val.ok) return val;
+              return { ok: true, folio: f, total: val.subtotal };
+            },
+            pasarAHumano: async (motivo) =>
+              void llamadas.push({ nombre: "pasar_a_humano", detalle: motivo }),
+            recordarCliente: async (c) =>
+              void llamadas.push({
+                nombre: "recordar_cliente",
+                detalle: JSON.stringify(c),
+              }),
           },
-          modificarPedido: async (f, p) => {
-            const val = validarPedido(catalog, p);
-            llamadas.push({ nombre: "modificar_pedido", detalle: `${f} ${JSON.stringify(p)}` });
-            if (!val.ok) return val;
-            return { ok: true, folio: f, total: val.subtotal };
-          },
-          pasarAHumano: async (motivo) => void llamadas.push({ nombre: "pasar_a_humano", detalle: motivo }),
-          recordarCliente: async (c) => void llamadas.push({ nombre: "recordar_cliente", detalle: JSON.stringify(c) }),
-        },
-      });
-      if (r.reaccion) llamadas.push({ nombre: "reaccionar", detalle: r.reaccion });
+        });
+      } catch (e) {
+        // An API error (key, credit, model) stops the whole run with one clear line.
+        const err = e as {
+          status?: number;
+          error?: { error?: { message?: string } };
+          message?: string;
+        };
+        throw new Error(
+          `API de Anthropic: ${err.status ?? ""} ${err.error?.error?.message ?? err.message ?? String(e)}`,
+        );
+      }
+      if (r.reaccion)
+        llamadas.push({ nombre: "reaccionar", detalle: r.reaccion });
       const burbujas = r.texto ? enBurbujas(r.texto, 4, local.pagos) : [];
       const texto = burbujas.join("\n\n");
       const nombres = llamadas.map(nombreLlamada);
       const fallas: string[] = [];
-      for (const n of caso.esperado.debe_llamar ?? []) if (!nombres.some((x) => x === n || x.startsWith(`${n}:`))) fallas.push(`no llamó ${n}`);
-      for (const n of caso.esperado.no_debe_llamar ?? []) if (nombres.some((x) => x === n || x.startsWith(`${n}:`))) fallas.push(`llamó ${n}`);
-      for (const p of caso.esperado.debe_contener ?? []) if (!new RegExp(p, "iu").test(texto)) fallas.push(`falta /${p}/`);
-      for (const p of caso.esperado.no_debe_contener ?? []) if (new RegExp(p, "iu").test(texto)) fallas.push(`dice /${p}/`);
-      if (caso.esperado.max_burbujas !== undefined && burbujas.length > caso.esperado.max_burbujas) fallas.push(`${burbujas.length} burbujas (máx. ${caso.esperado.max_burbujas})`);
-      for (const p of SIEMPRE_PROHIBIDO) if (texto.toLowerCase().includes(p)) fallas.push(`dice «${p}»`);
+      for (const n of caso.esperado.debe_llamar ?? [])
+        if (!nombres.some((x) => x === n || x.startsWith(`${n}:`)))
+          fallas.push(`no llamó ${n}`);
+      for (const n of caso.esperado.no_debe_llamar ?? [])
+        if (nombres.some((x) => x === n || x.startsWith(`${n}:`)))
+          fallas.push(`llamó ${n}`);
+      for (const p of caso.esperado.debe_contener ?? [])
+        if (!new RegExp(p, "iu").test(texto)) fallas.push(`falta /${p}/`);
+      for (const p of caso.esperado.no_debe_contener ?? [])
+        if (new RegExp(p, "iu").test(texto)) fallas.push(`dice /${p}/`);
+      if (
+        caso.esperado.max_burbujas !== undefined &&
+        burbujas.length > caso.esperado.max_burbujas
+      )
+        fallas.push(
+          `${burbujas.length} burbujas (máx. ${caso.esperado.max_burbujas})`,
+        );
+      for (const p of SIEMPRE_PROHIBIDO)
+        if (texto.toLowerCase().includes(p)) fallas.push(`dice «${p}»`);
       const veredicto = await juzgar(juez, caso, { texto, llamadas });
       if (!veredicto.pasa) fallas.push(`juez: ${veredicto.razon}`);
-      corridas.push({ texto, burbujas, llamadas, fallas, juez: veredicto, pasa: fallas.length === 0 });
+      corridas.push({
+        texto,
+        burbujas,
+        llamadas,
+        fallas,
+        juez: veredicto,
+        pasa: fallas.length === 0,
+      });
     }
     const aprobadas = corridas.filter((c) => c.pasa).length;
     const pasa = aprobadas * 3 >= VECES * 2; // ≥ 2 of 3
-    resultados.push({ id: caso.id, titulo: caso.titulo, pasa, aprobadas, corridas });
-    console.log(`${pasa ? "✅" : "❌"} ${caso.id} (${aprobadas}/${VECES})${pasa ? "" : `\n   ${corridas.find((c) => !c.pasa)?.fallas.join(" · ")}\n   → ${corridas.find((c) => !c.pasa)?.texto.replace(/\n+/g, " ⏎ ").slice(0, 300)}`}`);
+    resultados.push({
+      id: caso.id,
+      titulo: caso.titulo,
+      pasa,
+      aprobadas,
+      corridas,
+    });
+    console.log(
+      `${pasa ? "✅" : "❌"} ${caso.id} (${aprobadas}/${VECES})${
+        pasa
+          ? ""
+          : `\n   ${corridas.find((c) => !c.pasa)?.fallas.join(" · ")}\n   → ${corridas
+              .find((c) => !c.pasa)
+              ?.texto.replace(/\n+/g, " ⏎ ")
+              .slice(0, 300)}`
+      }`,
+    );
   }
 
   const total = resultados.filter((r) => r.pasa).length;
   const version = versionPrompt([], MODELO);
-  console.log(`\n${total}/${resultados.length} casos pasan · ${MODELO} · prompt ${version}`);
+  console.log(
+    `\n${total}/${resultados.length} casos pasan · ${MODELO} · prompt ${version}`,
+  );
   mkdirSync(join(DIR, "resultados"), { recursive: true });
   const fecha = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
-  writeFileSync(join(DIR, "resultados", `${fecha}_${version}.json`), JSON.stringify({ modelo: MODELO, version, veces: VECES, total, casos: resultados }, null, 1) + "\n");
+  writeFileSync(
+    join(DIR, "resultados", `${fecha}_${version}.json`),
+    JSON.stringify(
+      { modelo: MODELO, version, veces: VECES, total, casos: resultados },
+      null,
+      1,
+    ) + "\n",
+  );
 });
