@@ -1,0 +1,31 @@
+{
+ "id": "algo-de-sal",
+ "titulo": "«Tienes algo de sal?»",
+ "origen": "chat 14-dic",
+ "hora": "2026-12-16T15:10:00-05:00",
+ "ficha": {
+  "perfil": "Natalia",
+  "nombre": "Natalia"
+ },
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Buenas tardes"
+  },
+  {
+   "autor": "agente",
+   "texto": "Buenas tardes Natalia, cómo estás?\n\nQué te preparamos?"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Tienes algo de sal?"
+  }
+ ],
+ "esperado": {
+  "no_debe_llamar": [
+   "crear_pedido"
+  ],
+  "max_burbujas": 2,
+  "criterio": "Entiende que busca algo salado y ofrece 2 o 3 opciones saladas del menú (palito de queso, pastel de pollo, pastel de carne, croissant), no solo una."
+ }
+}

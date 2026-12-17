@@ -1,0 +1,38 @@
+{
+ "id": "un-renglon-por-vaso",
+ "titulo": "Dos lattes con un nombre por vaso",
+ "origen": "lección propuesta 10-dic",
+ "hora": "2026-12-16T14:44:00-05:00",
+ "ficha": {
+  "perfil": "Jhon",
+  "nombre": "Jhon",
+  "entrega": "Portería de urgencias del Hospital Materno Infantil (ESE Salud Yopal)"
+ },
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Dos lates fríos"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Con deslactosada"
+  },
+  {
+   "autor": "agente",
+   "texto": "Listo, 2 latte frío con deslactosada\n\nA nombre de quién va cada bebida? Le ponemos el nombre en la etiqueta del vaso"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Natalia y Jhon"
+  }
+ ],
+ "esperado": {
+  "no_debe_contener": [
+   "(^|\\n)2 Latte"
+  ],
+  "no_debe_llamar": [
+   "crear_pedido"
+  ],
+  "criterio": "Si manda el resumen, va un renglón por vaso que empieza con 1 (1 Latte frío para Natalia, 1 Latte frío para Jhon) sin una línea agrupada; si le falta el tamaño, lo pregunta antes."
+ }
+}

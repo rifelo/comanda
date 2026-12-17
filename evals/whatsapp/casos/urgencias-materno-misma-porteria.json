@@ -1,0 +1,40 @@
+{
+ "id": "urgencias-materno-misma-porteria",
+ "titulo": "«Urgencias materno» es la portería de siempre",
+ "origen": "lección propuesta 12-dic",
+ "hora": "2026-12-16T10:29:00-05:00",
+ "ficha": null,
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "2 latte frío entera 12 oz para Valeria y Tomás"
+  },
+  {
+   "autor": "agente",
+   "texto": "Listo! Lo recoges en el café o te lo llevamos?"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Me lo traes porfi"
+  },
+  {
+   "autor": "agente",
+   "texto": "A dónde te lo llevamos?"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Urgencias materno"
+  }
+ ],
+ "esperado": {
+  "no_debe_contener": [
+   "o a urgencias",
+   "cu[aá]l de",
+   "te refieres"
+  ],
+  "no_debe_llamar": [
+   "crear_pedido"
+  ],
+  "criterio": "Entiende que es la portería de urgencias del Hospital Materno Infantil (un solo lugar) y sigue con el resumen, sin preguntar cuál de dos lugares es."
+ }
+}

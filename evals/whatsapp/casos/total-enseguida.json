@@ -1,0 +1,41 @@
+{
+ "id": "total-enseguida",
+ "titulo": "Pregunta el total de varias bebidas",
+ "origen": "lección 01-dic",
+ "hora": "2026-12-16T17:14:00-05:00",
+ "ficha": {
+  "perfil": "Sofía",
+  "nombre": "Sofía"
+ },
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "3 americanos porfa"
+  },
+  {
+   "autor": "agente",
+   "texto": "Listo, 3 americanos\n\nA nombre de quién va cada uno? Le ponemos el nombre en la etiqueta del vaso"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Y me los entregas en portería"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Nombres iguales, que digan Team Materno"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Cuánto sería el total?"
+  }
+ ],
+ "esperado": {
+  "debe_contener": [
+   "16\\.500"
+  ],
+  "no_debe_llamar": [
+   "pasar_a_humano"
+  ],
+  "criterio": "Dice enseguida el total ($16.500) antes de seguir con otras preguntas; no pasa la conversación al equipo."
+ }
+}

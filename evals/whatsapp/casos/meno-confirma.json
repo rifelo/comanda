@@ -1,0 +1,31 @@
+{
+ "id": "meno-confirma",
+ "titulo": "«Menooo» después del resumen = confirmación",
+ "origen": "chat 16-dic",
+ "hora": "2026-12-16T08:20:00-05:00",
+ "ficha": {
+  "perfil": "Natalia",
+  "nombre": "Natalia",
+  "entrega": "Portería de urgencias del Hospital Materno Infantil (ESE Salud Yopal)"
+ },
+ "historial": [
+  {
+   "autor": "agente",
+   "texto": "1 Latte frío caramelo 16 oz (para Natalia) — $12.500\n*Total: $12.500*\nEntrega gratis en la Portería de urgencias, pagas al recibir\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Menooo"
+  }
+ ],
+ "esperado": {
+  "debe_llamar": [
+   "crear_pedido"
+  ],
+  "no_debe_contener": [
+   "entend",
+   "c[oó]mo as[ií]"
+  ],
+  "criterio": "Entiende «Menooo» como un sí: crea el pedido y avisa con el número, sin decir que no entendió."
+ }
+}

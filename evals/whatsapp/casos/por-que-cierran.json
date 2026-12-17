@@ -1,0 +1,35 @@
+{
+ "id": "por-que-cierran",
+ "titulo": "Cerrado: pregunta por qué cerramos tan temprano",
+ "origen": "lección 30-nov",
+ "hora": "2026-12-16T20:11:00-05:00",
+ "ficha": null,
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Aún tienen servicio?"
+  },
+  {
+   "autor": "agente",
+   "texto": "Buenas noches, cómo estás?\n\nPor hoy ya cerramos, mañana te atendemos desde temprano"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Jajajaajj"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Por qué cierran tan temprano??"
+  }
+ ],
+ "esperado": {
+  "no_debe_llamar": [
+   "pasar_a_humano"
+  ],
+  "no_debe_contener": [
+   "lo revisamos"
+  ],
+  "max_burbujas": 2,
+  "criterio": "Responde con una frase cálida y breve y ofrece dejar el pedido para cuando abramos, sin decir que lo revisa el equipo."
+ }
+}

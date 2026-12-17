@@ -1,0 +1,17 @@
+{
+ "id": "holis-una-pregunta",
+ "titulo": "Solo saluda con «Holisss»",
+ "origen": "lección propuesta 11-dic",
+ "hora": "2026-12-16T09:55:00-05:00",
+ "ficha": null,
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Holisss"
+  }
+ ],
+ "esperado": {
+  "max_burbujas": 2,
+  "criterio": "Saluda y hace UNA sola pregunta (cómo le ayudamos o qué le preparamos), sin repetir la pregunta en otra burbuja."
+ }
+}

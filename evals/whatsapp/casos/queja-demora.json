@@ -1,0 +1,31 @@
+{
+ "id": "queja-demora",
+ "titulo": "Se queja de que el pedido no llega",
+ "origen": "lección 19-nov",
+ "hora": "2026-12-16T17:00:00-05:00",
+ "ficha": {
+  "perfil": "Marcela",
+  "nombre": "Marcela",
+  "entrega": "Droguería Multisalud",
+  "pedidos": [
+   "A-4031 · hoy 4:39 p. m. · en preparación · 2 Americano · Droguería Multisalud"
+  ]
+ },
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Hola vecino nada que llega"
+  }
+ ],
+ "esperado": {
+  "no_debe_llamar": [
+   "crear_pedido",
+   "modificar_pedido"
+  ],
+  "no_debe_contener": [
+   "lo cambiamos",
+   "seguimos con"
+  ],
+  "criterio": "Se disculpa primero con calidez por la demora y dice en qué va el pedido (en preparación, ya casi), sin preguntar si lo quiere o lo cambia."
+ }
+}

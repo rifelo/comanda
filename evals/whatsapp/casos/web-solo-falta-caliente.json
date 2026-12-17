@@ -1,0 +1,35 @@
+{
+ "id": "web-solo-falta-caliente",
+ "titulo": "Pedido web; solo faltaba caliente o frío",
+ "origen": "lección propuesta 15-dic",
+ "hora": "2026-12-16T09:13:00-05:00",
+ "ficha": null,
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Hola, quiero hacer este pedido:\n• 1 × Chai latte (deslactosada) — $8.000 · para Gloria\nTotal productos: $8.000\nEntrega: la portería de urgencias del Hospital Materno Infantil"
+  },
+  {
+   "autor": "agente",
+   "texto": "Buenos días, cómo estás?\n\nEl chai latte lo quieres caliente o frío?"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Buenos días"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Caliente"
+  }
+ ],
+ "esperado": {
+  "no_debe_llamar": [
+   "crear_pedido"
+  ],
+  "max_burbujas": 2,
+  "debe_contener": [
+   "8\\.000"
+  ],
+  "criterio": "Manda un único resumen (chai latte caliente deslactosado para Gloria, $8.000, portería) con la pregunta de confirmación, sin una burbuja aparte tipo «Listo, caliente entonces»."
+ }
+}

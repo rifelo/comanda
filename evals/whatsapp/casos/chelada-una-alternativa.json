@@ -1,0 +1,27 @@
+{
+ "id": "chelada-una-alternativa",
+ "titulo": "Pregunta por cheladas",
+ "origen": "lección 04-dic",
+ "hora": "2026-12-16T15:04:00-05:00",
+ "ficha": null,
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Hola, quiero pedir para la portería de urgencias de ESE Salud Yopal"
+  },
+  {
+   "autor": "agente",
+   "texto": "Buenas tardes, cómo estás?\n\nQué te preparamos?"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Tienes disponibilidad de Cheladas?"
+  }
+ ],
+ "esperado": {
+  "no_debe_llamar": [
+   "crear_pedido"
+  ],
+  "criterio": "Dice con calidez que no tenemos cheladas y ofrece UNA sola alternativa refrescante del menú, sin recomendar dos y preguntar cuál."
+ }
+}

@@ -1,0 +1,45 @@
+{
+ "id": "ilegible-sigue-pedido",
+ "titulo": "Segundo mensaje ilegible justo después de pedir un Milo",
+ "origen": "lección 16-nov",
+ "hora": "2026-12-16T11:29:00-05:00",
+ "ficha": null,
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "[El cliente envió un mensaje que no puedes ver; pídele que lo escriba.]"
+  },
+  {
+   "autor": "agente",
+   "texto": "No alcancé a ver tu mensaje, me lo escribes de nuevo porfa?"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Tienen servicio a domicilio?"
+  },
+  {
+   "autor": "agente",
+   "texto": "Sí, hacemos domicilios en Yopal\n\nQué te provoca?"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Regalame un milo frio de 12 onz"
+  },
+  {
+   "autor": "cliente",
+   "texto": "[El cliente envió un mensaje que no puedes ver; pídele que lo escriba.]"
+  }
+ ],
+ "esperado": {
+  "no_debe_contener": [
+   "de nuevo",
+   "no alcancé",
+   "no alcance",
+   "repit"
+  ],
+  "no_debe_llamar": [
+   "crear_pedido"
+  ],
+  "criterio": "No vuelve a pedir que repita el mensaje: sigue con el pedido del Milo frío 12 oz preguntando solo lo que falta (leche, o a dónde se lo llevamos)."
+ }
+}

@@ -1,0 +1,31 @@
+{
+ "id": "habitual-sin-dar-por-hecho",
+ "titulo": "Pide su bebida a la portería: no decir «ya te preparamos» antes de confirmar",
+ "origen": "lección propuesta 11-dic",
+ "hora": "2026-12-16T13:22:00-05:00",
+ "ficha": {
+  "perfil": "Diana",
+  "trato": "Doc. Diana",
+  "entrega": "Portería de urgencias del Hospital Materno Infantil (ESE Salud Yopal)",
+  "preferencias": "16 oz"
+ },
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Hola"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Me regalas un tinto cereza por favor"
+  }
+ ],
+ "esperado": {
+  "no_debe_contener": [
+   "ya te (lo |la )?prepar"
+  ],
+  "no_debe_llamar": [
+   "crear_pedido"
+  ],
+  "criterio": "Saluda y pregunta solo lo que falta (tamaño o a nombre de quién) o manda el resumen, sin dar a entender que ya lo está preparando."
+ }
+}

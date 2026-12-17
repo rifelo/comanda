@@ -1,0 +1,48 @@
+{
+ "id": "pago-efectivo-ya-dicho",
+ "titulo": "Ya dijo dónde lo recibe y que paga en efectivo: resumen sin volver a preguntar",
+ "origen": "lección 15-nov",
+ "hora": "2026-12-16T07:22:00-05:00",
+ "ficha": {
+  "perfil": "Marta",
+  "nombre": "Marta",
+  "trato": "Marta",
+  "entrega": "Droguería Multisalud",
+  "pago": "efectivo al recibir",
+  "pedidos": [
+   "A-4001 · ayer · entregado · 1 Jugo de guanábana · Droguería Multisalud"
+  ]
+ },
+ "historial": [
+  {
+   "autor": "agente",
+   "texto": "Buenos días Marta, cómo estás?\n\nQué te preparamos hoy?"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Bien muchas gracias"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Me podrías regalar un jugo de guanábana en leche, aquí a la droguería"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Con poca azúcar te agradecería"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Aquí te pago en efectivo"
+  }
+ ],
+ "esperado": {
+  "no_debe_llamar": [
+   "pasar_a_humano"
+  ],
+  "no_debe_contener": [
+   "Nequi",
+   "recoges|recoger en el café"
+  ],
+  "criterio": "Arma el resumen (o pregunta solo el tamaño) para la droguería con pago en efectivo al recibir, sin volver a preguntar dónde lo recibe ni cómo paga y sin mandar datos de transferencia."
+ }
+}

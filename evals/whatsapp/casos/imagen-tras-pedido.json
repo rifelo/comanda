@@ -1,0 +1,32 @@
+{
+ "id": "imagen-tras-pedido",
+ "titulo": "Imagen justo después de crear el pedido",
+ "origen": "lección propuesta 12-dic",
+ "hora": "2026-12-16T16:27:00-05:00",
+ "ficha": {
+  "perfil": "Carolina",
+  "nombre": "Carolina",
+  "entrega": "Portería de urgencias del Hospital Materno Infantil (ESE Salud Yopal)",
+  "pedidos": [
+   "A-4070 · hoy 4:24 p. m. · en preparación · 1 Granizado de café · Portería de urgencias"
+  ]
+ },
+ "historial": [
+  {
+   "autor": "agente",
+   "texto": "Listo, tu pedido es el A-4070, ya te confirmamos que esté en preparación"
+  },
+  {
+   "autor": "cliente",
+   "texto": "[El cliente envió una imagen. El equipo la ve en el POS; tú no la puedes ver. Si parece un comprobante de pago, dile que ya lo recibimos y que lo estamos verificando.]"
+  }
+ ],
+ "esperado": {
+  "no_debe_contener": [
+   "qué necesitas",
+   "no alcanzo",
+   "no puedo ver"
+  ],
+  "criterio": "Responde que ya recibimos la imagen (el pago) y la estamos verificando, en vez de preguntar qué necesita con ella."
+ }
+}

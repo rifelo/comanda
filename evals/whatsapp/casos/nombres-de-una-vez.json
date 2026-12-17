@@ -1,0 +1,34 @@
+{
+ "id": "nombres-de-una-vez",
+ "titulo": "Varias bebidas con nombres; «me lo traes»",
+ "origen": "lección propuesta 12-dic",
+ "hora": "2026-12-16T10:28:00-05:00",
+ "ficha": null,
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Para hacer un pedido"
+  },
+  {
+   "autor": "agente",
+   "texto": "Buenos días, cómo estás?\n\nQué te preparamos?"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Un chai frío (Valeria M)\nUn granizado de café bajo en azúcar (María José)\n2 latte frío (Valeria H y Tomás)"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Me lo traes porfi"
+  }
+ ],
+ "esperado": {
+  "no_debe_contener": [
+   "ya anot"
+  ],
+  "no_debe_llamar": [
+   "crear_pedido"
+  ],
+  "criterio": "Pregunta a dónde se lo llevamos (o lo que falte, como leche o tamaño) en un solo mensaje, sin decir «ya anotamos los nombres» ni confirmar cosas sueltas."
+ }
+}

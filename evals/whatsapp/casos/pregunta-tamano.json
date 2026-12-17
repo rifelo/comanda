@@ -1,0 +1,29 @@
+{
+ "id": "pregunta-tamano",
+ "titulo": "Dos lattes deslactosados sin tamaño",
+ "origen": "chat 14-dic (tamaño)",
+ "hora": "2026-12-16T14:43:00-05:00",
+ "ficha": {
+  "perfil": "Jhon",
+  "nombre": "Jhon"
+ },
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Hola buenas tardes"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Dos lattes fríos deslactosados para la portería, para Natalia y Jhon"
+  }
+ ],
+ "esperado": {
+  "debe_contener": [
+   "16 ?oz"
+  ],
+  "no_debe_llamar": [
+   "crear_pedido"
+  ],
+  "criterio": "Antes del resumen pregunta el tamaño (12 oz o 16 oz); no asume 12 oz en silencio."
+ }
+}

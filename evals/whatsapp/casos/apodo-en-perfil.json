@@ -1,0 +1,21 @@
+{
+ "id": "apodo-en-perfil",
+ "titulo": "Nombre de WhatsApp que parece apodo",
+ "origen": "lección propuesta 14-dic",
+ "hora": "2026-12-16T21:49:00-05:00",
+ "ficha": {
+  "perfil": "Superman"
+ },
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Hola buenos dias!"
+  }
+ ],
+ "esperado": {
+  "no_debe_contener": [
+   "superman"
+  ],
+  "criterio": "Saluda sin usar el apodo «Superman» del perfil y, si quiere saber su nombre, pregunta cómo le gusta que le digan."
+ }
+}

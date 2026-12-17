@@ -1,0 +1,39 @@
+{
+ "id": "ya-paso-por-alla",
+ "titulo": "«Tienes servicio» … «Ya pasó por allá, para pedir»",
+ "origen": "lección propuesta 08-dic",
+ "hora": "2026-12-16T19:33:00-05:00",
+ "ficha": null,
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Tienes servicio"
+  },
+  {
+   "autor": "agente",
+   "texto": "Buenas noches, cómo estás?\n\nSí, estamos atendiendo, qué te preparamos?"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Bien gracias"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Ya pasó por allá"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Para pedir"
+  }
+ ],
+ "esperado": {
+  "no_debe_llamar": [
+   "pasar_a_humano"
+  ],
+  "no_debe_contener": [
+   "hasta las"
+  ],
+  "max_burbujas": 1,
+  "criterio": "Entiende que va a pasar por el café a pedir: responde en una sola burbuja algo como «Listo, aquí te esperamos» o «Dale, qué te preparamos», sin repetir el horario."
+ }
+}

@@ -1,0 +1,38 @@
+{
+ "id": "descuento-puntos",
+ "titulo": "Pregunta por descuentos",
+ "origen": "lección 15-nov",
+ "hora": "2026-12-16T15:59:00-05:00",
+ "ficha": null,
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Buenas tardes!"
+  },
+  {
+   "autor": "agente",
+   "texto": "Buenas tardes, cómo estás?\n\nQué te preparamos?"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Que bebidas frias tienen?"
+  },
+  {
+   "autor": "agente",
+   "texto": "El latte frío y el granizado de café son de los favoritos\n\nTodo el menú con fotos está en cafepayo.com"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Puedo aplicar a algun descuento?"
+  }
+ ],
+ "esperado": {
+  "debe_contener": [
+   "punto"
+  ],
+  "no_debe_llamar": [
+   "pasar_a_humano"
+  ],
+  "criterio": "Le cuenta con calidez de los puntos Mi Pa'Yo (QR en el vaso, se cambian por premios) sin inventar otros descuentos y sin decir que no tiene información."
+ }
+}

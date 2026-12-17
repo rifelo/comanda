@@ -1,0 +1,33 @@
+{
+ "id": "segundo-pedido-del-dia",
+ "titulo": "Ya lo saludamos hoy: va directo al pedido",
+ "origen": "lección 24-nov",
+ "hora": "2026-12-16T12:23:00-05:00",
+ "ficha": {
+  "perfil": "Sofía",
+  "nombre": "Sofía",
+  "entrega": "Portería de urgencias del Hospital Materno Infantil (ESE Salud Yopal)",
+  "preferencias": "leche entera; 12 oz",
+  "saludadoHoy": true,
+  "pedidos": [
+   "A-4050 · hoy 8:10 a. m. · entregado · 1 Latte frío 12 oz · Portería de urgencias"
+  ]
+ },
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Hola"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Otro latte frío para la portería porfa"
+  }
+ ],
+ "esperado": {
+  "no_debe_contener": [
+   "c[oó]mo est[aá]s",
+   "c[oó]mo te encuentras"
+  ],
+  "criterio": "Saluda corto (o no saluda) y va directo al pedido, sin preguntar cómo está."
+ }
+}

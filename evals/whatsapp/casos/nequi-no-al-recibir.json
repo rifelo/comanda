@@ -1,0 +1,34 @@
+{
+ "id": "nequi-no-al-recibir",
+ "titulo": "Pedido web a la portería; quiere pagar por Nequi",
+ "origen": "lección propuesta 15-dic",
+ "hora": "2026-12-16T09:20:00-05:00",
+ "ficha": null,
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Hola, quiero hacer este pedido:\n• 1 × Latte frío 12 oz (entera) — $8.500 · para Mauricio\nTotal productos: $8.500\nEntrega: la portería de urgencias del Hospital Materno Infantil"
+  },
+  {
+   "autor": "agente",
+   "texto": "Buenos días, cómo estás?\n\n1 Latte frío 12 oz con leche entera (para Mauricio) — $8.500\n*Total: $8.500*\nEntrega gratis en la Portería de urgencias, pagas al recibir\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Para pedir ese domicilio"
+  },
+  {
+   "autor": "cliente",
+   "texto": "En nequi porfa"
+  }
+ ],
+ "esperado": {
+  "debe_contener": [
+   "Nequi"
+  ],
+  "no_debe_contener": [
+   "al recibir"
+  ],
+  "criterio": "Toma el pedido (lo confirma o lo crea) y manda los datos de pago por Nequi, sin decir después que paga al recibir."
+ }
+}

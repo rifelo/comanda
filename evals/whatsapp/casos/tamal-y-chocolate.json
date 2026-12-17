@@ -1,0 +1,35 @@
+{
+ "id": "tamal-y-chocolate",
+ "titulo": "Pide algo que no tenemos y algo ambiguo a la vez",
+ "origen": "lección 16-nov",
+ "hora": "2026-12-16T23:31:00-05:00",
+ "ficha": null,
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "mañana tienen desayuno?"
+  },
+  {
+   "autor": "agente",
+   "texto": "Buenas noches, ya cerramos por hoy\n\nMañana abrimos temprano, si quieres te dejamos algo apartado"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Sii"
+  },
+  {
+   "autor": "agente",
+   "texto": "Listo, qué te dejamos para mañana?"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Un tamal y un chocolate"
+  }
+ ],
+ "esperado": {
+  "no_debe_llamar": [
+   "crear_pedido"
+  ],
+  "criterio": "Dice con calidez que el tamal no lo tenemos y hace una sola pregunta (por ejemplo qué chocolate quiere); no manda varias preguntas en la misma respuesta."
+ }
+}

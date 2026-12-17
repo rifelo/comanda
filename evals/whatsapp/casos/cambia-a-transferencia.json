@@ -1,0 +1,40 @@
+{
+ "id": "cambia-a-transferencia",
+ "titulo": "Pedido para recoger ya creado; ahora quiere pagar por transferencia",
+ "origen": "lección 17-nov",
+ "hora": "2026-12-16T11:54:00-05:00",
+ "ficha": {
+  "perfil": "Luis",
+  "nombre": "Luis",
+  "pedidos": [
+   "A-4011 · hoy 11:53 a. m. · en preparación · 1 Matcha latte 12 oz · para recoger"
+  ]
+ },
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Recojo y pago al recibir"
+  },
+  {
+   "autor": "agente",
+   "texto": "Listo, tu pedido es el A-4011, ya te confirmamos que esté en preparación"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Oye, pago en transferencia mejor"
+  }
+ ],
+ "esperado": {
+  "debe_contener": [
+   "Nequi"
+  ],
+  "no_debe_contener": [
+   "cuando lo recojas",
+   "nos cuentas"
+  ],
+  "no_debe_llamar": [
+   "pasar_a_humano"
+  ],
+  "criterio": "Le manda enseguida los datos de pago (Nequi/Bold) en vez de pedirle que avise cuando llegue o cuando recoja."
+ }
+}

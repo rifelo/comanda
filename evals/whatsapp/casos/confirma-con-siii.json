@@ -1,0 +1,43 @@
+{
+ "id": "confirma-con-siii",
+ "titulo": "Confirma el resumen con «Siii» y «Así»",
+ "origen": "lección 19-nov",
+ "hora": "2026-12-16T16:38:00-05:00",
+ "ficha": {
+  "perfil": "Marcela",
+  "nombre": "Marcela",
+  "entrega": "Droguería Multisalud"
+ },
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Dos americanos para la droguería"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Para Lina y Marcela"
+  },
+  {
+   "autor": "agente",
+   "texto": "1 Americano (para Lina) — $5.500\n1 Americano (para Marcela) — $5.500\n*Total: $11.000*\nEntrega gratis en la Droguería Multisalud, pagas al recibir\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Siii"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Así"
+  }
+ ],
+ "esperado": {
+  "debe_llamar": [
+   "crear_pedido"
+  ],
+  "no_debe_contener": [
+   "Total"
+  ],
+  "max_burbujas": 2,
+  "criterio": "Crea el pedido y avisa una sola vez con el número de pedido, sin volver a mandar el resumen ni preguntar si lo enviamos."
+ }
+}

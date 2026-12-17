@@ -1,0 +1,27 @@
+{
+ "id": "ese-es-la-porteria",
+ "titulo": "«Urgencias de la ESE»: no preguntar si es el Materno",
+ "origen": "chat 13-dic",
+ "hora": "2026-12-16T12:05:00-05:00",
+ "ficha": {
+  "perfil": "Hernán",
+  "nombre": "Hernán"
+ },
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Buenos días, me regalas un americano para urgencias de la ESE"
+  }
+ ],
+ "esperado": {
+  "no_debe_contener": [
+   "materno o",
+   "cu[aá]l de",
+   "o a la ese"
+  ],
+  "no_debe_llamar": [
+   "crear_pedido"
+  ],
+  "criterio": "Toma la portería de urgencias como el punto cercano de siempre (un solo lugar), sin preguntar si es la ESE o el Materno; pregunta solo lo que falta o manda el resumen."
+ }
+}

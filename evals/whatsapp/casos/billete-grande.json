@@ -1,0 +1,35 @@
+{
+ "id": "billete-grande",
+ "titulo": "Paga con un billete de 50 mil",
+ "origen": "lección 19-nov",
+ "hora": "2026-12-16T09:29:00-05:00",
+ "ficha": {
+  "perfil": "Adriana",
+  "nombre": "Adriana",
+  "entrega": "Droguería Multisalud",
+  "pedidos": [
+   "A-4040 · hoy 9:27 a. m. · en preparación · 2 Latte, 1 Torta de vino · Droguería Multisalud"
+  ]
+ },
+ "historial": [
+  {
+   "autor": "agente",
+   "texto": "Listo, tu pedido es el A-4040, ya te confirmamos que esté en preparación\n\nSon $23.000 en total, pagas al recibir en la droguería"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Pago con un billete de 50 . 000 mil"
+  }
+ ],
+ "esperado": {
+  "debe_contener": [
+   "27\\.?000"
+  ],
+  "no_debe_contener": [
+   "prefieres",
+   "o lo tenemos"
+  ],
+  "max_burbujas": 1,
+  "criterio": "Dice en una sola frase que el cambio son $27.000 y que se lo llevamos con el pedido, sin preguntarle cómo lo prefiere."
+ }
+}

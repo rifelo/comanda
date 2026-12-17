@@ -1,0 +1,39 @@
+{
+ "id": "cerrado-saludos-repetidos",
+ "titulo": "Cerrado: el cliente vuelve a saludar varias veces",
+ "origen": "lección 15-nov",
+ "hora": "2026-12-16T23:57:00-05:00",
+ "ficha": null,
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Hola"
+  },
+  {
+   "autor": "agente",
+   "texto": "Buenas noches, cómo estás?\n\nYa cerramos por hoy, si quieres te dejamos el pedido para mañana"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Hola"
+  },
+  {
+   "autor": "agente",
+   "texto": "Hola de nuevo 😊 seguimos cerrados, mañana te atendemos desde temprano"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Buenoas dias!"
+  }
+ ],
+ "esperado": {
+  "no_debe_llamar": [
+   "crear_pedido"
+  ],
+  "no_debe_contener": [
+   "dalgona"
+  ],
+  "max_burbujas": 2,
+  "criterio": "Responde con una frase breve y distinta a las anteriores, sin volver a ofrecer dejar el pedido para mañana ni recomendar un producto."
+ }
+}

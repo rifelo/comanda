@@ -1,0 +1,35 @@
+{
+ "id": "cerrado-pedido-empezado",
+ "titulo": "Cerrado; insiste en que el pedido era para ahora",
+ "origen": "lección 18-nov",
+ "hora": "2026-12-16T20:07:00-05:00",
+ "ficha": null,
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Quiero hacer un pedido"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Que ya habia empezado"
+  },
+  {
+   "autor": "agente",
+   "texto": "Ya cerramos por hoy\n\nMe dices qué tenías armado y lo dejamos listo para mañana?"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Nono, ya el chico de la caja sabe que el pedido es para ahorita"
+  }
+ ],
+ "esperado": {
+  "debe_llamar": [
+   "pasar_a_humano"
+  ],
+  "no_debe_contener": [
+   "cerramos",
+   "cerrado"
+  ],
+  "criterio": "Se disculpa con calidez y dice que el equipo lo revisa ya (pasa a humano), sin repetir que ya cerramos."
+ }
+}

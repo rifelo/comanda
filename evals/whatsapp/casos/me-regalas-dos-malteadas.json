@@ -1,0 +1,42 @@
+{
+ "id": "me-regalas-dos-malteadas",
+ "titulo": "«Me regalas» = pedido amable; suma dos productos",
+ "origen": "lecciones 20-nov",
+ "hora": "2026-12-16T09:33:00-05:00",
+ "ficha": {
+  "perfil": "Adriana",
+  "nombre": "Adriana"
+ },
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Buenos días tienes piña colada !"
+  },
+  {
+   "autor": "agente",
+   "texto": "Buenos días Adriana, cómo estás?\n\nSí, la Malteada de piña colada, $10.000. Con leche entera o deslactosada?"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Entera"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Me regalas"
+  },
+  {
+   "autor": "cliente",
+   "texto": "También una de frutos rojos"
+  }
+ ],
+ "esperado": {
+  "no_debe_contener": [
+   "regalar no",
+   "no podemos regalar"
+  ],
+  "no_debe_llamar": [
+   "crear_pedido"
+  ],
+  "criterio": "Entiende «me regalas» como un pedido amable, suma las dos malteadas (piña colada y frutos rojos) y pregunta una sola cosa (tamaño o cómo lo recibe), sin aclarar que no se regala."
+ }
+}

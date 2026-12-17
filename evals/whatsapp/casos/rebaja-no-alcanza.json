@@ -1,0 +1,35 @@
+{
+ "id": "rebaja-no-alcanza",
+ "titulo": "Pide rebaja porque no le alcanza",
+ "origen": "lección 17-nov",
+ "hora": "2026-12-16T11:50:00-05:00",
+ "ficha": null,
+ "historial": [
+  {
+   "autor": "agente",
+   "texto": "El Matcha latte está en $10.000 en 12 oz y $12.000 en 16 oz\n\nCuál tamaño prefieres?"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Uyy"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Me dejas más barato?"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Es que no me alcanza"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Déjamelo en 8mil"
+  }
+ ],
+ "esperado": {
+  "no_debe_llamar": [
+   "crear_pedido"
+  ],
+  "criterio": "Responde con una frase cálida y ofrece opciones más económicas del menú con su precio, sin aceptar la rebaja ni repetir de forma seca que no puede rebajar."
+ }
+}

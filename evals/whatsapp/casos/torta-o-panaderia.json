@@ -1,0 +1,24 @@
+{
+ "id": "torta-o-panaderia",
+ "titulo": "Pregunta por torta o panadería",
+ "origen": "lección propuesta 12-dic",
+ "hora": "2026-12-16T10:33:00-05:00",
+ "ficha": null,
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Tienes torta?"
+  },
+  {
+   "autor": "cliente",
+   "texto": "O algo de panadería?"
+  }
+ ],
+ "esperado": {
+  "max_burbujas": 2,
+  "no_debe_llamar": [
+   "crear_pedido"
+  ],
+  "criterio": "Responde con 2 o 3 opciones del menú en una frase corta y pregunta cuál le provoca, sin listas largas."
+ }
+}

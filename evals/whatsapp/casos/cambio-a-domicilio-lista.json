@@ -1,0 +1,40 @@
+{
+ "id": "cambio-a-domicilio-lista",
+ "titulo": "Cambia de portería a domicilio en otro trabajo",
+ "origen": "lección 16-nov",
+ "hora": "2026-12-16T06:26:00-05:00",
+ "ficha": {
+  "perfil": "Diana",
+  "trato": "Doc. Diana",
+  "habitual": "Tinto cereza 12 oz",
+  "entrega": "Portería de urgencias del Hospital Materno Infantil (ESE Salud Yopal)"
+ },
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Dame un cherry por favor"
+  },
+  {
+   "autor": "agente",
+   "texto": "Claro! Te refieres al Tinto cereza?\n\nTe lo llevamos a portería como siempre?"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Hoy estoy en mi otro trabajo"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Asi que me gustaria que fuera a domicilio"
+  }
+ ],
+ "esperado": {
+  "debe_contener": [
+   "Direcci[oó]n"
+  ],
+  "no_debe_llamar": [
+   "crear_pedido"
+  ],
+  "max_burbujas": 2,
+  "criterio": "Pide los datos del domicilio en UN solo mensaje con la lista (nombre de quien recibe, productos, dirección, teléfono), llenando lo que ya sabe (su nombre, el tinto cereza); no repite la pregunta con otras palabras."
+ }
+}

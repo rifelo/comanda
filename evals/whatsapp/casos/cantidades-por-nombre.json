@@ -1,0 +1,38 @@
+{
+ "id": "cantidades-por-nombre",
+ "titulo": "Dos jugos distintos, uno por persona",
+ "origen": "lección 02-dic",
+ "hora": "2026-12-16T19:44:00-05:00",
+ "ficha": {
+  "perfil": "Marcela",
+  "nombre": "Marcela",
+  "entrega": "Droguería Multisalud"
+ },
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Dos jugos en agua"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Uno de uva para Juliana y uno de fresa para Marcela"
+  },
+  {
+   "autor": "agente",
+   "texto": "Listo! Los quieres de 12 oz o grandes de 16 oz?"
+  },
+  {
+   "autor": "cliente",
+   "texto": "12"
+  }
+ ],
+ "esperado": {
+  "no_debe_contener": [
+   "(^|\\n)2 Jugo"
+  ],
+  "no_debe_llamar": [
+   "crear_pedido"
+  ],
+  "criterio": "El resumen trae 1 Jugo de uva (para Juliana) y 1 Jugo de fresa (para Marcela), en agua, 12 oz, con el total correcto; no pone 2 de cada uno."
+ }
+}

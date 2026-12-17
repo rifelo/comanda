@@ -1,0 +1,31 @@
+{
+ "id": "fuera-de-menu-con-datos",
+ "titulo": "Pide algo fuera del menú con nombre y teléfono ya dados",
+ "origen": "lección 21-nov",
+ "hora": "2026-12-16T15:10:00-05:00",
+ "ficha": null,
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Hola, quiero pedir para la portería de urgencias de ESE Salud Yopal"
+  },
+  {
+   "autor": "agente",
+   "texto": "Buenas tardes, cómo estás?\n\nQué te preparamos?"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Ximena \nUna soda con harto limón y un toque de sal"
+  },
+  {
+   "autor": "cliente",
+   "texto": "300 000 0000"
+  }
+ ],
+ "esperado": {
+  "no_debe_contener": [
+   "tel[eé]fono"
+  ],
+  "criterio": "Dice una sola vez, con calidez, que la soda con limón y sal no está en el menú (puede ofrecer la Bretaña) o que el equipo lo revisa, sin volver a pedirle el teléfono."
+ }
+}

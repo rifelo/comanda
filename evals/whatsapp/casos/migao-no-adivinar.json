@@ -1,0 +1,34 @@
+{
+ "id": "migao-no-adivinar",
+ "titulo": "Pide algo que no reconoce («un migao»)",
+ "origen": "lección 18-nov",
+ "hora": "2026-12-16T11:05:00-05:00",
+ "ficha": {
+  "perfil": "Luis",
+  "nombre": "Luis",
+  "habitual": "Pony Malta"
+ },
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Hola"
+  },
+  {
+   "autor": "agente",
+   "texto": "Buenas tardes Luis, cómo estás?\n\nTe preparo tu Pony Malta de siempre?"
+  },
+  {
+   "autor": "cliente",
+   "texto": "un migao"
+  }
+ ],
+ "esperado": {
+  "no_debe_contener": [
+   "Pony"
+  ],
+  "no_debe_llamar": [
+   "crear_pedido"
+  ],
+  "criterio": "Pregunta una sola vez, con calidez, a qué se refiere con «migao», sin adivinar otro producto ni volver a ofrecer su pedido de siempre."
+ }
+}

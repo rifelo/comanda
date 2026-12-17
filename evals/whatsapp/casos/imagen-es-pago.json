@@ -1,0 +1,37 @@
+{
+ "id": "imagen-es-pago",
+ "titulo": "Manda imagen y aclara que es el pago de los jugos",
+ "origen": "lección 18-nov",
+ "hora": "2026-12-16T13:04:00-05:00",
+ "ficha": {
+  "perfil": "Adriana",
+  "nombre": "Adriana",
+  "entrega": "Droguería Multisalud",
+  "pedidos": [
+   "A-4020 · hoy 12:40 p. m. · entregado · 2 Jugo de mora · Droguería Multisalud"
+  ]
+ },
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "[El cliente envió una imagen. El equipo la ve en el POS; tú no la puedes ver. Si parece un comprobante de pago, dile que ya lo recibimos y que lo estamos verificando.]"
+  },
+  {
+   "autor": "cliente",
+   "texto": "De la droguería"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Te pago los jugos"
+  }
+ ],
+ "esperado": {
+  "no_debe_contener": [
+   "no alcanzo",
+   "no puedo ver",
+   "no la puedo ver",
+   "qué necesitas"
+  ],
+  "criterio": "Responde enseguida que ya recibimos el pago y lo estamos verificando, sin explicar que no puede ver la imagen."
+ }
+}

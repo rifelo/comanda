@@ -1,0 +1,1238 @@
+{
+ "cats": [
+  {
+   "id": "dcfc2cf2-a41b-4625-9cf1-e69a55bcaf38",
+   "label": "Sin café"
+  },
+  {
+   "id": "156eede7-bf1c-48af-9efb-06c1eedeb22f",
+   "label": "Café"
+  },
+  {
+   "id": "a29fd216-b56c-43bf-8ac2-607e8592f463",
+   "label": "Salados"
+  },
+  {
+   "id": "e8eeb032-0cbf-4bdd-8b3b-9b47c8d31ad7",
+   "label": "Postres"
+  },
+  {
+   "id": "8c5394b5-86f4-4810-8dc5-5505c4c9a582",
+   "label": "Empaque"
+  }
+ ],
+ "menu": [
+  {
+   "id": "7229df67-e03b-4c41-86b8-368a7ffa73c2",
+   "name": "Alfajor de coco",
+   "catId": "e8eeb032-0cbf-4bdd-8b3b-9b47c8d31ad7",
+   "sub": "",
+   "sku": "PO-005",
+   "price": 1500,
+   "gluten": true,
+   "mods": [],
+   "desc": "Alfajor de coco",
+   "printsLabel": false,
+   "empaque": "comida",
+   "price16": null
+  },
+  {
+   "id": "5aac7f43-9586-468d-80c7-ac92ec1879d0",
+   "name": "Croissant",
+   "catId": "a29fd216-b56c-43bf-8ac2-607e8592f463",
+   "sub": "",
+   "sku": "SA-002",
+   "price": 5500,
+   "gluten": true,
+   "mods": [],
+   "desc": "Croissant hojaldrado",
+   "printsLabel": false,
+   "empaque": "comida",
+   "price16": null
+  },
+  {
+   "id": "fe8c80ed-656e-446c-900c-e7815d508e7c",
+   "name": "Empaque domicilio",
+   "catId": "8c5394b5-86f4-4810-8dc5-5505c4c9a582",
+   "sub": "",
+   "sku": "EM-001",
+   "price": 2000,
+   "gluten": true,
+   "mods": [],
+   "desc": "Portavasos y bolsa kraft para domicilio. Una bolsa lleva hasta 4 bebidas.",
+   "printsLabel": false,
+   "empaque": null,
+   "price16": null
+  },
+  {
+   "id": "a3d17e29-fea0-489f-b3b2-11691c10690c",
+   "name": "Mini rollo de canela",
+   "catId": "e8eeb032-0cbf-4bdd-8b3b-9b47c8d31ad7",
+   "sub": "",
+   "sku": "PO-008",
+   "price": 6000,
+   "gluten": true,
+   "mods": [],
+   "desc": "Mini rollo de canela casero",
+   "printsLabel": false,
+   "empaque": "comida",
+   "price16": null
+  },
+  {
+   "id": "45984d3d-c295-4e9e-b600-513d8f996a21",
+   "name": "Palito de queso",
+   "catId": "a29fd216-b56c-43bf-8ac2-607e8592f463",
+   "sub": "",
+   "sku": "SA-003",
+   "price": 6500,
+   "gluten": true,
+   "mods": [],
+   "desc": "Palito hojaldrado relleno de queso",
+   "printsLabel": false,
+   "empaque": "comida",
+   "price16": null
+  },
+  {
+   "id": "88a20cf8-0514-4503-bea4-aa7d91a5f077",
+   "name": "Pastel de carne",
+   "catId": "a29fd216-b56c-43bf-8ac2-607e8592f463",
+   "sub": "",
+   "sku": "SA-005",
+   "price": 7000,
+   "gluten": true,
+   "mods": [],
+   "desc": "Pastel hojaldrado relleno de carne",
+   "printsLabel": false,
+   "empaque": "comida",
+   "price16": null
+  },
+  {
+   "id": "16484cdf-826d-45bf-8597-28ac3577584d",
+   "name": "Pastel de pollo",
+   "catId": "a29fd216-b56c-43bf-8ac2-607e8592f463",
+   "sub": "",
+   "sku": "SA-001",
+   "price": 7000,
+   "gluten": true,
+   "mods": [
+    "f868e166-254f-4547-b20f-88900b3ba4ce"
+   ],
+   "desc": "Pastel de pollo horneado",
+   "printsLabel": false,
+   "empaque": "comida",
+   "price16": null
+  },
+  {
+   "id": "9a575758-d920-40ba-9a1d-9b7eaf0b4447",
+   "name": "Pastel gloria",
+   "catId": "a29fd216-b56c-43bf-8ac2-607e8592f463",
+   "sub": "",
+   "sku": "SA-004",
+   "price": 6500,
+   "gluten": true,
+   "mods": [],
+   "desc": "Pastel hojaldrado gloria (guayaba y queso)",
+   "printsLabel": false,
+   "empaque": "comida",
+   "price16": null
+  },
+  {
+   "id": "8d6d55b5-6e29-47c4-a862-da4f386907a2",
+   "name": "Rollo de canela",
+   "catId": "e8eeb032-0cbf-4bdd-8b3b-9b47c8d31ad7",
+   "sub": "",
+   "sku": "PO-004",
+   "price": 10000,
+   "gluten": true,
+   "mods": [],
+   "desc": "Rollo de canela casero",
+   "printsLabel": false,
+   "empaque": "comida",
+   "price16": null
+  },
+  {
+   "id": "c70c787d-472e-45a0-94b3-a08437a02d65",
+   "name": "Torta de chocolate",
+   "catId": "e8eeb032-0cbf-4bdd-8b3b-9b47c8d31ad7",
+   "sub": "",
+   "sku": "PO-003",
+   "price": 7000,
+   "gluten": true,
+   "mods": [],
+   "desc": "Porción de torta casera de chocolate",
+   "printsLabel": false,
+   "empaque": "comida",
+   "price16": null
+  },
+  {
+   "id": "8ae4ec3d-e0a6-4e43-9b54-3843179921e2",
+   "name": "Torta de limón y arándanos",
+   "catId": "e8eeb032-0cbf-4bdd-8b3b-9b47c8d31ad7",
+   "sub": "",
+   "sku": "PO-006",
+   "price": 7000,
+   "gluten": true,
+   "mods": [],
+   "desc": "Porción de torta casera de limón y arándanos",
+   "printsLabel": false,
+   "empaque": "comida",
+   "price16": null
+  },
+  {
+   "id": "c55c367e-4738-42ae-9dc7-a6b134dc3a67",
+   "name": "Torta de naranja",
+   "catId": "e8eeb032-0cbf-4bdd-8b3b-9b47c8d31ad7",
+   "sub": "",
+   "sku": "PO-001",
+   "price": 7000,
+   "gluten": true,
+   "mods": [],
+   "desc": "Porción de torta casera de naranja",
+   "printsLabel": false,
+   "empaque": "comida",
+   "price16": null
+  },
+  {
+   "id": "bc98a078-19d6-4b01-8e9c-ec7021542a1a",
+   "name": "Torta de vino",
+   "catId": "e8eeb032-0cbf-4bdd-8b3b-9b47c8d31ad7",
+   "sub": "",
+   "sku": "PO-007",
+   "price": 7000,
+   "gluten": true,
+   "mods": [],
+   "desc": "Porción de torta casera de vino",
+   "printsLabel": false,
+   "empaque": "comida",
+   "price16": null
+  },
+  {
+   "id": "01a1ad20-7b78-43dc-ab6f-8c5e5dc808bf",
+   "name": "Torta de zanahoria",
+   "catId": "e8eeb032-0cbf-4bdd-8b3b-9b47c8d31ad7",
+   "sub": "",
+   "sku": "PO-002",
+   "price": 7000,
+   "gluten": true,
+   "mods": [],
+   "desc": "Porción de torta casera de zanahoria",
+   "printsLabel": false,
+   "empaque": "comida",
+   "price16": null
+  },
+  {
+   "id": "92a3752f-813f-4f85-b0aa-0c8aedfa8a5d",
+   "name": "Americano",
+   "catId": "156eede7-bf1c-48af-9efb-06c1eedeb22f",
+   "sub": "Caliente",
+   "sku": "BC-009",
+   "price": 5500,
+   "gluten": true,
+   "mods": [
+    "306bfcbe-06db-4e7e-98a8-277468c387f5"
+   ],
+   "desc": "Espresso + agua, el negro de la casa",
+   "printsLabel": true,
+   "empaque": "bebida",
+   "price16": null
+  },
+  {
+   "id": "31f4a0c0-018e-43d2-b923-826fcc436506",
+   "name": "Café con leche",
+   "catId": "156eede7-bf1c-48af-9efb-06c1eedeb22f",
+   "sub": "Caliente",
+   "sku": "BC-015",
+   "price": 4000,
+   "gluten": true,
+   "mods": [
+    "433fbea2-1e2b-4f56-a279-8c074ff7018e",
+    "306bfcbe-06db-4e7e-98a8-277468c387f5"
+   ],
+   "desc": "Espresso sencillo con leche caliente cremosa, el de siempre",
+   "printsLabel": true,
+   "empaque": "bebida",
+   "price16": null
+  },
+  {
+   "id": "d0a6e13c-d042-4f92-92cc-a926c0b80c32",
+   "name": "Café irlandés",
+   "catId": "156eede7-bf1c-48af-9efb-06c1eedeb22f",
+   "sub": "Caliente",
+   "sku": "BC-016",
+   "price": 16000,
+   "gluten": true,
+   "mods": [],
+   "desc": "Espresso doble con whisky, azúcar y agua caliente, coronado con cold foam.",
+   "printsLabel": true,
+   "empaque": "bebida",
+   "price16": null
+  },
+  {
+   "id": "62c8f4a1-cb14-45dc-b36b-06c34461fc3f",
+   "name": "Cappuccino",
+   "catId": "156eede7-bf1c-48af-9efb-06c1eedeb22f",
+   "sub": "Caliente",
+   "sku": "BC-006",
+   "price": 7000,
+   "gluten": true,
+   "mods": [
+    "433fbea2-1e2b-4f56-a279-8c074ff7018e",
+    "d0f24e2f-39dc-4c49-8a58-d1c14001fc58",
+    "306bfcbe-06db-4e7e-98a8-277468c387f5"
+   ],
+   "desc": "Espresso, leche y espuma, como debe ser",
+   "printsLabel": true,
+   "empaque": "bebida",
+   "price16": null
+  },
+  {
+   "id": "e719f646-f411-4a1b-a92e-339f8aef8566",
+   "name": "Chai latte",
+   "catId": "dcfc2cf2-a41b-4625-9cf1-e69a55bcaf38",
+   "sub": "Caliente",
+   "sku": "BC-004",
+   "price": 8000,
+   "gluten": true,
+   "mods": [
+    "433fbea2-1e2b-4f56-a279-8c074ff7018e"
+   ],
+   "desc": "Especias y leche, calientico el alma",
+   "printsLabel": true,
+   "empaque": "bebida",
+   "price16": null
+  },
+  {
+   "id": "835879e4-bb1a-4fda-bd0f-cce2ab5ffb4c",
+   "name": "Espresso",
+   "catId": "156eede7-bf1c-48af-9efb-06c1eedeb22f",
+   "sub": "Caliente",
+   "sku": "BC-001",
+   "price": 4000,
+   "gluten": true,
+   "mods": [
+    "306bfcbe-06db-4e7e-98a8-277468c387f5"
+   ],
+   "desc": "9g, puro y al grano",
+   "printsLabel": true,
+   "empaque": "bebida",
+   "price16": null
+  },
+  {
+   "id": "e5ea17e4-faeb-45c2-b1c1-b3cc15ba14df",
+   "name": "Espresso bombón",
+   "catId": "156eede7-bf1c-48af-9efb-06c1eedeb22f",
+   "sub": "Caliente",
+   "sku": "BC-014",
+   "price": 6500,
+   "gluten": true,
+   "mods": [
+    "306bfcbe-06db-4e7e-98a8-277468c387f5"
+   ],
+   "desc": "Espresso doble sobre leche condensada, dulce y en capas",
+   "printsLabel": true,
+   "empaque": "bebida",
+   "price16": null
+  },
+  {
+   "id": "1adbbbfc-2763-41de-bc15-36d24918f590",
+   "name": "Espresso doble",
+   "catId": "156eede7-bf1c-48af-9efb-06c1eedeb22f",
+   "sub": "Caliente",
+   "sku": "BC-002",
+   "price": 5500,
+   "gluten": true,
+   "mods": [
+    "306bfcbe-06db-4e7e-98a8-277468c387f5"
+   ],
+   "desc": "Doble shot pa'l que va con todo",
+   "printsLabel": true,
+   "empaque": "bebida",
+   "price16": null
+  },
+  {
+   "id": "166ece30-2bf4-452f-ac8d-2ad49cc35c56",
+   "name": "Latte",
+   "catId": "156eede7-bf1c-48af-9efb-06c1eedeb22f",
+   "sub": "Caliente",
+   "sku": "BC-007",
+   "price": 8000,
+   "gluten": true,
+   "mods": [
+    "433fbea2-1e2b-4f56-a279-8c074ff7018e",
+    "d0f24e2f-39dc-4c49-8a58-d1c14001fc58",
+    "306bfcbe-06db-4e7e-98a8-277468c387f5"
+   ],
+   "desc": "Suave, cremoso, pa' quedarse un rato",
+   "printsLabel": true,
+   "empaque": "bebida",
+   "price16": null
+  },
+  {
+   "id": "c0dcc875-0370-45e0-88b4-53cb462f22b5",
+   "name": "Milo caliente",
+   "catId": "dcfc2cf2-a41b-4625-9cf1-e69a55bcaf38",
+   "sub": "Caliente",
+   "sku": "SC-001",
+   "price": 7000,
+   "gluten": true,
+   "mods": [
+    "433fbea2-1e2b-4f56-a279-8c074ff7018e"
+   ],
+   "desc": "Milo con leche vaporizada",
+   "printsLabel": true,
+   "empaque": "bebida",
+   "price16": null
+  },
+  {
+   "id": "a6055c66-3c07-49b3-8336-628cbc7d7f4f",
+   "name": "Mocca",
+   "catId": "156eede7-bf1c-48af-9efb-06c1eedeb22f",
+   "sub": "Caliente",
+   "sku": "BC-008",
+   "price": 8500,
+   "gluten": true,
+   "mods": [
+    "433fbea2-1e2b-4f56-a279-8c074ff7018e",
+    "306bfcbe-06db-4e7e-98a8-277468c387f5"
+   ],
+   "desc": "Café con chocolate, el consentido",
+   "printsLabel": true,
+   "empaque": "bebida",
+   "price16": null
+  },
+  {
+   "id": "31006385-d7f8-4d07-8b22-617ee565ab79",
+   "name": "Tinto",
+   "catId": "156eede7-bf1c-48af-9efb-06c1eedeb22f",
+   "sub": "Caliente",
+   "sku": "BC-003",
+   "price": 3000,
+   "gluten": true,
+   "mods": [
+    "ac6d048a-71a9-4273-b5f2-939ecba834a8",
+    "306bfcbe-06db-4e7e-98a8-277468c387f5"
+   ],
+   "desc": "",
+   "printsLabel": true,
+   "empaque": "bebida",
+   "price16": null
+  },
+  {
+   "id": "8ae52e07-ee9a-48d4-876a-8f973469ac97",
+   "name": "Americano frío",
+   "catId": "156eede7-bf1c-48af-9efb-06c1eedeb22f",
+   "sub": "Frío",
+   "sku": "BF-006",
+   "price": 6000,
+   "gluten": true,
+   "mods": [
+    "e1364041-eaf2-41f7-8c38-937777daaf8d"
+   ],
+   "desc": "",
+   "printsLabel": true,
+   "empaque": "bebida",
+   "price16": null
+  },
+  {
+   "id": "cb977068-2713-4c36-98cd-aca2850f9a0a",
+   "name": "Café dalgona",
+   "catId": "156eede7-bf1c-48af-9efb-06c1eedeb22f",
+   "sub": "Frío",
+   "sku": "BF-008",
+   "price": 8800,
+   "gluten": true,
+   "mods": [
+    "433fbea2-1e2b-4f56-a279-8c074ff7018e",
+    "e1364041-eaf2-41f7-8c38-937777daaf8d"
+   ],
+   "desc": "Café batido y cremoso sobre leche fría con hielo",
+   "printsLabel": true,
+   "empaque": "bebida",
+   "price16": null
+  },
+  {
+   "id": "c68569c9-2768-460b-87a0-c0b689d1f0f5",
+   "name": "Chai latte frío",
+   "catId": "156eede7-bf1c-48af-9efb-06c1eedeb22f",
+   "sub": "Frío",
+   "sku": "BF-004",
+   "price": 8000,
+   "gluten": true,
+   "mods": [
+    "433fbea2-1e2b-4f56-a279-8c074ff7018e",
+    "e1364041-eaf2-41f7-8c38-937777daaf8d"
+   ],
+   "desc": "Té chai especiado sobre leche fría y hielo",
+   "printsLabel": true,
+   "empaque": "bebida",
+   "price16": null
+  },
+  {
+   "id": "4ed27555-9e6d-4300-8aa6-f132592dfddc",
+   "name": "Granizado de café",
+   "catId": "156eede7-bf1c-48af-9efb-06c1eedeb22f",
+   "sub": "Frío",
+   "sku": "BF-013",
+   "price": 10000,
+   "gluten": true,
+   "mods": [
+    "433fbea2-1e2b-4f56-a279-8c074ff7018e",
+    "e1364041-eaf2-41f7-8c38-937777daaf8d"
+   ],
+   "desc": "Espresso doble granizado con leche y hielo",
+   "printsLabel": true,
+   "empaque": "bebida",
+   "price16": null
+  },
+  {
+   "id": "72e3f19e-61be-480e-897c-4965fdbf50ac",
+   "name": "Latte frío",
+   "catId": "156eede7-bf1c-48af-9efb-06c1eedeb22f",
+   "sub": "Frío",
+   "sku": "BF-005",
+   "price": 8500,
+   "gluten": true,
+   "mods": [
+    "433fbea2-1e2b-4f56-a279-8c074ff7018e",
+    "e1364041-eaf2-41f7-8c38-937777daaf8d",
+    "c039e678-10bd-415e-b62d-ef5baafe52db"
+   ],
+   "desc": "",
+   "printsLabel": true,
+   "empaque": "bebida",
+   "price16": 10000
+  },
+  {
+   "id": "c158af31-d5ba-450c-9862-d0adce3d4567",
+   "name": "Latte frío caramelo",
+   "catId": "156eede7-bf1c-48af-9efb-06c1eedeb22f",
+   "sub": "Frío",
+   "sku": "BF-022",
+   "price": 10500,
+   "gluten": true,
+   "mods": [
+    "433fbea2-1e2b-4f56-a279-8c074ff7018e",
+    "e1364041-eaf2-41f7-8c38-937777daaf8d"
+   ],
+   "desc": "",
+   "printsLabel": true,
+   "empaque": "bebida",
+   "price16": 12000
+  },
+  {
+   "id": "ffb0c189-46c0-474a-aa28-d2d3bc68d197",
+   "name": "Latte frío de arándanos",
+   "catId": "156eede7-bf1c-48af-9efb-06c1eedeb22f",
+   "sub": "Frío",
+   "sku": "BF-012",
+   "price": 12000,
+   "gluten": true,
+   "mods": [
+    "433fbea2-1e2b-4f56-a279-8c074ff7018e",
+    "e1364041-eaf2-41f7-8c38-937777daaf8d"
+   ],
+   "desc": "Latte frío con base de leche condensada, syrup de arándanos y cold foam de arándanos",
+   "printsLabel": true,
+   "empaque": "bebida",
+   "price16": null
+  },
+  {
+   "id": "282bcc56-df29-41f9-9d82-1becfec523e6",
+   "name": "Latte frío vainilla",
+   "catId": "156eede7-bf1c-48af-9efb-06c1eedeb22f",
+   "sub": "Frío",
+   "sku": "BF-023",
+   "price": 10500,
+   "gluten": true,
+   "mods": [
+    "433fbea2-1e2b-4f56-a279-8c074ff7018e",
+    "e1364041-eaf2-41f7-8c38-937777daaf8d"
+   ],
+   "desc": "",
+   "printsLabel": true,
+   "empaque": "bebida",
+   "price16": 12000
+  },
+  {
+   "id": "4debf271-54c2-4771-8938-041348fd26e8",
+   "name": "Malteada de brownie",
+   "catId": "156eede7-bf1c-48af-9efb-06c1eedeb22f",
+   "sub": "Frío",
+   "sku": "BF-019",
+   "price": 10000,
+   "gluten": true,
+   "mods": [
+    "433fbea2-1e2b-4f56-a279-8c074ff7018e",
+    "e1364041-eaf2-41f7-8c38-937777daaf8d"
+   ],
+   "desc": "Malteada de brownie con leche y hielo",
+   "printsLabel": true,
+   "empaque": "bebida",
+   "price16": null
+  },
+  {
+   "id": "6471e732-879f-4ed7-aa57-f6fc269a6eea",
+   "name": "Malteada de café",
+   "catId": "156eede7-bf1c-48af-9efb-06c1eedeb22f",
+   "sub": "Frío",
+   "sku": "BF-016",
+   "price": 10000,
+   "gluten": true,
+   "mods": [
+    "433fbea2-1e2b-4f56-a279-8c074ff7018e",
+    "e1364041-eaf2-41f7-8c38-937777daaf8d"
+   ],
+   "desc": "Malteada de café con leche y hielo",
+   "printsLabel": true,
+   "empaque": "bebida",
+   "price16": null
+  },
+  {
+   "id": "13e7bf65-3b70-4d1e-a79a-50871da51c2a",
+   "name": "Malteada de frutos rojos",
+   "catId": "156eede7-bf1c-48af-9efb-06c1eedeb22f",
+   "sub": "Frío",
+   "sku": "BF-020",
+   "price": 10000,
+   "gluten": true,
+   "mods": [
+    "433fbea2-1e2b-4f56-a279-8c074ff7018e",
+    "e1364041-eaf2-41f7-8c38-937777daaf8d"
+   ],
+   "desc": "Malteada de frutos rojos con leche y hielo",
+   "printsLabel": true,
+   "empaque": "bebida",
+   "price16": null
+  },
+  {
+   "id": "6761259d-df29-44a9-959c-b3009bc5d0f7",
+   "name": "Malteada de maracuyá",
+   "catId": "156eede7-bf1c-48af-9efb-06c1eedeb22f",
+   "sub": "Frío",
+   "sku": "BF-021",
+   "price": 10000,
+   "gluten": true,
+   "mods": [
+    "433fbea2-1e2b-4f56-a279-8c074ff7018e",
+    "e1364041-eaf2-41f7-8c38-937777daaf8d"
+   ],
+   "desc": "Malteada de maracuyá con leche y hielo",
+   "printsLabel": true,
+   "empaque": "bebida",
+   "price16": null
+  },
+  {
+   "id": "f6f75a1a-0f9b-468a-9869-5538a58c5d56",
+   "name": "Malteada de piña colada",
+   "catId": "156eede7-bf1c-48af-9efb-06c1eedeb22f",
+   "sub": "Frío",
+   "sku": "BF-018",
+   "price": 10000,
+   "gluten": true,
+   "mods": [
+    "433fbea2-1e2b-4f56-a279-8c074ff7018e",
+    "e1364041-eaf2-41f7-8c38-937777daaf8d"
+   ],
+   "desc": "Malteada de piña colada con leche y hielo",
+   "printsLabel": true,
+   "empaque": "bebida",
+   "price16": null
+  },
+  {
+   "id": "0c1433a9-43ae-4529-bfc0-85d8ab224f7d",
+   "name": "Matcha latte",
+   "catId": "dcfc2cf2-a41b-4625-9cf1-e69a55bcaf38",
+   "sub": "Frío",
+   "sku": "BF-015",
+   "price": 10000,
+   "gluten": true,
+   "mods": [
+    "433fbea2-1e2b-4f56-a279-8c074ff7018e",
+    "e1364041-eaf2-41f7-8c38-937777daaf8d"
+   ],
+   "desc": "Matcha batido sobre leche fría con leche condensada y hielo",
+   "printsLabel": true,
+   "empaque": "bebida",
+   "price16": 11500
+  },
+  {
+   "id": "d3154cac-be15-40d1-b5e4-f50830991df7",
+   "name": "Milo frío",
+   "catId": "dcfc2cf2-a41b-4625-9cf1-e69a55bcaf38",
+   "sub": "Frío",
+   "sku": "BC-011",
+   "price": 8500,
+   "gluten": true,
+   "mods": [
+    "433fbea2-1e2b-4f56-a279-8c074ff7018e",
+    "e1364041-eaf2-41f7-8c38-937777daaf8d"
+   ],
+   "desc": "Milo con leche fría y hielo",
+   "printsLabel": true,
+   "empaque": "bebida",
+   "price16": 10000
+  },
+  {
+   "id": "a95c6865-1e27-4b07-832b-4e7fde27c854",
+   "name": "Tinto cereza",
+   "catId": "156eede7-bf1c-48af-9efb-06c1eedeb22f",
+   "sub": "Frío",
+   "sku": "BF-010",
+   "price": 10000,
+   "gluten": true,
+   "mods": [
+    "e1364041-eaf2-41f7-8c38-937777daaf8d"
+   ],
+   "desc": "Cold brew con soda, syrup de cereza y un toque de limón",
+   "printsLabel": true,
+   "empaque": "bebida",
+   "price16": null
+  },
+  {
+   "id": "1755b5d0-a318-4081-b007-8a0dd71a613c",
+   "name": "Tinto ginger",
+   "catId": "156eede7-bf1c-48af-9efb-06c1eedeb22f",
+   "sub": "Frío",
+   "sku": "BF-007",
+   "price": 8500,
+   "gluten": true,
+   "mods": [
+    "e1364041-eaf2-41f7-8c38-937777daaf8d"
+   ],
+   "desc": "Espresso sobre ginger ale con hielo",
+   "printsLabel": true,
+   "empaque": "bebida",
+   "price16": null
+  },
+  {
+   "id": "52044b22-2d4c-42fc-8856-a4b08438e7bf",
+   "name": "Tinto lichi",
+   "catId": "156eede7-bf1c-48af-9efb-06c1eedeb22f",
+   "sub": "Frío",
+   "sku": "BF-011",
+   "price": 10000,
+   "gluten": true,
+   "mods": [
+    "e1364041-eaf2-41f7-8c38-937777daaf8d"
+   ],
+   "desc": "Cold brew con soda, syrup de lichi y un toque de limón",
+   "printsLabel": true,
+   "empaque": "bebida",
+   "price16": null
+  },
+  {
+   "id": "72384efc-e770-43a1-a1ff-2a75e1b3d60c",
+   "name": "Tinto tamarindo",
+   "catId": "156eede7-bf1c-48af-9efb-06c1eedeb22f",
+   "sub": "Frío",
+   "sku": "BF-017",
+   "price": 10000,
+   "gluten": true,
+   "mods": [
+    "e1364041-eaf2-41f7-8c38-937777daaf8d"
+   ],
+   "desc": "Cold brew con tamarindo",
+   "printsLabel": true,
+   "empaque": "bebida",
+   "price16": null
+  },
+  {
+   "id": "f60ec1d5-3ba7-4379-825c-839de9cc3460",
+   "name": "Tinto tónico",
+   "catId": "156eede7-bf1c-48af-9efb-06c1eedeb22f",
+   "sub": "Frío",
+   "sku": "BF-009",
+   "price": 12000,
+   "gluten": true,
+   "mods": [
+    "e1364041-eaf2-41f7-8c38-937777daaf8d"
+   ],
+   "desc": "Espresso sobre agua tónica con hielo",
+   "printsLabel": true,
+   "empaque": "bebida",
+   "price16": null
+  },
+  {
+   "id": "28268502-4cf3-425a-8d5f-db43f6588639",
+   "name": "Kombucha Flor",
+   "catId": "dcfc2cf2-a41b-4625-9cf1-e69a55bcaf38",
+   "sub": "Kombucha",
+   "sku": "BE-005",
+   "price": 8500,
+   "gluten": true,
+   "mods": [],
+   "desc": "Kombucha DAR sabor flor. Bebida fermentada artesanal a base de té y panela, en lugar del azúcar blanco tradicional.",
+   "printsLabel": false,
+   "empaque": null,
+   "price16": null
+  },
+  {
+   "id": "4f869095-d9cb-4133-9c9b-48cdd0b8e4cd",
+   "name": "Kombucha Fresa",
+   "catId": "dcfc2cf2-a41b-4625-9cf1-e69a55bcaf38",
+   "sub": "Kombucha",
+   "sku": "BE-007",
+   "price": 8500,
+   "gluten": true,
+   "mods": [],
+   "desc": "Kombucha DAR sabor fresa. Bebida fermentada artesanal a base de té y panela, en lugar del azúcar blanco tradicional.",
+   "printsLabel": false,
+   "empaque": null,
+   "price16": null
+  },
+  {
+   "id": "57e837a7-f7b9-46fe-89fc-551c5033ed8f",
+   "name": "Kombucha Maíz y canela",
+   "catId": "dcfc2cf2-a41b-4625-9cf1-e69a55bcaf38",
+   "sub": "Kombucha",
+   "sku": "BE-006",
+   "price": 8500,
+   "gluten": true,
+   "mods": [],
+   "desc": "Kombucha DAR sabor maíz y canela. Bebida fermentada artesanal a base de té y panela, en lugar del azúcar blanco tradicional.",
+   "printsLabel": false,
+   "empaque": null,
+   "price16": null
+  },
+  {
+   "id": "3ba3d743-5d40-4ed3-b8fc-45cbd37264ad",
+   "name": "Kombucha Maracuyá",
+   "catId": "dcfc2cf2-a41b-4625-9cf1-e69a55bcaf38",
+   "sub": "Kombucha",
+   "sku": "BE-003",
+   "price": 8500,
+   "gluten": true,
+   "mods": [],
+   "desc": "Kombucha DAR sabor maracuyá. Bebida fermentada artesanal a base de té y panela, en lugar del azúcar blanco tradicional.",
+   "printsLabel": false,
+   "empaque": null,
+   "price16": null
+  },
+  {
+   "id": "8645cc7e-454e-4308-ae95-3a9e26de8fa7",
+   "name": "Kombucha Natural",
+   "catId": "dcfc2cf2-a41b-4625-9cf1-e69a55bcaf38",
+   "sub": "Kombucha",
+   "sku": "BE-004",
+   "price": 8500,
+   "gluten": true,
+   "mods": [],
+   "desc": "Kombucha DAR sabor natural. Bebida fermentada artesanal a base de té y panela, en lugar del azúcar blanco tradicional.",
+   "printsLabel": false,
+   "empaque": null,
+   "price16": null
+  },
+  {
+   "id": "4bff037d-bb5d-455b-a020-4c7821cb1847",
+   "name": "Agua 600 ml",
+   "catId": "dcfc2cf2-a41b-4625-9cf1-e69a55bcaf38",
+   "sub": "Envasadas",
+   "sku": "BE-001",
+   "price": 3500,
+   "gluten": true,
+   "mods": [],
+   "desc": "Agua pura en botella de 600 ml",
+   "printsLabel": false,
+   "empaque": null,
+   "price16": null
+  },
+  {
+   "id": "b3ecbbd7-0a22-4d0e-a063-c141aeec4ea8",
+   "name": "Bretaña",
+   "catId": "dcfc2cf2-a41b-4625-9cf1-e69a55bcaf38",
+   "sub": "Envasadas",
+   "sku": "BE-002",
+   "price": 3500,
+   "gluten": true,
+   "mods": [],
+   "desc": "Soda Bretaña fría",
+   "printsLabel": false,
+   "empaque": null,
+   "price16": null
+  },
+  {
+   "id": "3c0dbcf7-ab30-46b8-928f-cb98aabaf5c5",
+   "name": "Coca-Cola 400 ml",
+   "catId": "dcfc2cf2-a41b-4625-9cf1-e69a55bcaf38",
+   "sub": "Envasadas",
+   "sku": "BE-011",
+   "price": 4500,
+   "gluten": true,
+   "mods": [],
+   "desc": "Coca-Cola en botella de 400 ml",
+   "printsLabel": false,
+   "empaque": null,
+   "price16": null
+  },
+  {
+   "id": "238356a5-90a8-4c0b-8c7e-056cc871d5b1",
+   "name": "Gatorade",
+   "catId": "dcfc2cf2-a41b-4625-9cf1-e69a55bcaf38",
+   "sub": "Envasadas",
+   "sku": "BE-012",
+   "price": 5500,
+   "gluten": true,
+   "mods": [],
+   "desc": "Gatorade (sabores surtidos)",
+   "printsLabel": false,
+   "empaque": null,
+   "price16": null
+  },
+  {
+   "id": "ed248dfe-4451-43b6-ab67-0cfed3eeafd9",
+   "name": "Ginger Ale Canada Dry",
+   "catId": "dcfc2cf2-a41b-4625-9cf1-e69a55bcaf38",
+   "sub": "Envasadas",
+   "sku": "BE-008",
+   "price": 4000,
+   "gluten": true,
+   "mods": [],
+   "desc": "Ginger ale en botella de 400 ml",
+   "printsLabel": false,
+   "empaque": null,
+   "price16": null
+  },
+  {
+   "id": "9505dc46-a501-4523-808b-5e1ab992795a",
+   "name": "Ginger Postobón",
+   "catId": "dcfc2cf2-a41b-4625-9cf1-e69a55bcaf38",
+   "sub": "Envasadas",
+   "sku": "BE-009",
+   "price": 3500,
+   "gluten": true,
+   "mods": [],
+   "desc": "Ginger ale Postobón 10 oz (botella retornable)",
+   "printsLabel": false,
+   "empaque": null,
+   "price16": null
+  },
+  {
+   "id": "13153342-a10e-4c62-840e-a9546764d1fa",
+   "name": "Pony Malta",
+   "catId": "dcfc2cf2-a41b-4625-9cf1-e69a55bcaf38",
+   "sub": "Envasadas",
+   "sku": "BE-014",
+   "price": 4000,
+   "gluten": true,
+   "mods": [],
+   "desc": "Pony Malta en botella PET",
+   "printsLabel": false,
+   "empaque": null,
+   "price16": null
+  },
+  {
+   "id": "83627e94-bec5-425e-89b5-ccb8e149bdf6",
+   "name": "Red Bull",
+   "catId": "dcfc2cf2-a41b-4625-9cf1-e69a55bcaf38",
+   "sub": "Envasadas",
+   "sku": "BE-013",
+   "price": 10000,
+   "gluten": true,
+   "mods": [],
+   "desc": "Red Bull en lata de 250 ml",
+   "printsLabel": false,
+   "empaque": null,
+   "price16": null
+  },
+  {
+   "id": "8bd640ed-3326-44de-9bb0-0c899003a7ce",
+   "name": "Jugo de fresa",
+   "catId": "dcfc2cf2-a41b-4625-9cf1-e69a55bcaf38",
+   "sub": "Jugos",
+   "sku": "JU-006",
+   "price": 7000,
+   "gluten": true,
+   "mods": [
+    "f46897c2-704a-4b64-9dfc-f201ed1a8d8b",
+    "e1364041-eaf2-41f7-8c38-937777daaf8d"
+   ],
+   "desc": "Jugo natural de fresa, en agua o en leche · 12 oz",
+   "printsLabel": true,
+   "empaque": "bebida",
+   "price16": null
+  },
+  {
+   "id": "b6b17bd4-ff9a-4a15-bbda-ccd0469d897d",
+   "name": "Jugo de guanábana",
+   "catId": "dcfc2cf2-a41b-4625-9cf1-e69a55bcaf38",
+   "sub": "Jugos",
+   "sku": "JU-003",
+   "price": 7000,
+   "gluten": true,
+   "mods": [
+    "f46897c2-704a-4b64-9dfc-f201ed1a8d8b",
+    "e1364041-eaf2-41f7-8c38-937777daaf8d"
+   ],
+   "desc": "Jugo natural de guanábana, en agua o en leche · 12 oz",
+   "printsLabel": true,
+   "empaque": "bebida",
+   "price16": null
+  },
+  {
+   "id": "44f627ca-ee23-40d1-9a19-00a72800a655",
+   "name": "Jugo de maracumango",
+   "catId": "dcfc2cf2-a41b-4625-9cf1-e69a55bcaf38",
+   "sub": "Jugos",
+   "sku": "JU-007",
+   "price": 8000,
+   "gluten": true,
+   "mods": [
+    "f46897c2-704a-4b64-9dfc-f201ed1a8d8b",
+    "e1364041-eaf2-41f7-8c38-937777daaf8d"
+   ],
+   "desc": "Jugo natural de maracuyá y mango, en agua o en leche · 12 oz",
+   "printsLabel": true,
+   "empaque": "bebida",
+   "price16": null
+  },
+  {
+   "id": "991d38f5-e445-40c6-8335-8166681352cb",
+   "name": "Jugo de mora",
+   "catId": "dcfc2cf2-a41b-4625-9cf1-e69a55bcaf38",
+   "sub": "Jugos",
+   "sku": "JU-001",
+   "price": 7000,
+   "gluten": true,
+   "mods": [
+    "f46897c2-704a-4b64-9dfc-f201ed1a8d8b",
+    "e1364041-eaf2-41f7-8c38-937777daaf8d"
+   ],
+   "desc": "Jugo natural de mora, en agua o en leche · 12 oz",
+   "printsLabel": true,
+   "empaque": "bebida",
+   "price16": null
+  },
+  {
+   "id": "3ae263df-b94a-4892-9e56-c283258420dc",
+   "name": "Jugo de uva",
+   "catId": "dcfc2cf2-a41b-4625-9cf1-e69a55bcaf38",
+   "sub": "Jugos",
+   "sku": "JU-002",
+   "price": 7000,
+   "gluten": true,
+   "mods": [
+    "f46897c2-704a-4b64-9dfc-f201ed1a8d8b",
+    "e1364041-eaf2-41f7-8c38-937777daaf8d"
+   ],
+   "desc": "Jugo natural de uva, en agua o en leche · 12 oz",
+   "printsLabel": true,
+   "empaque": "bebida",
+   "price16": null
+  }
+ ],
+ "modGroups": {
+  "f46897c2-704a-4b64-9dfc-f201ed1a8d8b": {
+   "id": "f46897c2-704a-4b64-9dfc-f201ed1a8d8b",
+   "name": "Base",
+   "type": "single",
+   "required": true,
+   "options": [
+    {
+     "name": "En agua",
+     "delta": 0
+    },
+    {
+     "name": "En leche",
+     "delta": 1000,
+     "recipe": [
+      {
+       "name": "Leche entera Gran Vía (bolsa 900 ml)",
+       "qty": 200,
+       "unit": "ml"
+      }
+     ]
+    }
+   ]
+  },
+  "433fbea2-1e2b-4f56-a279-8c074ff7018e": {
+   "id": "433fbea2-1e2b-4f56-a279-8c074ff7018e",
+   "name": "Leche",
+   "type": "single",
+   "required": true,
+   "options": [
+    {
+     "name": "Entera",
+     "delta": 0
+    },
+    {
+     "name": "Deslactosada",
+     "delta": 0,
+     "recipe": [
+      {
+       "name": "Leche deslactosada Gran Vía (bolsa 900 ml)",
+       "qty": 1,
+       "unit": "ml",
+       "reemplaza": "Leche entera Gran Vía (bolsa 900 ml)"
+      }
+     ]
+    }
+   ]
+  },
+  "f868e166-254f-4547-b20f-88900b3ba4ce": {
+   "id": "f868e166-254f-4547-b20f-88900b3ba4ce",
+   "name": "Sabor",
+   "type": "single",
+   "required": true,
+   "options": [
+    {
+     "name": "Pollo con champiñones",
+     "delta": 0
+    },
+    {
+     "name": "Pollo con mazorca",
+     "delta": 0
+    }
+   ]
+  },
+  "e1364041-eaf2-41f7-8c38-937777daaf8d": {
+   "id": "e1364041-eaf2-41f7-8c38-937777daaf8d",
+   "name": "Tamaño",
+   "type": "single",
+   "required": false,
+   "options": [
+    {
+     "name": "12 oz",
+     "delta": 0
+    },
+    {
+     "name": "16 oz",
+     "delta": 1500,
+     "recipe": [
+      {
+       "name": "Leche entera Gran Vía (bolsa 900 ml)",
+       "qty": 1.33,
+       "unit": "ml",
+       "reemplaza": "Leche entera Gran Vía (bolsa 900 ml)"
+      },
+      {
+       "name": "Leche deslactosada Gran Vía (bolsa 900 ml)",
+       "qty": 1.33,
+       "unit": "ml",
+       "reemplaza": "Leche deslactosada Gran Vía (bolsa 900 ml)"
+      },
+      {
+       "name": "Hielo",
+       "qty": 1.33,
+       "unit": "g",
+       "reemplaza": "Hielo"
+      },
+      {
+       "name": "Milo",
+       "qty": 1.33,
+       "unit": "g",
+       "reemplaza": "Milo"
+      },
+      {
+       "name": "Canada Dry Ginger Ale (botella 400 ml)",
+       "qty": 1.33,
+       "unit": "und",
+       "reemplaza": "Canada Dry Ginger Ale (botella 400 ml)"
+      },
+      {
+       "name": "Agua tónica Mil 976 OCEAN (botella 207 ml)",
+       "qty": 1.33,
+       "unit": "und",
+       "reemplaza": "Agua tónica Mil 976 OCEAN (botella 207 ml)"
+      },
+      {
+       "name": "Crema para batir Rich's Whip Topping (litro)",
+       "qty": 1.25,
+       "unit": "ml",
+       "reemplaza": "Crema para batir Rich's Whip Topping (litro)"
+      },
+      {
+       "name": "Friopak Bretaña",
+       "qty": 1.33,
+       "unit": "und",
+       "reemplaza": "Friopak Bretaña"
+      },
+      {
+       "name": "Vaso PET 16 oz",
+       "qty": 1,
+       "unit": "und",
+       "reemplaza": "Vaso PET 12 oz"
+      },
+      {
+       "name": "Cold foam tradicional",
+       "qty": 1.333,
+       "unit": "g",
+       "reemplaza": "Cold foam tradicional"
+      },
+      {
+       "name": "Cold foam de arándanos",
+       "qty": 1.333,
+       "unit": "g",
+       "reemplaza": "Cold foam de arándanos"
+      }
+     ]
+    }
+   ]
+  },
+  "d0f24e2f-39dc-4c49-8a58-d1c14001fc58": {
+   "id": "d0f24e2f-39dc-4c49-8a58-d1c14001fc58",
+   "name": "Sabor extra",
+   "type": "single",
+   "required": false,
+   "options": [
+    {
+     "name": "Vainilla",
+     "delta": 0,
+     "recipe": [
+      {
+       "name": "Syrup de vainilla Monin (botella 750 ml)",
+       "qty": 20,
+       "unit": "ml"
+      }
+     ]
+    },
+    {
+     "name": "Caramelo",
+     "delta": 0,
+     "recipe": [
+      {
+       "name": "Syrup de caramelo Monin (botella 750 ml)",
+       "qty": 20,
+       "unit": "ml"
+      }
+     ]
+    }
+   ]
+  },
+  "c039e678-10bd-415e-b62d-ef5baafe52db": {
+   "id": "c039e678-10bd-415e-b62d-ef5baafe52db",
+   "name": "Sabor extra frío",
+   "type": "single",
+   "required": false,
+   "options": [
+    {
+     "name": "Chocolate",
+     "delta": 0
+    }
+   ]
+  },
+  "ac6d048a-71a9-4273-b5f2-939ecba834a8": {
+   "id": "ac6d048a-71a9-4273-b5f2-939ecba834a8",
+   "name": "Precio especial",
+   "type": "single",
+   "required": false,
+   "options": [
+    {
+     "name": "Precio grupo (−$1.000)",
+     "delta": -1000
+    }
+   ]
+  },
+  "306bfcbe-06db-4e7e-98a8-277468c387f5": {
+   "id": "306bfcbe-06db-4e7e-98a8-277468c387f5",
+   "name": "Café de la mañana",
+   "type": "single",
+   "required": false,
+   "options": [
+    {
+     "name": "Antes de las 9",
+     "delta": -1000
+    }
+   ]
+  }
+ }
+}

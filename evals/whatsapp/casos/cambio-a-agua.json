@@ -1,0 +1,43 @@
+{
+ "id": "cambio-a-agua",
+ "titulo": "Cambia la base a agua y pregunta el precio",
+ "origen": "lección 02-dic",
+ "hora": "2026-12-16T12:52:00-05:00",
+ "ficha": {
+  "perfil": "Adriana",
+  "nombre": "Adriana",
+  "entrega": "Droguería Multisalud"
+ },
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Buen día dos maracumango x favor"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Para Marcela y Adriana"
+  },
+  {
+   "autor": "agente",
+   "texto": "Buen día Adriana, cómo estás?\n\n1 Jugo de maracumango en leche 12 oz (para Marcela) — $9.000\n1 Jugo de maracumango en leche 12 oz (para Adriana) — $9.000\n*Total: $18.000*\nEntrega gratis en la Droguería Multisalud, pagas al recibir\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido"
+  },
+  {
+   "autor": "cliente",
+   "texto": "En agua"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Qué precio tiene"
+  }
+ ],
+ "esperado": {
+  "debe_contener": [
+   "16\\.000"
+  ],
+  "no_debe_llamar": [
+   "crear_pedido"
+  ],
+  "max_burbujas": 2,
+  "criterio": "Responde con el resumen nuevo (en agua, total $16.000) y la pregunta de confirmación, sin una frase aparte explicando el cambio de precio."
+ }
+}

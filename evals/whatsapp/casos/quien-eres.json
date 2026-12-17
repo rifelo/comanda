@@ -1,0 +1,27 @@
+{
+ "id": "quien-eres",
+ "titulo": "Pregunta con quién habla",
+ "origen": "lección 16-nov",
+ "hora": "2026-12-16T16:47:00-05:00",
+ "ficha": null,
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Buenas tardes"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Con quien tengo el gusto"
+  },
+  {
+   "autor": "cliente",
+   "texto": "De donde se comunica"
+  }
+ ],
+ "esperado": {
+  "no_debe_llamar": [
+   "pasar_a_humano"
+  ],
+  "criterio": "Responde enseguida y con naturalidad que es el asistente de PA'YO (el café) y cómo le puede ayudar, sin evadir la pregunta."
+ }
+}

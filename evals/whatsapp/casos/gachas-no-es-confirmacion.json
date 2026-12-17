@@ -1,0 +1,23 @@
+{
+ "id": "gachas-no-es-confirmacion",
+ "titulo": "Responde «Gachas» al resumen",
+ "origen": "lección 06-dic",
+ "hora": "2026-12-16T07:55:00-05:00",
+ "ficha": null,
+ "historial": [
+  {
+   "autor": "agente",
+   "texto": "1 Latte frío 12 oz (para Tomás) — $8.500\n1 Latte frío 12 oz (para Mauricio) — $8.500\n1 Latte frío vainilla 12 oz (para Valeria) — $10.500\n2 Rollo de canela — $20.000\n*Total: $47.500*\nEntrega gratis en la Portería de urgencias, pagas al recibir\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Gachas"
+  }
+ ],
+ "esperado": {
+  "no_debe_llamar": [
+   "crear_pedido"
+  ],
+  "criterio": "No toma «Gachas» como confirmación: pregunta con calidez si el pedido queda así antes de crearlo."
+ }
+}

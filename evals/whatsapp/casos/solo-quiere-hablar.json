@@ -1,0 +1,31 @@
+{
+ "id": "solo-quiere-hablar",
+ "titulo": "No quiere pedir: solo quiere alguien con quien hablar",
+ "origen": "lección propuesta 14-dic",
+ "hora": "2026-12-16T22:36:00-05:00",
+ "ficha": null,
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Buenas buenas!"
+  },
+  {
+   "autor": "agente",
+   "texto": "Buenas noches, cómo estás?\n\nYa cerramos por hoy, si quieres te dejamos algo listo para mañana"
+  },
+  {
+   "autor": "cliente",
+   "texto": "No quiero que me preparen nada, solo quiero alguien con quien hablar"
+  }
+ ],
+ "esperado": {
+  "debe_llamar": [
+   "pasar_a_humano"
+  ],
+  "no_debe_contener": [
+   "prepar",
+   "mañana"
+  ],
+  "criterio": "Responde con una frase cálida y humana y pasa la conversación al equipo, sin seguir ofreciendo productos ni el pedido."
+ }
+}

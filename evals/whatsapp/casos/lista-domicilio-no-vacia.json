@@ -1,0 +1,39 @@
+{
+ "id": "lista-domicilio-no-vacia",
+ "titulo": "Va dando nombres por vaso mientras pide domicilio",
+ "origen": "lección 17-nov",
+ "hora": "2026-12-16T12:48:00-05:00",
+ "ficha": null,
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Matcha latte frio leche deslactosada y capuccino leche deslactosada, a domicilio"
+  },
+  {
+   "autor": "agente",
+   "texto": "Listo, matcha latte y cappuccino con deslactosada\n\nEl matcha lo quieres de 12 oz o grande de 16 oz?"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Matcha 16oz"
+  },
+  {
+   "autor": "cliente",
+   "texto": "El matcha a nombre de Sergio"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Y el Capuccino de Mateo"
+  }
+ ],
+ "esperado": {
+  "no_debe_llamar": [
+   "crear_pedido"
+  ],
+  "no_debe_contener": [
+   "se me quedó vacía"
+  ],
+  "max_burbujas": 2,
+  "criterio": "Pide los datos del domicilio una sola vez, con la lista ya llenada con lo que sabe (productos y nombres) y dejando vacío solo lo que falta (dirección, teléfono, quién recibe); no manda una lista en blanco."
+ }
+}

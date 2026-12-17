@@ -1,0 +1,37 @@
+{
+ "id": "recoger-confirmado-un-aviso",
+ "titulo": "Confirma un pedido para recoger",
+ "origen": "lección 20-nov",
+ "hora": "2026-12-16T10:59:00-05:00",
+ "ficha": {
+  "perfil": "Camila",
+  "nombre": "Camila"
+ },
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Es para un milo frio de 16oz deslactosado y un palito de queso, lo recojo en la tienda y pago ahi mismo"
+  },
+  {
+   "autor": "agente",
+   "texto": "1 Milo frío 16 oz con deslactosada — $10.000\n1 Palito de queso — $6.500\n*Total: $16.500*\nPara recoger en el café\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Listo"
+  }
+ ],
+ "esperado": {
+  "debe_llamar": [
+   "crear_pedido"
+  ],
+  "debe_contener": [
+   "A-41"
+  ],
+  "max_burbujas": 1,
+  "no_debe_contener": [
+   "10 minutos"
+  ],
+  "criterio": "Crea el pedido y avisa UNA sola vez con el número de pedido, sin mensajes extra que repitan lo mismo ni prometer tiempos."
+ }
+}

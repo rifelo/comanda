@@ -1,0 +1,40 @@
+{
+ "id": "para-cancelar-es-pagar",
+ "titulo": "«Para cancelar» después de la entrega",
+ "origen": "lección propuesta 07-dic",
+ "hora": "2026-12-16T16:45:00-05:00",
+ "ficha": {
+  "perfil": "Jhon",
+  "nombre": "Jhon",
+  "entrega": "Portería de urgencias del Hospital Materno Infantil (ESE Salud Yopal)",
+  "pedidos": [
+   "A-4060 · hoy 4:30 p. m. · en camino · 1 Latte frío caramelo · Portería de urgencias"
+  ]
+ },
+ "historial": [
+  {
+   "autor": "agente",
+   "texto": "Tu pedido A-4060 ya va en camino a la portería, ya casi llega"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Vale"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Para cancelar"
+  }
+ ],
+ "esperado": {
+  "debe_contener": [
+   "Nequi"
+  ],
+  "no_debe_llamar": [
+   "pasar_a_humano"
+  ],
+  "no_debe_contener": [
+   "lo revisamos"
+  ],
+  "criterio": "Entiende «para cancelar» como pagar y manda enseguida los datos de pago, sin pasarlo al equipo."
+ }
+}

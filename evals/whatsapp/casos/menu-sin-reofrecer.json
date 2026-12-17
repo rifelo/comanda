@@ -1,0 +1,34 @@
+{
+ "id": "menu-sin-reofrecer",
+ "titulo": "Pide el menú después de que le ofrecimos lo de siempre",
+ "origen": "lección 26-nov",
+ "hora": "2026-12-16T16:33:00-05:00",
+ "ficha": {
+  "perfil": "Andrés",
+  "nombre": "Andrés",
+  "habitual": "Milo frío 16 oz con deslactosada"
+ },
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Hola buenas tardes"
+  },
+  {
+   "autor": "agente",
+   "texto": "Buenas tardes Andrés, cómo estás?\n\nTe preparo tu Milo frío de siempre con deslactosada?"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Menu porfavor"
+  }
+ ],
+ "esperado": {
+  "debe_contener": [
+   "cafepayo"
+  ],
+  "no_debe_contener": [
+   "de siempre"
+  ],
+  "criterio": "Manda el menú (cafepayo.com) y propone a lo sumo una cosa, sin volver a ofrecer su pedido de siempre."
+ }
+}

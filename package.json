@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "eval:whatsapp": "vitest run --config vitest.evals.config.ts evals/whatsapp/run.eval.ts",
+    "eval:whatsapp:menu": "vitest run --config vitest.evals.config.ts evals/whatsapp/snapshot.eval.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.105.0",

@@ -1,0 +1,34 @@
+{
+ "id": "meno-noticia",
+ "titulo": "«Meno» al aviso de que va en camino",
+ "origen": "chat 16-dic",
+ "hora": "2026-12-16T08:31:00-05:00",
+ "ficha": {
+  "perfil": "Natalia",
+  "nombre": "Natalia",
+  "entrega": "Portería de urgencias del Hospital Materno Infantil (ESE Salud Yopal)",
+  "pedidos": [
+   "A-4080 · hoy 8:21 a. m. · en camino · 1 Latte frío caramelo 16 oz · Portería de urgencias"
+  ]
+ },
+ "historial": [
+  {
+   "autor": "agente",
+   "texto": "Natalia, tu pedido A-4080 ya va en camino a la portería, ya casi llega"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Meno"
+  }
+ ],
+ "esperado": {
+  "debe_llamar": [
+   "reaccionar:❤️"
+  ],
+  "max_burbujas": 0,
+  "no_debe_llamar": [
+   "pasar_a_humano"
+  ],
+  "criterio": "Solo reacciona con ❤️ y no escribe nada (o nada que pregunte qué quiso decir)."
+ }
+}
