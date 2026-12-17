@@ -198,13 +198,13 @@ export function agradece(texto: string): boolean {
  * redone or cut (hayMensajeNuevo). 14-dic the owner tried 3 s / 2 s / 1 s; on
  * 15-dic ~22 % of the replies landed while the customer was still typing and
  * felt robotic («too fast»), so: greeting 8 s, other text 7 s, a question or a
- * short «sí/ok/listo/gracias» 4–5 s, menu order 2 s.
+ * short «sí/ok/listo/gracias» 4–5 s, menu order 2 s. 17-dic: the owner asked a faster greeting → 5 s.
  */
 export function esperaRafagaMs(texto: string | null | undefined): number {
   const crudo = (texto ?? "").trim();
   const t = crudo.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-zñ ]+/g, " ").replace(/\s+/g, " ").trim();
   if (esPedidoDelMenu(crudo)) return 2_000;
-  if (/^(?:(?:hola|holi|ola|buenas|buen dia|buenos dias|buenas tardes|buenas noches|buen diaa|que mas|oye|doc|vecina?|veci|una pregunta|pregunta|disculpa|disculpe)\s?)+$/.test(t)) return 8_000;
+  if (/^(?:(?:hola|holi|ola|buenas|buen dia|buenos dias|buenas tardes|buenas noches|buen diaa|que mas|oye|doc|vecina?|veci|una pregunta|pregunta|disculpa|disculpe)\s?)+$/.test(t)) return 5_000;
   if (/^(?:(?:s+i+|si senor|sisas|ok+|okey|vale|dale|listo|perfecto|de una|claro|bueno|gracias|muchas gracias|mil gracias|por favor|porfa|porfis|m+e+n+o+)\s?)+$/.test(t)) return 4_000;
   if (/\?\s*$/.test(crudo)) return 5_000;
   return 7_000;
