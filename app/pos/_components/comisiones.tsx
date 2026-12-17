@@ -231,7 +231,16 @@ function DetalleSemana({ lunes }: { lunes: string }) {
             {d.detalle.pedidos.map((p) => (
               <div key={p.id} className="tr">
                 <span className="vt-com-when">{fecha(p.fecha)} · {hora(p.at)}</span>
-                <span className="grow">{p.folio ? `${p.folio} · ` : ""}{p.productos.join(", ")}</span>
+                <span className="grow vt-com-ped">
+                  {p.folio && <b>{p.folio}</b>}
+                  <span className="vt-com-items">
+                    {(p.items?.length ? p.items : p.productos.map((n) => ({ nombre: n, qty: 1, tipo: "torta" as const }))).map((it, i) => (
+                      <span key={i} className={"vt-com-item" + (it.tipo ? ` ${it.tipo}` : "")}>
+                        {it.qty > 1 ? `${it.qty}× ` : ""}{it.nombre}
+                      </span>
+                    ))}
+                  </span>
+                </span>
                 <span className="ui-money">{money(p.monto)}</span>
               </div>
             ))}
