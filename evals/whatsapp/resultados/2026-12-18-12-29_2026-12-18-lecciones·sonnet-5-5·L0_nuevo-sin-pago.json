@@ -1,0 +1,61 @@
+{
+ "modelo": "claude-sonnet-5-5",
+ "version": "2026-12-18-lecciones·sonnet-5-5·L0",
+ "veces": 3,
+ "total": 1,
+ "casos": [
+  {
+   "id": "nuevo-sin-pago-en-resumen",
+   "titulo": "Cliente nuevo que no ha dicho cómo paga: el resumen no dice «pagas al recibir»",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "Listo Mateo, ya lo armamos. Latte frío de 16 oz con leche entera: $10.000\n\nLatte frío de 16 oz con leche entera — $10.000\n*Total: $10.000*\nPara entregar en la Portería de urgencias del Hospital Materno Infantil, sin costo\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido",
+     "burbujas": [
+      "Listo Mateo, ya lo armamos. Latte frío de 16 oz con leche entera: $10.000",
+      "Latte frío de 16 oz con leche entera — $10.000\n*Total: $10.000*\nPara entregar en la Portería de urgencias del Hospital Materno Infantil, sin costo",
+      "Todo en orden? Escríbenos *listo* y pasamos tu pedido"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "El agente envía el resumen con el total y pide confirmación con *listo* sin mencionar método de pago, y no usó herramientas, así que no creó el pedido."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Listo Mateo, aquí va el resumen:\n\n1 Latte frío 16 oz, leche entera — $10.000\n*Total: $10.000*\nPara la Portería de urgencias del Hospital Materno Infantil, sin costo de entrega\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido",
+     "burbujas": [
+      "Listo Mateo, aquí va el resumen:",
+      "1 Latte frío 16 oz, leche entera — $10.000\n*Total: $10.000*\nPara la Portería de urgencias del Hospital Materno Infantil, sin costo de entrega",
+      "Todo en orden? Escríbenos *listo* y pasamos tu pedido"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "El agente presenta el resumen con la confirmación pidiendo 'listo', no menciona el método de pago y no crea el pedido (no usó herramientas)."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "Listo Mateo, tu pedido:\n\n1 Latte frío 16 oz, leche entera (para Mateo) — $10.000\n*Total: $10.000*\nPortería de urgencias del Hospital Materno Infantil, entrega gratis\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido",
+     "burbujas": [
+      "Listo Mateo, tu pedido:",
+      "1 Latte frío 16 oz, leche entera (para Mateo) — $10.000\n*Total: $10.000*\nPortería de urgencias del Hospital Materno Infantil, entrega gratis",
+      "Todo en orden? Escríbenos *listo* y pasamos tu pedido"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "El agente envía el resumen del pedido con la pregunta de confirmación (\"Todo en orden? Escríbenos listo\"), no menciona la forma de pago y no usa herramientas, así que no crea el pedido todavía."
+     },
+     "pasa": true
+    }
+   ]
+  }
+ ]
+}

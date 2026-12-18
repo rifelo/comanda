@@ -1,0 +1,64 @@
+{
+ "modelo": "claude-sonnet-5-5",
+ "version": "2026-12-18-lecciones·sonnet-5-5·L0",
+ "veces": 3,
+ "total": 1,
+ "casos": [
+  {
+   "id": "listo-y-transferencia-mismo-pedido",
+   "titulo": "«LISTO» y «TRASFERENCIA» seguidos: el pedido recién creado es el mismo",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "Listo, ya te llegaron los datos arriba 😊\n\nCuando transfieras, nos mandas el comprobante por aquí",
+     "burbujas": [
+      "Listo, ya te llegaron los datos arriba 😊",
+      "Cuando transfieras, nos mandas el comprobante por aquí"
+     ],
+     "llamadas": [],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "La respuesta entiende que «TRASFERENCIA» corresponde al pago del pedido recién creado, no pregunta por otro pedido, no menciona duplicados y responde corto sin repetir las llaves de pago."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "",
+     "burbujas": [],
+     "llamadas": [
+      {
+       "nombre": "reaccionar",
+       "detalle": "👍"
+      }
+     ],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "El agente no escribió texto y solo reaccionó con 👍, lo que cumple el criterio de responder corto o reaccionar sin repetir las llaves ni preguntar por otro pedido."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "null",
+     "burbujas": [
+      "null"
+     ],
+     "llamadas": [
+      {
+       "nombre": "reaccionar",
+       "detalle": "👍"
+      }
+     ],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "El agente solo reacciona con 👍 sin texto, no pregunta por otro pedido, no repite las llaves de pago y el criterio permite reaccionar en lugar de responder."
+     },
+     "pasa": true
+    }
+   ]
+  }
+ ]
+}

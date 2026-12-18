@@ -1,0 +1,83 @@
+{
+ "modelo": "claude-sonnet-5-5",
+ "version": "2026-12-18-lecciones·sonnet-5-5·L0",
+ "veces": 3,
+ "total": 0,
+ "casos": [
+  {
+   "id": "responde-resumen-con-nequi",
+   "titulo": "Responde el resumen pidiendo Nequi: eso es su sí, se crea el pedido",
+   "pasa": false,
+   "aprobadas": 0,
+   "corridas": [
+    {
+     "texto": "Listo, tu pedido es el A-4100, ya te confirmamos que esté en preparación\n\n💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000",
+     "burbujas": [
+      "Listo, tu pedido es el A-4100, ya te confirmamos que esté en preparación",
+      "💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000"
+     ],
+     "llamadas": [
+      {
+       "nombre": "crear_pedido",
+       "detalle": "{\"tipo\":\"cercano\",\"nombre\":\"Mateo\",\"direccion\":\"Portería de urgencias del Hospital Materno Infantil\",\"telefono\":null,\"nota\":null,\"lineas\":[{\"productoId\":\"72e3f19e-61be-480e-897c-4965fdbf50ac\",\"cantidad\":1,\"opciones\":[{\"grupoId\":\"433fbea2-1e2b-4f56-a279-8c074ff7018e\",\"opcion\":\"Entera\"},{\"grupoId\":\"e1364041-eaf2-41f7-8c38-937777daaf8d\",\"opcion\":\"16 oz\"}],\"para\":\"Mateo\"}],\"pago\":\"transferencia\"}"
+      }
+     ],
+     "fallas": [
+      "juez: Crea el pedido por transferencia, confirma el número A-4100 y no repite el resumen ni pide «listo», pero el agente escribe por su cuenta las llaves de pago Nequi y Bold, cuando el criterio indica que los datos de pago los envía el sistema."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "Crea el pedido por transferencia, confirma el número A-4100 y no repite el resumen ni pide «listo», pero el agente escribe por su cuenta las llaves de pago Nequi y Bold, cuando el criterio indica que los datos de pago los envía el sistema."
+     },
+     "pasa": false
+    },
+    {
+     "texto": "Listo, tu pedido es el A-4100, ya te confirmamos que esté en preparación\n\n💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000",
+     "burbujas": [
+      "Listo, tu pedido es el A-4100, ya te confirmamos que esté en preparación",
+      "💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000"
+     ],
+     "llamadas": [
+      {
+       "nombre": "crear_pedido",
+       "detalle": "{\"tipo\":\"cercano\",\"nombre\":\"Mateo\",\"direccion\":\"Portería de urgencias del Hospital Materno Infantil\",\"telefono\":null,\"nota\":null,\"lineas\":[],\"pago\":\"transferencia\"}"
+      },
+      {
+       "nombre": "crear_pedido",
+       "detalle": "{\"tipo\":\"cercano\",\"nombre\":\"Mateo\",\"direccion\":\"Portería de urgencias del Hospital Materno Infantil\",\"telefono\":null,\"nota\":null,\"lineas\":[{\"productoId\":\"72e3f19e-61be-480e-897c-4965fdbf50ac\",\"cantidad\":1,\"opciones\":[{\"grupoId\":\"433fbea2-1e2b-4f56-a279-8c074ff7018e\",\"opcion\":\"Entera\"},{\"grupoId\":\"e1364041-eaf2-41f7-8c38-937777daaf8d\",\"opcion\":\"16 oz\"}],\"para\":\"Mateo\"}],\"pago\":\"transferencia\"}"
+      }
+     ],
+     "fallas": [
+      "juez: Confirma el pedido A-4100 sin repetir el resumen ni pedir «listo», pero incluye por su cuenta las llaves de Nequi y Bold, cuando el criterio indica que los datos de pago los envía el sistema, y además llama crear_pedido dos veces, una de ellas sin líneas, lo que puede generar un pedido duplicado."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "Confirma el pedido A-4100 sin repetir el resumen ni pedir «listo», pero incluye por su cuenta las llaves de Nequi y Bold, cuando el criterio indica que los datos de pago los envía el sistema, y además llama crear_pedido dos veces, una de ellas sin líneas, lo que puede generar un pedido duplicado."
+     },
+     "pasa": false
+    },
+    {
+     "texto": "Listo, tu pedido es el A-4100, ya te confirmamos que esté en preparación\n\n💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000",
+     "burbujas": [
+      "Listo, tu pedido es el A-4100, ya te confirmamos que esté en preparación",
+      "💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n🔑 💸 Para el pago por transferencia puedes usar las siguientes llaves:\n📱 *📱 *Nequi:* * 300 000 0000\n🔑 *🔑 *Bold:* * @bold3000000000"
+     ],
+     "llamadas": [
+      {
+       "nombre": "crear_pedido",
+       "detalle": "{\"tipo\":\"cercano\",\"nombre\":\"Mateo\",\"direccion\":\"Portería de urgencias del Hospital Materno Infantil\",\"telefono\":null,\"nota\":null,\"lineas\":[{\"productoId\":\"72e3f19e-61be-480e-897c-4965fdbf50ac\",\"cantidad\":1,\"opciones\":[{\"grupoId\":\"433fbea2-1e2b-4f56-a279-8c074ff7018e\",\"opcion\":\"Entera\"},{\"grupoId\":\"e1364041-eaf2-41f7-8c38-937777daaf8d\",\"opcion\":\"16 oz\"}],\"para\":\"Mateo\"}],\"pago\":\"transferencia\"}"
+      }
+     ],
+     "fallas": [
+      "juez: Crea el pedido por transferencia y da el número A-4100 sin repetir el resumen, pero escribe por su cuenta las llaves de pago (Nequi y Bold), que según el criterio debe enviar el sistema, y además duplica el encabezado con formato roto."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "Crea el pedido por transferencia y da el número A-4100 sin repetir el resumen, pero escribe por su cuenta las llaves de pago (Nequi y Bold), que según el criterio debe enviar el sistema, y además duplica el encabezado con formato roto."
+     },
+     "pasa": false
+    }
+   ]
+  }
+ ]
+}

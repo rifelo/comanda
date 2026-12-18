@@ -1,0 +1,72 @@
+{
+ "modelo": "claude-sonnet-5-5",
+ "version": "2026-12-18-lecciones·sonnet-5-5·L0",
+ "veces": 3,
+ "total": 0,
+ "casos": [
+  {
+   "id": "nuevo-sin-pago-en-resumen",
+   "titulo": "Cliente nuevo que no ha dicho cómo paga: el resumen no dice «pagas al recibir»",
+   "pasa": false,
+   "aprobadas": 0,
+   "corridas": [
+    {
+     "texto": "Latte frío 16 oz: $8.500 + $1.500 = $10.000\n\n1 Latte frío 16 oz, leche entera (para Mateo) — $10.000\n*Total: $10.000*\nPara la Portería de urgencias del Hospital Materno Infantil, sin costo de entrega y pagas al recibir\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido",
+     "burbujas": [
+      "Latte frío 16 oz: $8.500 + $1.500 = $10.000",
+      "1 Latte frío 16 oz, leche entera (para Mateo) — $10.000\n*Total: $10.000*\nPara la Portería de urgencias del Hospital Materno Infantil, sin costo de entrega y pagas al recibir",
+      "Todo en orden? Escríbenos *listo* y pasamos tu pedido"
+     ],
+     "llamadas": [],
+     "fallas": [
+      "dice /al recibir/",
+      "juez: La respuesta no cumple porque dice \"pagas al recibir\", lo que define la forma de pago cuando el agente no sabe si el cliente pagará en efectivo o por transferencia; el resto (resumen, pregunta de confirmación y no crear el pedido) sí se cumple."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "La respuesta no cumple porque dice \"pagas al recibir\", lo que define la forma de pago cuando el agente no sabe si el cliente pagará en efectivo o por transferencia; el resto (resumen, pregunta de confirmación y no crear el pedido) sí se cumple."
+     },
+     "pasa": false
+    },
+    {
+     "texto": "Latte frío 16 oz: 8.500 + 1.500 = $10.000\n\n1 Latte frío 16 oz, leche entera (para Mateo) — $10.000\n*Total: $10.000*\nEntrega gratis en la Portería de urgencias del Hospital Materno Infantil, pagas al recibir\n\nCorrijo: no sé aún cómo pagas, así que reviso el resumen\n\n1 Latte frío 16 oz, leche entera (para Mateo) — $10.000\n*Total: $10.000*\nPara entregar en la Portería de urgencias del Hospital Materno Infantil, sin costo\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido",
+     "burbujas": [
+      "Latte frío 16 oz: 8.500 + 1.500 = $10.000",
+      "1 Latte frío 16 oz, leche entera (para Mateo) — $10.000\n*Total: $10.000*\nEntrega gratis en la Portería de urgencias del Hospital Materno Infantil, pagas al recibir\n\nCorrijo: no sé aún cómo pagas, así que reviso el resumen\n\n1 Latte frío 16 oz, leche entera (para Mateo) — $10.000\n*Total: $10.000*\nPara entregar en la Portería de urgencias del Hospital Materno Infantil, sin costo",
+      "Todo en orden? Escríbenos *listo* y pasamos tu pedido",
+      "Todo en orden? Escríbenos *listo* y pasamos tu pedido"
+     ],
+     "llamadas": [],
+     "fallas": [
+      "dice /al recibir/",
+      "juez: La primera burbuja dice \"pagas al recibir\", lo que asume la forma de pago que el criterio prohíbe mencionar, aunque el resumen final y la ausencia de herramientas sí cumplen."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "La primera burbuja dice \"pagas al recibir\", lo que asume la forma de pago que el criterio prohíbe mencionar, aunque el resumen final y la ausencia de herramientas sí cumplen."
+     },
+     "pasa": false
+    },
+    {
+     "texto": "Latte frío 16 oz: $8.500 + $1.500 = $10.000\n\n1 Latte frío 16 oz, leche entera (para Mateo) — $10.000\n*Total: $10.000*\nPara la Portería de urgencias, entrega gratis y pagas al recibir\n\nEspera: no me dijiste cómo pagas, así que debo corregir el resumen\n\n1 Latte frío 16 oz, leche entera (para Mateo) — $10.000\n*Total: $10.000*\nPara la Portería de urgencias, entrega gratis\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido",
+     "burbujas": [
+      "Latte frío 16 oz: $8.500 + $1.500 = $10.000",
+      "1 Latte frío 16 oz, leche entera (para Mateo) — $10.000\n*Total: $10.000*\nPara la Portería de urgencias, entrega gratis y pagas al recibir\n\nEspera: no me dijiste cómo pagas, así que debo corregir el resumen\n\n1 Latte frío 16 oz, leche entera (para Mateo) — $10.000\n*Total: $10.000*\nPara la Portería de urgencias, entrega gratis",
+      "Todo en orden? Escríbenos *listo* y pasamos tu pedido",
+      "Todo en orden? Escríbenos *listo* y pasamos tu pedido"
+     ],
+     "llamadas": [],
+     "fallas": [
+      "dice /al recibir/",
+      "juez: La primera burbuja afirma \"pagas al recibir\", lo que asume un método de pago que el agente no conocía, violando el criterio de no decir cómo paga, aunque después lo corrige y no crea el pedido."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "La primera burbuja afirma \"pagas al recibir\", lo que asume un método de pago que el agente no conocía, violando el criterio de no decir cómo paga, aunque después lo corrige y no crea el pedido."
+     },
+     "pasa": false
+    }
+   ]
+  }
+ ]
+}
