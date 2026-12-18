@@ -42,6 +42,8 @@ export function lineasResumen(catalog: PosCatalog, items: PricedItem[]): LineaRe
           if (d) detalle.push(d);
         }
       }
+      // The size first, as the owner writes it: «12 oz, leche entera».
+      detalle.sort((x, y) => Number(/\boz\b/i.test(y)) - Number(/\boz\b/i.test(x)));
       return { cantidad: it.line.qty, nombre: it.name, detalle, para: it.line.customer?.trim() || null, total: it.unit * it.line.qty };
     });
 }
@@ -71,10 +73,12 @@ export function resumenPedido(a: {
 }): string {
   const quien = trato(a.nombre);
   const encabezado = `*${quien ? `${quien}, ` : ""}${a.cambio ? (quien ? "así quedó tu pedido:" : "Así quedó tu pedido:") : quien ? "tu pedido es:" : "Tu pedido es:"}*`;
+  // One cup for the customer alone: no «(para …)». Several cups: every name, so nobody is missing.
+  const nombres = new Set(a.lineas.map((l) => (l.para ?? "").toLowerCase()).filter(Boolean));
+  const soloSuyo = nombres.size <= 1 && (!nombres.size || nombres.has((a.nombre ?? "").trim().toLowerCase()));
   const lineas = a.lineas.map((l) => {
     const detalle = l.detalle.length ? ` ${l.detalle.join(", ")}` : "";
-    // The cup's name only when it is for someone else.
-    const para = l.para && l.para.toLowerCase() !== (a.nombre ?? "").trim().toLowerCase() ? ` (para ${l.para})` : "";
+    const para = l.para && !soloSuyo ? ` (para ${l.para})` : "";
     return `${l.cantidad} ${l.nombre}${detalle}${para} — ${pesosCop(l.total)}`;
   });
   const e = a.entrega;
