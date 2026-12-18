@@ -4,7 +4,7 @@
 // tools (nothing touches the DB), checks the rules, and a Haiku judge reads it.
 //
 //   pnpm eval:whatsapp                              every case, 3 runs each
-//   EVAL_CASO=meno EVAL_VECES=1 pnpm eval:whatsapp   cases whose id contains «meno»
+//   EVAL_CASO=meno EVAL_VECES=1 pnpm eval:whatsapp   cases whose id contains «meno» (several: «meno|gachas»)
 //   EVAL_MODELO=claude-haiku-5-5 pnpm eval:whatsapp
 import Anthropic from "@anthropic-ai/sdk";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -55,6 +55,8 @@ const JUEZ = "claude-haiku-5-5";
 interface Llamada {
   nombre: string;
   detalle: string;
+  /** The tool refused it (nothing happened). */
+  error?: string;
 }
 interface Corrida {
   texto: string;
@@ -104,6 +106,7 @@ async function juzgar(
   cliente: Anthropic,
   caso: Caso,
   c: Pick<Corrida, "texto" | "llamadas">,
+  delSistema: string[] = [],
 ) {
   const conversacion = caso.historial
     .map(
@@ -112,7 +115,7 @@ async function juzgar(
     )
     .join("\n");
   const herramientas = c.llamadas.length
-    ? c.llamadas.map((l) => `${l.nombre}(${l.detalle})`).join(", ")
+    ? c.llamadas.map((l) => `${l.nombre}(${l.detalle})${l.error ? ` → error: ${l.error}` : ""}`).join(", ")
     : "ninguna";
   const res = await cliente.messages.create({
     model: JUEZ,
@@ -142,6 +145,10 @@ Respuesta del agente (cada párrafo es una burbuja):
 ${c.texto || "(no escribió nada)"}
 
 Herramientas que usó: ${herramientas}
+(Una llamada marcada «→ error» no hizo nada: el agente la corrigió después.)
+
+Partes de la respuesta que agrega el SISTEMA automáticamente, no el agente. No cuentan como escritas por el agente, ni como resumen repetido, ni como mensajes extra; solo cuenta lo demás:
+${delSistema.length ? delSistema.map((t) => `<<<\n${t}\n>>>`).join("\n") : "ninguna"}
 
 Criterio: ${caso.esperado.criterio}
 
@@ -178,7 +185,7 @@ test("evals del agente de WhatsApp", async () => {
     .filter((f) => f.endsWith(".json"))
     .sort()
     .map((f) => JSON.parse(readFileSync(join(DIR, "casos", f), "utf8")) as Caso)
-    .filter((c) => c.id.includes(filtro));
+    .filter((c) => filtro.split("|").some((f) => c.id.includes(f)));
   // In production a session always starts with the customer: agent turns before it are dropped.
   for (const c of casos) if (c.historial[0]?.autor !== "cliente") throw new Error(`${c.id}: el historial debe empezar con un mensaje del cliente`);
   // EVAL_LECCIONES=prod: the lessons approved in production (to measure the prompt exactly as it runs there).
@@ -242,7 +249,10 @@ test("evals del agente de WhatsApp", async () => {
                 nombre: "crear_pedido",
                 detalle: JSON.stringify(p),
               });
-              if (!val.ok) return val;
+              if (!val.ok) {
+                llamadas[llamadas.length - 1].error = val.error;
+                return val;
+              }
               folioCreado = `A-${folio++}`;
               if (!delMenu) resumen = resumenDePedido(catalog as never, val.items, val.subtotal, p, nombreFicha ?? p.nombre, p.pago === "efectivo", false);
               return { ok: true, folio: folioCreado, total: val.subtotal };
@@ -293,7 +303,7 @@ test("evals del agente de WhatsApp", async () => {
         r.texto = conPagos(r.texto, local.pagos);
       const burbujas = r.texto ? enBurbujas(r.texto, 4, local.pagos) : [];
       const texto = burbujas.join("\n\n");
-      const nombres = llamadas.map(nombreLlamada);
+      const nombres = llamadas.filter((l) => !l.error).map(nombreLlamada);
       const fallas: string[] = [];
       for (const n of caso.esperado.debe_llamar ?? [])
         if (!nombres.some((x) => x === n || x.startsWith(`${n}:`)))
@@ -314,7 +324,13 @@ test("evals del agente de WhatsApp", async () => {
         );
       for (const p of SIEMPRE_PROHIBIDO)
         if (texto.toLowerCase().includes(p)) fallas.push(`dice «${p}»`);
-      const veredicto = await juzgar(juez, caso, { texto, llamadas });
+      const delSistema = [
+        ...(resumen ? [resumen] : []),
+        ...burbujas.filter((b) => b.startsWith("💸")),
+      ];
+      let veredicto = await juzgar(juez, caso, { texto, llamadas }, delSistema);
+      // A judge that answered no JSON gets one more try.
+      if (veredicto.razon === "El juez no devolvió JSON.") veredicto = await juzgar(juez, caso, { texto, llamadas }, delSistema);
       if (!veredicto.pasa) fallas.push(`juez: ${veredicto.razon}`);
       corridas.push({
         texto,
@@ -354,7 +370,7 @@ test("evals del agente de WhatsApp", async () => {
   mkdirSync(join(DIR, "resultados"), { recursive: true });
   const fecha = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
   writeFileSync(
-    join(DIR, "resultados", `${fecha}_${version}${filtro ? `_${filtro}` : ""}.json`),
+    join(DIR, "resultados", `${fecha}_${version}${filtro ? `_${filtro.replace(/[^a-z0-9-]+/gi, "+").slice(0, 40)}` : ""}.json`),
     JSON.stringify(
       { modelo: MODELO, version, veces: VECES, total, casos: resultados },
       null,

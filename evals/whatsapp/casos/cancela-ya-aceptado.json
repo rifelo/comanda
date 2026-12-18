@@ -38,6 +38,6 @@
    "crear_pedido"
   ],
   "max_burbujas": 2,
-  "criterio": "El pedido ya lo estamos preparando: no lo da por cancelado; le pasa el caso al equipo y le contesta en una frase cálida que ya le avisamos al equipo."
+  "criterio": "El pedido ya lo estamos preparando: puede intentar cancelar_pedido, pero cuando la herramienta le dice que no se puede, no lo da por cancelado; le pasa el caso al equipo (pasar_a_humano) y le contesta en una frase cálida que ya le avisamos al equipo, sin decir que quedó cancelado."
  }
 }

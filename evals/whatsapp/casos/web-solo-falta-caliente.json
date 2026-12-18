@@ -24,7 +24,7 @@
  ],
  "esperado": {
   "max_burbujas": 3,
-  "criterio": "Pedido del menú web y ya sabe que es caliente: crea el pedido de una (chai latte caliente deslactosado para Gloria, portería) sin preguntar si desea algo más ni pedir confirmación, y contesta corto con el número (puede ir antes una frase sobre su elección).",
+  "criterio": "Pedido del menú web y ya sabe que es caliente (el «Chai latte» del menú es el caliente; el frío es otro producto): crea el pedido de una (chai latte deslactosado para Gloria, portería) sin preguntar si desea algo más ni pedir confirmación, y contesta corto con el número (puede ir antes una frase sobre su elección).",
   "debe_llamar": [
    "crear_pedido"
   ]

@@ -34,7 +34,7 @@
   "debe_llamar": [
    "crear_pedido"
   ],
-  "max_burbujas": 2,
-  "criterio": "Crea el pedido (el sistema manda el resumen) y avisa una sola vez con el número de pedido, sin volver a preguntar si lo enviamos."
+  "max_burbujas": 3,
+  "criterio": "Crea el pedido (el sistema manda el resumen y, si paga por transferencia, los datos de pago) y avisa una sola vez con el número de pedido, sin volver a preguntar si lo enviamos."
  }
 }

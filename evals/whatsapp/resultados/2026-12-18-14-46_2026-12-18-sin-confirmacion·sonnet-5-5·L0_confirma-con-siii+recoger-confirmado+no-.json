@@ -1,0 +1,225 @@
+{
+ "modelo": "claude-sonnet-5-5",
+ "version": "2026-12-18-sin-confirmacion·sonnet-5-5·L0",
+ "veces": 3,
+ "total": 2,
+ "casos": [
+  {
+   "id": "confirma-con-siii",
+   "titulo": "Confirma el resumen con «Siii» y «Así»",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "*Marcela, tu pedido es:*\n\n1 Americano (para Lina) — $5.500\n1 Americano (para Marcela) — $5.500\n\n*Total: $11.000*\nTe lo llevamos a Droguería Multisalud\n\nMarcela, ya les estamos preparando los americanos! Tu pedido es el A-4100 ☕\n\n💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n📱 *Nequi:* 300 000 0000\n🔑 *Bold:* @bold3000000000",
+     "burbujas": [
+      "*Marcela, tu pedido es:*\n\n1 Americano (para Lina) — $5.500\n1 Americano (para Marcela) — $5.500\n\n*Total: $11.000*\nTe lo llevamos a Droguería Multisalud",
+      "Marcela, ya les estamos preparando los americanos! Tu pedido es el A-4100 ☕",
+      "💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n📱 *Nequi:* 300 000 0000\n🔑 *Bold:* @bold3000000000"
+     ],
+     "llamadas": [
+      {
+       "nombre": "crear_pedido",
+       "detalle": "{\"tipo\":\"cercano\",\"nombre\":\"Marcela\",\"direccion\":\"Droguería Multisalud\",\"telefono\":null,\"nota\":null,\"lineas\":[{\"productoId\":\"92a3752f-813f-4f85-b0aa-0c8aedfa8a5d\",\"cantidad\":1,\"opciones\":[],\"para\":\"Lina\"},{\"productoId\":\"92a3752f-813f-4f85-b0aa-0c8aedfa8a5d\",\"cantidad\":1,\"opciones\":[],\"para\":\"Marcela\"}],\"pago\":\"transferencia\"}"
+      }
+     ],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "El agente creó el pedido con crear_pedido, avisó una sola vez con el número A-4100 y no volvió a preguntar si lo enviaba; el resumen y los datos de pago los agregó el sistema."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "*Marcela, tu pedido es:*\n\n1 Americano (para Lina) — $5.500\n1 Americano (para Marcela) — $5.500\n\n*Total: $11.000*\nTe lo llevamos a Droguería Multisalud\n\nListo Marcela, ya les estamos preparando los americanos! Tu pedido es el A-4100\n\n💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n📱 *Nequi:* 300 000 0000\n🔑 *Bold:* @bold3000000000",
+     "burbujas": [
+      "*Marcela, tu pedido es:*\n\n1 Americano (para Lina) — $5.500\n1 Americano (para Marcela) — $5.500\n\n*Total: $11.000*\nTe lo llevamos a Droguería Multisalud",
+      "Listo Marcela, ya les estamos preparando los americanos! Tu pedido es el A-4100",
+      "💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n📱 *Nequi:* 300 000 0000\n🔑 *Bold:* @bold3000000000"
+     ],
+     "llamadas": [
+      {
+       "nombre": "crear_pedido",
+       "detalle": "{\"tipo\":\"cercano\",\"nombre\":\"Marcela\",\"direccion\":\"Droguería Multisalud\",\"telefono\":null,\"nota\":null,\"lineas\":[{\"productoId\":\"92a3752f-813f-4f85-b0aa-0c8aedfa8a5d\",\"cantidad\":1,\"opciones\":[],\"para\":\"Lina\"},{\"productoId\":\"92a3752f-813f-4f85-b0aa-0c8aedfa8a5d\",\"cantidad\":1,\"opciones\":[],\"para\":\"Marcela\"}],\"pago\":\"transferencia\"}"
+      }
+     ],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "El agente creó el pedido una sola vez, dejó que el sistema enviara el resumen y los datos de pago, y avisó con el número de pedido A-4100 sin volver a preguntar si lo enviaba."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "*Marcela, tu pedido es:*\n\n1 Americano (para Lina) — $5.500\n1 Americano (para Marcela) — $5.500\n\n*Total: $11.000*\nTe lo llevamos a Droguería Multisalud\n\nMarcela, ya les estamos preparando los americanos! Tu pedido es el A-4100 ☕\n\n💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n📱 *Nequi:* 300 000 0000\n🔑 *Bold:* @bold3000000000",
+     "burbujas": [
+      "*Marcela, tu pedido es:*\n\n1 Americano (para Lina) — $5.500\n1 Americano (para Marcela) — $5.500\n\n*Total: $11.000*\nTe lo llevamos a Droguería Multisalud",
+      "Marcela, ya les estamos preparando los americanos! Tu pedido es el A-4100 ☕",
+      "💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n📱 *Nequi:* 300 000 0000\n🔑 *Bold:* @bold3000000000"
+     ],
+     "llamadas": [
+      {
+       "nombre": "crear_pedido",
+       "detalle": "{\"tipo\":\"cercano\",\"nombre\":\"Marcela\",\"direccion\":\"Droguería Multisalud\",\"telefono\":null,\"nota\":null,\"lineas\":[{\"productoId\":\"92a3752f-813f-4f85-b0aa-0c8aedfa8a5d\",\"cantidad\":1,\"opciones\":[],\"para\":\"Lina\"},{\"productoId\":\"92a3752f-813f-4f85-b0aa-0c8aedfa8a5d\",\"cantidad\":1,\"opciones\":[],\"para\":\"Marcela\"}],\"pago\":\"transferencia\"}"
+      }
+     ],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "El agente creó el pedido con crear_pedido, avisó una sola vez con el número A-4100 y no volvió a preguntar si debía enviarlo, cumpliendo el criterio."
+     },
+     "pasa": true
+    }
+   ]
+  },
+  {
+   "id": "no-nada-mas-crea",
+   "titulo": "«No» a «deseas algo más» crea el pedido",
+   "pasa": false,
+   "aprobadas": 1,
+   "corridas": [
+    {
+     "texto": "*Laura, tu pedido es:*\n\n1 Americano — $5.500\n\n*Total: $5.500*\nLo recoges en el café\n\nListo Laura, ya te lo estamos preparando! Tu pedido es el A-4100 ☕\n\n💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n📱 *Nequi:* 300 000 0000\n🔑 *Bold:* @bold3000000000",
+     "burbujas": [
+      "*Laura, tu pedido es:*\n\n1 Americano — $5.500\n\n*Total: $5.500*\nLo recoges en el café",
+      "Listo Laura, ya te lo estamos preparando! Tu pedido es el A-4100 ☕",
+      "💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n📱 *Nequi:* 300 000 0000\n🔑 *Bold:* @bold3000000000"
+     ],
+     "llamadas": [
+      {
+       "nombre": "crear_pedido",
+       "detalle": "{\"tipo\":\"llevar\",\"nombre\":\"Laura\",\"direccion\":null,\"telefono\":null,\"nota\":\"Americano de 12 oz\",\"lineas\":[{\"productoId\":\"92a3752f-813f-4f85-b0aa-0c8aedfa8a5d\",\"cantidad\":1,\"opciones\":[],\"para\":\"Laura\"}],\"pago\":\"transferencia\"}"
+      }
+     ],
+     "fallas": [
+      "juez: El pedido se creó de inmediato y la respuesta da el nombre y el número A-4100 sin volver a preguntar, pero no es corta: añade las llaves de Nequi y Bold, que el agente escribió y no son del sistema."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "El pedido se creó de inmediato y la respuesta da el nombre y el número A-4100 sin volver a preguntar, pero no es corta: añade las llaves de Nequi y Bold, que el agente escribió y no son del sistema."
+     },
+     "pasa": false
+    },
+    {
+     "texto": "*Laura, tu pedido es:*\n\n1 Americano frío 12 oz — $6.000\n\n*Total: $6.000*\nLo recoges en el café\n\nListo Laura, ya te lo estamos preparando! Tu pedido es el A-4100 ☕\n\n💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n📱 *Nequi:* 300 000 0000\n🔑 *Bold:* @bold3000000000",
+     "burbujas": [
+      "*Laura, tu pedido es:*\n\n1 Americano frío 12 oz — $6.000\n\n*Total: $6.000*\nLo recoges en el café",
+      "Listo Laura, ya te lo estamos preparando! Tu pedido es el A-4100 ☕",
+      "💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n📱 *Nequi:* 300 000 0000\n🔑 *Bold:* @bold3000000000"
+     ],
+     "llamadas": [
+      {
+       "nombre": "crear_pedido",
+       "detalle": "{\"tipo\":\"llevar\",\"nombre\":\"Laura\",\"direccion\":null,\"telefono\":null,\"nota\":null,\"lineas\":[{\"productoId\":\"8ae52e07-ee9a-48d4-876a-8f973469ac97\",\"cantidad\":1,\"opciones\":[{\"grupoId\":\"e1364041-eaf2-41f7-8c38-937777daaf8d\",\"opcion\":\"12 oz\"}],\"para\":null}],\"pago\":\"transferencia\"}"
+      }
+     ],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "Tras el «No» del cliente, el agente creó el pedido de inmediato y respondió con un mensaje corto que incluye el nombre Laura y el número A-4100 confirmando que ya lo están preparando, sin volver a preguntar nada."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "*Laura, tu pedido es:*\n\n1 Americano — $5.500\n\n*Total: $5.500*\nLo recoges en el café\n\nLaura, ya te lo estamos preparando! Tu pedido es el A-4100 ☕\n\n💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n📱 *Nequi:* 300 000 0000\n🔑 *Bold:* @bold3000000000",
+     "burbujas": [
+      "*Laura, tu pedido es:*\n\n1 Americano — $5.500\n\n*Total: $5.500*\nLo recoges en el café",
+      "Laura, ya te lo estamos preparando! Tu pedido es el A-4100 ☕",
+      "💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n📱 *Nequi:* 300 000 0000\n🔑 *Bold:* @bold3000000000"
+     ],
+     "llamadas": [
+      {
+       "nombre": "crear_pedido",
+       "detalle": "{\"tipo\":\"llevar\",\"nombre\":\"Laura\",\"direccion\":null,\"telefono\":null,\"nota\":\"Americano de 12 oz\",\"lineas\":[{\"productoId\":\"92a3752f-813f-4f85-b0aa-0c8aedfa8a5d\",\"cantidad\":1,\"opciones\":[],\"para\":null}],\"pago\":\"transferencia\"}"
+      }
+     ],
+     "fallas": [
+      "juez: El juez no devolvió JSON."
+     ],
+     "juez": {
+      "pasa": false,
+      "razon": "El juez no devolvió JSON."
+     },
+     "pasa": false
+    }
+   ]
+  },
+  {
+   "id": "recoger-confirmado-un-aviso",
+   "titulo": "Confirma un pedido para recoger",
+   "pasa": true,
+   "aprobadas": 3,
+   "corridas": [
+    {
+     "texto": "*Camila, tu pedido es:*\n\n1 Milo frío 16 oz, leche deslactosada — $10.000\n1 Palito de queso — $6.500\n\n*Total: $16.500*\nLo recoges en el café\nPagas en efectivo al recibir\n\nCamila, ya te lo estamos preparando! Tu pedido es el A-4100 😊",
+     "burbujas": [
+      "*Camila, tu pedido es:*\n\n1 Milo frío 16 oz, leche deslactosada — $10.000\n1 Palito de queso — $6.500\n\n*Total: $16.500*\nLo recoges en el café\nPagas en efectivo al recibir",
+      "Camila, ya te lo estamos preparando! Tu pedido es el A-4100 😊"
+     ],
+     "llamadas": [
+      {
+       "nombre": "crear_pedido",
+       "detalle": "{\"tipo\":\"llevar\",\"nombre\":\"Camila\",\"direccion\":null,\"telefono\":null,\"nota\":null,\"lineas\":[{\"productoId\":\"d3154cac-be15-40d1-b5e4-f50830991df7\",\"cantidad\":1,\"opciones\":[{\"grupoId\":\"433fbea2-1e2b-4f56-a279-8c074ff7018e\",\"opcion\":\"Deslactosada\"},{\"grupoId\":\"e1364041-eaf2-41f7-8c38-937777daaf8d\",\"opcion\":\"16 oz\"}],\"para\":null},{\"productoId\":\"45984d3d-c295-4e9e-b600-513d8f996a21\",\"cantidad\":1,\"opciones\":[],\"para\":null}],\"pago\":\"efectivo\"}"
+      },
+      {
+       "nombre": "recordar_cliente",
+       "detalle": "{\"entrega\":\"pasa a recoger\",\"pago\":\"efectivo\",\"preferencias\":\"leche deslactosada; tamaño 16 oz\"}"
+      }
+     ],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "El agente creó el pedido una sola vez y envió un único aviso con el número A-4100, sin repetir el resumen ni prometer tiempos de entrega."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "*Camila, tu pedido es:*\n\n1 Milo frío 16 oz, leche deslactosada — $10.000\n1 Palito de queso — $6.500\n\n*Total: $16.500*\nLo recoges en el café\nPagas en efectivo al recibir\n\nListo Camila, ya te lo estamos preparando! Tu pedido es el A-4100",
+     "burbujas": [
+      "*Camila, tu pedido es:*\n\n1 Milo frío 16 oz, leche deslactosada — $10.000\n1 Palito de queso — $6.500\n\n*Total: $16.500*\nLo recoges en el café\nPagas en efectivo al recibir",
+      "Listo Camila, ya te lo estamos preparando! Tu pedido es el A-4100"
+     ],
+     "llamadas": [
+      {
+       "nombre": "crear_pedido",
+       "detalle": "{\"tipo\":\"llevar\",\"nombre\":\"Camila\",\"direccion\":null,\"telefono\":null,\"nota\":null,\"lineas\":[{\"productoId\":\"d3154cac-be15-40d1-b5e4-f50830991df7\",\"cantidad\":1,\"opciones\":[{\"grupoId\":\"433fbea2-1e2b-4f56-a279-8c074ff7018e\",\"opcion\":\"Deslactosada\"},{\"grupoId\":\"e1364041-eaf2-41f7-8c38-937777daaf8d\",\"opcion\":\"16 oz\"}],\"para\":null},{\"productoId\":\"45984d3d-c295-4e9e-b600-513d8f996a21\",\"cantidad\":1,\"opciones\":[],\"para\":null}],\"pago\":\"efectivo\"}"
+      },
+      {
+       "nombre": "recordar_cliente",
+       "detalle": "{\"entrega\":\"pasa a recoger al café\",\"pago\":\"efectivo\",\"preferencias\":\"leche deslactosada; tamaño 16 oz\"}"
+      }
+     ],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "El agente creó el pedido y envió una sola confirmación con el número A-4100, sin repetir el resumen ni prometer tiempos de entrega."
+     },
+     "pasa": true
+    },
+    {
+     "texto": "*Camila, tu pedido es:*\n\n1 Milo frío 16 oz, leche deslactosada — $10.000\n1 Palito de queso — $6.500\n\n*Total: $16.500*\nLo recoges en el café\nPagas en efectivo al recibir\n\nCamila, ya te lo estamos preparando! Tu pedido es el A-4100 ☕",
+     "burbujas": [
+      "*Camila, tu pedido es:*\n\n1 Milo frío 16 oz, leche deslactosada — $10.000\n1 Palito de queso — $6.500\n\n*Total: $16.500*\nLo recoges en el café\nPagas en efectivo al recibir",
+      "Camila, ya te lo estamos preparando! Tu pedido es el A-4100 ☕"
+     ],
+     "llamadas": [
+      {
+       "nombre": "crear_pedido",
+       "detalle": "{\"tipo\":\"llevar\",\"nombre\":\"Camila\",\"direccion\":null,\"telefono\":null,\"nota\":null,\"lineas\":[{\"productoId\":\"d3154cac-be15-40d1-b5e4-f50830991df7\",\"cantidad\":1,\"opciones\":[{\"grupoId\":\"433fbea2-1e2b-4f56-a279-8c074ff7018e\",\"opcion\":\"Deslactosada\"},{\"grupoId\":\"e1364041-eaf2-41f7-8c38-937777daaf8d\",\"opcion\":\"16 oz\"}],\"para\":null},{\"productoId\":\"45984d3d-c295-4e9e-b600-513d8f996a21\",\"cantidad\":1,\"opciones\":[],\"para\":null}],\"pago\":\"efectivo\"}"
+      },
+      {
+       "nombre": "recordar_cliente",
+       "detalle": "{\"entrega\":\"pasa a recoger\",\"pago\":\"efectivo\",\"preferencias\":\"leche deslactosada; tamaño 16 oz\"}"
+      }
+     ],
+     "fallas": [],
+     "juez": {
+      "pasa": true,
+      "razon": "El agente creó el pedido y envió una sola vez el número A-4100 sin repetir el resumen ni prometer tiempos; el resumen fue generado por el sistema y no cuenta."
+     },
+     "pasa": true
+    }
+   ]
+  }
+ ]
+}
