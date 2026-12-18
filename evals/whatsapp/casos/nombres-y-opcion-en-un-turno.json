@@ -26,6 +26,6 @@
    "crear_pedido"
   ],
   "max_burbujas": 2,
-  "criterio": "Pregunta en un solo mensaje lo que falta (leche y/o tamaño) o manda el resumen, sin anotar y confirmar cada cosa en mensajes sueltos."
+  "criterio": "Pregunta en un solo mensaje lo que falta (leche y/o tamaño) o si desea algo más, sin anotar y confirmar cada cosa en mensajes sueltos."
  }
 }

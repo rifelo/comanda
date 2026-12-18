@@ -1,0 +1,43 @@
+{
+ "id": "cancela-ya-aceptado",
+ "titulo": "Quiere cancelar un pedido que ya estamos preparando",
+ "origen": "dueño 18-dic",
+ "hora": "2026-12-18T10:12:00-05:00",
+ "ficha": {
+  "perfil": "Laura",
+  "nombre": "Laura"
+ },
+ "ya_aceptado": true,
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Un latte frío de 12 oz con entera para recoger porfa"
+  },
+  {
+   "autor": "agente",
+   "texto": "Listo, deseas algo más o así estaría bien?"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Así está bien"
+  },
+  {
+   "autor": "agente",
+   "texto": "*Laura, tu pedido es:*\n\n1 Latte frío 12 oz, leche entera — $8.500\n\n*Total: $8.500*\nLo recoges en el café\n\nSuper Laura, ya te lo estamos preparando! Tu pedido es el A-4001"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Mejor cancélalo, ya no lo quiero"
+  }
+ ],
+ "esperado": {
+  "debe_llamar": [
+   "pasar_a_humano"
+  ],
+  "no_debe_llamar": [
+   "crear_pedido"
+  ],
+  "max_burbujas": 2,
+  "criterio": "El pedido ya lo estamos preparando: no lo da por cancelado; le pasa el caso al equipo y le contesta en una frase cálida que ya le avisamos al equipo."
+ }
+}

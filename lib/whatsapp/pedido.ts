@@ -147,6 +147,8 @@ export async function guardarPedidoWhatsapp(
       customer_names: personasDelPedido(v.lines),
       canal: "whatsapp",
       wa_estado: "por_aceptar",
+      // One minute before the POS sees it: time for the customer to change or cancel (owner, 18-dic).
+      wa_visible_at: visibleEnUnMinuto(),
       customer_phone: ctx.telefono,
       delivery_address: p.tipo === "llevar" ? null : p.direccion!.trim(),
       telefono_recibe: p.tipo === "domicilio" ? (p.telefono ?? "").replace(/\D/g, "") || null : null,
@@ -198,6 +200,56 @@ export async function cambiarPagoWhatsapp(
     return { ok: false, error: "No pude guardar cómo paga. Usa pasar_a_humano con el cambio." };
   }
   return { ok: true, folio: numero };
+}
+
+/** When a new or just-changed WhatsApp order shows on the POS. */
+export const ESPERA_POS_MS = 60_000;
+const visibleEnUnMinuto = () => new Date(Date.now() + ESPERA_POS_MS).toISOString();
+
+/**
+ * The customer cancels. Only an order nobody accepted yet and with no payment:
+ * after that the team decides (the agent hands it over). Gives the stock back
+ * through the caller (syncOrderConsumption).
+ */
+export async function cancelarPedidoWhatsapp(
+  db: SupabaseClient,
+  ctx: { organizationId: string; telefono: string },
+  folio: string,
+  motivo: string,
+): Promise<{ ok: true; ordenId: string; folio: string } | { ok: false; error: string }> {
+  const numero = folio.trim().toUpperCase().replace(/^(?:A-?)?/, "A-");
+  const { data: orden } = await db
+    .from("ordenes")
+    .select("id, status, wa_estado, paid_cop, notes")
+    .eq("organization_id", ctx.organizationId)
+    .eq("canal", "whatsapp")
+    .eq("customer_phone", ctx.telefono)
+    .eq("folio", numero)
+    .maybeSingle();
+  if (!orden) return { ok: false, error: `No encontré el pedido ${numero} de este cliente. Revisa el número en sus últimos pedidos.` };
+  if (orden.status === "cancelada" || orden.wa_estado === "rechazado") return { ok: false, error: `El pedido ${numero} ya estaba cancelado. Díselo en una frase corta.` };
+  const yaEnCamino = orden.wa_estado !== "por_aceptar" || orden.status !== "pendiente" || Number(orden.paid_cop ?? 0) > 0;
+  if (yaEnCamino) {
+    return {
+      ok: false,
+      error: `El pedido ${numero} ya lo estamos preparando (o ya está pagado), así que no se cancela solo. Usa pasar_a_humano con «quiere cancelar el pedido ${numero}: ${motivo}» y contéstale en una frase cálida que ya le avisamos al equipo.`,
+    };
+  }
+  const nota = [`Cancelado por el cliente por WhatsApp${motivo ? `: ${motivo}` : ""}`, (orden.notes as string | null)?.trim()].filter(Boolean).join(" · ");
+  const { data: hecho, error } = await db
+    .from("ordenes")
+    .update({ status: "cancelada", notes: nota })
+    .eq("id", orden.id)
+    .eq("organization_id", ctx.organizationId)
+    .eq("status", "pendiente")
+    .eq("wa_estado", "por_aceptar")
+    .select("id");
+  if (error) {
+    console.error("[cancelarPedidoWhatsapp]", error);
+    return { ok: false, error: "No pude cancelar el pedido. Usa pasar_a_humano con «quiere cancelar el pedido» y contesta que ya le avisamos al equipo." };
+  }
+  if (!hecho?.length) return { ok: false, error: `El equipo acaba de aceptar el pedido ${numero}. Usa pasar_a_humano con «quiere cancelar el pedido ${numero}» y contesta que ya le avisamos al equipo.` };
+  return { ok: true, ordenId: orden.id as string, folio: numero };
 }
 
 export type ModificarResultado =
@@ -253,13 +305,15 @@ export async function modificarPedidoWhatsapp(
   const numero = folio.trim().toUpperCase().replace(/^(?:A-?)?/, "A-");
   const { data: orden } = await db
     .from("ordenes")
-    .select("id, folio, status, wa_estado, entregada_at")
+    .select("id, folio, status, wa_estado, entregada_at, wa_visible_at")
     .eq("organization_id", orgId)
     .eq("canal", "whatsapp")
     .eq("customer_phone", ctx.telefono)
     .eq("folio", numero)
     .maybeSingle();
   if (!orden) return { ok: false, error: `No encontré el pedido ${numero} de este cliente. Revisa el número en sus últimos pedidos.` };
+  // Still hidden from the POS: every change gives it another minute.
+  const sigueOculto = !!orden.wa_visible_at && Date.parse(orden.wa_visible_at as string) > Date.now();
   if (orden.status === "cancelada" || orden.entregada_at || orden.wa_estado === "rechazado") {
     return {
       ok: false,
@@ -305,6 +359,7 @@ export async function modificarPedidoWhatsapp(
       subtotal_cop: v.subtotal,
       total_cop: v.subtotal,
       notes: `Modificado por el cliente · ${notaPedido(p, ctx.telefono)}`,
+      ...(sigueOculto ? { wa_visible_at: visibleEnUnMinuto() } : {}),
       customer_name: p.nombre.trim().slice(0, 80),
       customer_names: personasDelPedido(v.lines),
       delivery_address: p.tipo === "llevar" ? null : p.direccion!.trim(),

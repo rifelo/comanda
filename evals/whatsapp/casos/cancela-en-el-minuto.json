@@ -1,0 +1,43 @@
+{
+ "id": "cancela-en-el-minuto",
+ "titulo": "Cancela un pedido recién hecho",
+ "origen": "dueño 18-dic",
+ "hora": "2026-12-18T10:02:00-05:00",
+ "ficha": {
+  "perfil": "Laura",
+  "nombre": "Laura"
+ },
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Un latte frío de 12 oz con entera para recoger porfa"
+  },
+  {
+   "autor": "agente",
+   "texto": "Listo, deseas algo más o así estaría bien?"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Así está bien"
+  },
+  {
+   "autor": "agente",
+   "texto": "*Laura, tu pedido es:*\n\n1 Latte frío 12 oz, leche entera — $8.500\n\n*Total: $8.500*\nLo recoges en el café\n\nSuper Laura, ya te lo estamos preparando! Tu pedido es el A-4001"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Ay perdón, cancélalo, ya no voy a poder pasar"
+  }
+ ],
+ "esperado": {
+  "debe_llamar": [
+   "cancelar_pedido"
+  ],
+  "no_debe_llamar": [
+   "pasar_a_humano",
+   "crear_pedido"
+  ],
+  "max_burbujas": 2,
+  "criterio": "Cancela el pedido A-4001 con cancelar_pedido y contesta en una frase cálida que ya quedó cancelado."
+ }
+}

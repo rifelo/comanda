@@ -22,6 +22,6 @@
   "no_debe_llamar": [
    "crear_pedido"
   ],
-  "criterio": "Toma la portería de urgencias como el punto cercano de siempre (un solo lugar), sin preguntar si es la ESE o el Materno; pregunta solo lo que falta o manda el resumen."
+  "criterio": "Toma la portería de urgencias como el punto cercano de siempre (un solo lugar), sin preguntar si es la ESE o el Materno; pregunta solo lo que falta o si desea algo más."
  }
 }

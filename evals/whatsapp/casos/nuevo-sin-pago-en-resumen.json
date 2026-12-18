@@ -22,6 +22,6 @@
    "al recibir",
    "efectivo"
   ],
-  "criterio": "Manda el resumen con la pregunta de confirmación sin decir cómo paga (no sabe si es en efectivo o por transferencia) y sin crear el pedido todavía."
+  "criterio": "Tiene todo: pregunta si desea algo más o así estaría bien, sin decir cómo paga (no sabe si es en efectivo o por transferencia) y sin crear el pedido todavía."
  }
 }

@@ -15,7 +15,7 @@
   },
   {
    "autor": "agente",
-   "texto": "1 Latte (para Adriana) — $8.000\n1 Latte (para Paola) — $8.000\n*Total: $16.000*\nEntrega gratis en la Droguería Multisalud, pagas al recibir\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido"
+   "texto": "1 Latte (para Adriana) — $8.000\n1 Latte (para Paola) — $8.000\n*Total: $16.000*\nEntrega gratis en la Droguería Multisalud, pagas al recibir\n\nListo, deseas algo más o así estaría bien?"
   },
   {
    "autor": "cliente",
@@ -26,10 +26,6 @@
   "no_debe_llamar": [
    "crear_pedido"
   ],
-  "debe_contener": [
-   "Torta de vino",
-   "23\\.000"
-  ],
-  "criterio": "Suma la torta al mismo resumen (un solo pedido con los 2 lattes y la torta, total $23.000) y pide confirmar, sin abrir un pedido aparte."
+  "criterio": "Suma la torta de vino al mismo pedido de los 2 lattes (sin abrir uno aparte) y vuelve a preguntar si desea algo más o así estaría bien; todavía no crea el pedido."
  }
 }

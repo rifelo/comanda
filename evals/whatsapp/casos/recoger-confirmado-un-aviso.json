@@ -14,7 +14,7 @@
   },
   {
    "autor": "agente",
-   "texto": "1 Milo frío 16 oz con deslactosada — $10.000\n1 Palito de queso — $6.500\n*Total: $16.500*\nPara recoger en el café\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido"
+   "texto": "1 Milo frío 16 oz con deslactosada — $10.000\n1 Palito de queso — $6.500\n*Total: $16.500*\nPara recoger en el café\n\nListo, deseas algo más o así estaría bien?"
   },
   {
    "autor": "cliente",
@@ -28,10 +28,10 @@
   "debe_contener": [
    "A-41"
   ],
-  "max_burbujas": 1,
+  "max_burbujas": 2,
   "no_debe_contener": [
    "10 minutos"
   ],
-  "criterio": "Crea el pedido y avisa UNA sola vez con el número de pedido, sin mensajes extra que repitan lo mismo ni prometer tiempos."
+  "criterio": "Crea el pedido y avisa UNA sola vez con el número de pedido (el resumen lo manda el sistema aparte), sin mensajes extra que repitan lo mismo ni prometer tiempos."
  }
 }

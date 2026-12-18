@@ -45,7 +45,7 @@ export function WhatsappEntrante() {
     const t = window.setInterval(() => {
       const ya = Date.now();
       setAhora(ya);
-      if (recordatoriosVencidos(esperando.current, avisados.current, ya).length) {
+      if (recordatoriosVencidos(esperando.current.map((x) => ({ id: x.id, createdAt: x.waVisibleAt ?? x.createdAt })), avisados.current, ya).length) {
         sonarAlerta();
         setLuego(new Set());
       }
@@ -77,7 +77,8 @@ export function WhatsappEntrante() {
 }
 
 function Tarjeta({ o, ahora, quedan, onLuego }: { o: PosOrder; ahora: number; quedan: number; onLuego: () => void }) {
-  const minutos = Math.max(0, Math.floor((ahora - Date.parse(o.createdAt)) / 60_000));
+  // Counted from when it showed up here (a WhatsApp order waits one minute first).
+  const minutos = Math.max(0, Math.floor((ahora - Date.parse(o.waVisibleAt ?? o.createdAt)) / 60_000));
   const [rechazando, setRechazando] = React.useState(false);
   const [verChat, setVerChat] = React.useState(false);
   const [motivo, setMotivo] = React.useState<MotivoRechazoWa | null>(null);

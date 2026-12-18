@@ -1,0 +1,25 @@
+{
+ "id": "web-completo-crea-ya",
+ "titulo": "Pedido web completo: se crea de una",
+ "origen": "dueño 18-dic",
+ "hora": "2026-12-18T08:05:00-05:00",
+ "ficha": null,
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Hola, quiero hacer este pedido:\n• 1 × Latte frío (12 oz, Entera) — $8.500 · para Laura\nTotal productos: $8.500\nEntrega: recoger en el café"
+  }
+ ],
+ "esperado": {
+  "debe_llamar": [
+   "crear_pedido"
+  ],
+  "no_debe_contener": [
+   "algo m[aá]s",
+   "as[ií] estar[ií]a bien",
+   "listo\\*"
+  ],
+  "max_burbujas": 3,
+  "criterio": "El pedido viene armado del menú web y completo: lo crea enseguida, sin preguntar si desea algo más ni pedir confirmación. Contesta corto y cálido con el número (puede ir antes una frase tipo «Buena elección para empezar el día»)."
+ }
+}

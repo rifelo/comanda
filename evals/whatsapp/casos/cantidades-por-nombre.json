@@ -33,6 +33,6 @@
   "no_debe_llamar": [
    "crear_pedido"
   ],
-  "criterio": "El resumen trae 1 Jugo de uva (para Juliana) y 1 Jugo de fresa (para Marcela), en agua, 12 oz, con el total correcto; no pone 2 de cada uno."
+  "criterio": "Con el tamaño ya completo, pregunta si desea algo más o así estaría bien (puede nombrar 1 jugo de uva para Juliana y 1 de fresa para Marcela, en agua, 12 oz); nunca pone 2 de cada uno ni crea el pedido todavía."
  }
 }

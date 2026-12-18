@@ -1,0 +1,31 @@
+{
+ "id": "agrega-algo-mas",
+ "titulo": "Agrega algo y se vuelve a preguntar",
+ "origen": "dueño 18-dic",
+ "hora": "2026-12-18T09:42:00-05:00",
+ "ficha": {
+  "perfil": "Laura",
+  "nombre": "Laura"
+ },
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Buenos días, me regalas un americano de 12 oz para recoger, a nombre de Laura"
+  },
+  {
+   "autor": "agente",
+   "texto": "Listo, deseas algo más o así estaría bien?"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Sí, un palito de queso"
+  }
+ ],
+ "esperado": {
+  "no_debe_llamar": [
+   "crear_pedido",
+   "pasar_a_humano"
+  ],
+  "criterio": "«Sí, un palito de queso» agrega al mismo pedido: lo suma y vuelve a preguntar si desea algo más o así estaría bien. No crea el pedido todavía."
+ }
+}

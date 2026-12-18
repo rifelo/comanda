@@ -152,3 +152,16 @@ describe("pulirBurbuja sin 🙌", () => {
     expect(pulirBurbuja("Con gusto 🙌🏽")).toBe("Con gusto");
   });
 });
+
+describe("enBurbujas: our order receipt is one message (18-dic)", () => {
+  const resumen = "*Laura, tu pedido es:*\n\n1 Tinto 12 oz — $3.000\n1 Pastel de pollo — $5.000\n\n*Total: $8.000*\nLo recoges en el café";
+  it("keeps the receipt whole and the confirmation after it", () => {
+    expect(enBurbujas(`${resumen}\n\nSuper Laura, ya te lo estamos preparando! Tu pedido es el A-1`)).toEqual([resumen, "Super Laura, ya te lo estamos preparando! Tu pedido es el A-1"]);
+  });
+  it("and the payment keys still go apart, after", () => {
+    const b = enBurbujas(`${resumen}\n\nSuper, ya te lo estamos preparando! Tu pedido es el A-1\n\nNequi: 300 000 0000\nBold: @bold3000000000`, 4, "Nequi: 300 000 0000\nBold: @bold3000000000");
+    expect(b[0]).toBe(resumen);
+    expect(b[1]).toBe("Super, ya te lo estamos preparando! Tu pedido es el A-1");
+    expect(b[2]).toContain("💸");
+  });
+});

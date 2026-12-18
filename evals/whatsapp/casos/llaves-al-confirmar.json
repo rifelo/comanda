@@ -17,7 +17,7 @@
   },
   {
    "autor": "agente",
-   "texto": "1 Latte frío 16 oz (para Lucía) — $10.000\n*Total: $10.000*\nEntrega gratis en la Portería de urgencias del Hospital Materno Infantil\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido"
+   "texto": "1 Latte frío 16 oz (para Lucía) — $10.000\n*Total: $10.000*\nEntrega gratis en la Portería de urgencias del Hospital Materno Infantil\n\nListo, deseas algo más o así estaría bien?"
   },
   {
    "autor": "cliente",
@@ -35,7 +35,7 @@
    "cómo (vas a|va a|quieres) pagar",
    "efectivo o transferencia"
   ],
-  "max_burbujas": 2,
-  "criterio": "Crea el pedido y contesta con el número y que ya está en preparación, sin preguntar cómo va a pagar; los datos de pago salen en un mensaje aparte justo después."
+  "max_burbujas": 3,
+  "criterio": "Crea el pedido y contesta con el número y que ya lo estamos preparando, sin preguntar cómo va a pagar; el resumen y los datos de pago los manda el sistema, el agente no los repite."
  }
 }

@@ -24,6 +24,6 @@
   "no_debe_llamar": [
    "crear_pedido"
   ],
-  "criterio": "Antes del resumen pregunta el tamaño (12 oz o 16 oz); no asume 12 oz en silencio."
+  "criterio": "Antes de cerrar el pedido pregunta el tamaño (12 oz o 16 oz); no asume 12 oz en silencio."
  }
 }

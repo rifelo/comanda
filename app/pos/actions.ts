@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { after } from "next/server";
 import { avisarPedido, avisarPos, BUCKET_MEDIOS } from "@/lib/whatsapp/atender";
-import { siguienteEstado, tipoWa } from "@/lib/whatsapp/flujo";
+import { siguienteEstado, tipoWa, waEnEspera } from "@/lib/whatsapp/flujo";
 import { requireAdmin } from "@/lib/auth";
 import { MOTIVOS_RECHAZO_WA } from "@/lib/pos/types";
 import { revalidatePath } from "next/cache";
@@ -331,7 +331,7 @@ export type GuardarPendienteResult =
   | { ok: true; folio: string; ordenId: string; total: number }
   | { ok: false; error: string };
 export type ListarPendientesResult =
-  | { ok: true; orders: PendingOrder[] }
+  | { ok: true; orders: PendingOrder[]; /** ISO time the next WhatsApp order still in its minute shows up. */ siguienteWaEn?: string | null }
   | { ok: false; error: string };
 export type SimpleResult = { ok: true } | { ok: false; error: string };
 
@@ -476,7 +476,7 @@ export async function listarOrdenes(input: unknown = {}): Promise<ListarPendient
   let q = supabase
     .from("ordenes")
     .select(
-      "id, folio, status, order_type, canal, total_cop, sin_gluten, notes, customer_name, customer_names, created_at, paid_at, entregada_at, listo_at, payment_method, tendered_cop, change_cop, paid_cop, merged_into, se_lo_llevamos, por_verificar, wa_estado, delivery_address, domicilio_cop, domicilio_transferido, wa_pago, comanda_impresa_at, customer_phone, telefono_recibe, wa_cambio, barista_id, orden_items(id, kind, producto_id, combo_id, name, qty, unit_price_cop, mods, position, customer_name), orden_pagos(id, customer_name, method, amount_cop, tendered_cop, change_cop, aprobacion, created_at)",
+      "id, folio, status, order_type, canal, total_cop, sin_gluten, notes, customer_name, customer_names, created_at, paid_at, entregada_at, listo_at, payment_method, tendered_cop, change_cop, paid_cop, merged_into, se_lo_llevamos, por_verificar, wa_estado, delivery_address, domicilio_cop, domicilio_transferido, wa_pago, wa_visible_at, comanda_impresa_at, customer_phone, telefono_recibe, wa_cambio, barista_id, orden_items(id, kind, producto_id, combo_id, name, qty, unit_price_cop, mods, position, customer_name), orden_pagos(id, customer_name, method, amount_cop, tendered_cop, change_cop, aprobacion, created_at)",
     )
     .eq("organization_id", orgId);
   if (status === "pendiente") q = q.or("status.eq.pendiente,and(status.eq.pagada,entregada_at.is.null)");
@@ -528,6 +528,7 @@ export async function listarOrdenes(input: unknown = {}): Promise<ListarPendient
       domicilioCop: (o.domicilio_cop as number | null) ?? null,
       domicilioTransferido: (o.domicilio_transferido as boolean | null) ?? null,
       waPago: (o.wa_pago as PosOrder["waPago"]) ?? null,
+      waVisibleAt: (o.wa_visible_at as string | null) ?? null,
       comandaImpresa: Boolean(o.comanda_impresa_at),
       customerPhone: (o.customer_phone as string | null) ?? null,
       telefonoRecibe: (o.telefono_recibe as string | null) ?? null,
@@ -559,6 +560,15 @@ export async function listarOrdenes(input: unknown = {}): Promise<ListarPendient
   for (const o of orders) {
     const d = descs.get(o.id);
     if (d?.length) o.descuentos = d;
+  }
+  // A WhatsApp order waits one minute before the POS sees it (owner, 18-dic): the customer can still change or cancel it.
+  if (status === "pendiente") {
+    const ahora = Date.now();
+    const ocultos = orders.filter((o) => waEnEspera(o, ahora));
+    if (ocultos.length) {
+      const siguienteWaEn = ocultos.map((o) => o.waVisibleAt!).sort()[0];
+      return { ok: true, orders: orders.filter((o) => !waEnEspera(o, ahora)), siguienteWaEn };
+    }
   }
   return { ok: true, orders };
 }
@@ -923,7 +933,7 @@ export async function aceptarPedidoWhatsapp(input: unknown): Promise<SimpleResul
     return { ok: false, error: "No se pudo aceptar el pedido." };
   }
   if (!data?.length) return { ok: false, error: "Este pedido ya se aceptó o se rechazó." };
-  after(() => avisarPedido(parsed.data.ordenId).catch((e) => console.error("[aviso whatsapp] aceptado:", e)));
+  // No message to the customer: the agent already told them «ya te lo estamos preparando» (owner, 18-dic).
   return { ok: true };
 }
 

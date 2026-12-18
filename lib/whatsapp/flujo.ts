@@ -200,10 +200,12 @@ export function agradece(texto: string): boolean {
  * felt robotic («too fast»), so: greeting 8 s, other text 7 s, a question or a
  * short «sí/ok/listo/gracias» 4–5 s, menu order 2 s. 17-dic: the owner asked a faster greeting → 5 s.
  */
-export function esperaRafagaMs(texto: string | null | undefined): number {
+export function esperaRafagaMs(texto: string | null | undefined, trasPregunta = false): number {
   const crudo = (texto ?? "").trim();
   const t = crudo.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-zñ ]+/g, " ").replace(/\s+/g, " ").trim();
   if (esPedidoDelMenu(crudo)) return 2_000;
+  // «Deseas algo más o así estaría bien?» answered «sí», «no», «así está bien»: the order goes out fast (owner, 18-dic).
+  if (trasPregunta && /^(?:(?:s+i+|no+|asi|asi esta bien|asi esta|esta bien|asi nomas|nada mas|eso es todo|solo eso|eso|listo|dale|ok+|okey|perfecto|de una|claro|bueno|gracias|porfa|por favor|m+e+n+o+)\s?)+$/.test(t)) return 2_000;
   if (/^(?:(?:hola|holi|ola|buenas|buen dia|buenos dias|buenas tardes|buenas noches|buen diaa|que mas|oye|doc|vecina?|veci|una pregunta|pregunta|disculpa|disculpe)\s?)+$/.test(t)) return 5_000;
   if (/^(?:(?:s+i+|si senor|sisas|ok+|okey|vale|dale|listo|perfecto|de una|claro|bueno|gracias|muchas gracias|mil gracias|por favor|porfa|porfis|m+e+n+o+)\s?)+$/.test(t)) return 4_000;
   if (/\?\s*$/.test(crudo)) return 5_000;
@@ -214,6 +216,12 @@ const sinTildes = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, 
 
 /** The order the cafepayo.com menu sends («Hola, quiero hacer este pedido: …»). */
 export const esPedidoDelMenu = (texto: string | null) => !!texto && /^hola, quiero hacer este pedido:/i.test(texto.trim());
+
+/** A web-menu order came in after our last order number: it is still being made (no receipt for it, it came built). */
+export function pedidoDelMenuPendiente(turnos: { autor: string; texto: string }[]): boolean {
+  const ultimoFolio = turnos.map((t) => t.autor !== "cliente" && /\bA-\d{2,}\b/.test(t.texto)).lastIndexOf(true);
+  return turnos.slice(ultimoFolio + 1).some((t) => t.autor === "cliente" && esPedidoDelMenu(t.texto));
+}
 
 /** The customer asks how to pay by transfer (llave, Nequi, cuenta, QR…). */
 export function pidePagos(texto: string): boolean {
@@ -232,11 +240,11 @@ export function textoDesdeRespuesta(turnos: { autor: string; texto: string }[]):
 }
 
 /** The question that closes a summary: it says what to answer, and fits pick-up and deliveries alike. */
-export const PREGUNTA_PEDIDO = "Todo en orden? Escríbenos *listo* y pasamos tu pedido";
-export const PREGUNTA_CAMBIO = "Así queda bien? Escríbenos *listo* y cambiamos tu pedido";
+export const PREGUNTA_PEDIDO = "Listo, deseas algo más o así estaría bien?";
+export const PREGUNTA_CAMBIO = "Así estaría bien?";
 
 /** That question, the older «Confírmanos con un *sí*…», or «Lo enviamos así?», «Te lo envío así?», «Lo enviamos así, con el jugo a nombre de Ana?»… */
-const PREGUNTA_CONFIRMAR = /^.*\bescr[ií]be(?:nos|me)? \*?listo\b.*$|^.*\bconf[ií]rma(?:nos|me|s)? con un \*?s[ií](?![\p{L}]).*$|\b(?:te )?lo (?:env[ií]o|enviamos|mandamos|cambiamos|cambio|dejamos|dejo) as[ií](?![\p{L}])[^?\n]*\?[^\n]*/imu;
+const PREGUNTA_CONFIRMAR = /^.*\balgo m[aá]s\b[^?\n]*\?[^\n]*|^.*\bas[ií] (?:estar[ií]a|est[aá]|queda|quedar[ií]a) bien\s*\?[^\n]*|^.*\bte lo preparamos as[ií]\s*\?[^\n]*|^.*\bescr[ií]be(?:nos|me)? \*?listo\b.*$|^.*\bconf[ií]rma(?:nos|me|s)? con un \*?s[ií](?![\p{L}]).*$|\b(?:te )?lo (?:env[ií]o|enviamos|mandamos|cambiamos|cambio|dejamos|dejo) as[ií](?![\p{L}])[^?\n]*\?[^\n]*/imu;
 
 /** Our reply is an order summary waiting for the customer's «sí». */
 export const pideConfirmacion = (texto: string) => PREGUNTA_CONFIRMAR.test(texto);
@@ -278,18 +286,22 @@ export function separarPregunta(texto: string): { resto: string; pregunta: strin
 }
 
 /** The reply after creating an order, when the model wrote none. */
-export function textoPedidoCreado(folio: string, domicilio: boolean): string {
-  return domicilio
-    ? `Listo, tu pedido es el ${folio}, en un momento lo revisamos y te confirmamos`
-    : `Listo, tu pedido es el ${folio}, ya te confirmamos que esté en preparación`;
+export function textoPedidoCreado(folio: string, nombre: string | null = null): string {
+  const n = tratoCorto(nombre);
+  return `Super${n ? ` ${n}` : ""}, ya te lo estamos preparando! Tu pedido es el ${folio}`;
+}
+
+/** «Doc. Bibiana» stays whole; a profile name gives its first word if it is a name (not «❤️» or «[]»). */
+function tratoCorto(nombre: string | null): string | null {
+  const t = (nombre ?? "").trim();
+  const n = /^(doc|dr|dra|don|doña|profe|seño)\.?\s/i.test(t) ? t : (t.split(/\s+/)[0] ?? "");
+  return /^\p{L}/u.test(n) ? n : null;
 }
 
 /** The one reminder after an unanswered summary. */
 export function textoRecordarConfirmacion(nombre: string | null): string {
-  // «Doc. Bibiana» stays whole; a profile name gives its first word if it is a name (not «❤️» or «[]»).
-  const t = (nombre ?? "").trim();
-  const n = /^(doc|dr|dra|don|doña|profe|seño)\.?\s/i.test(t) ? t : (t.split(/\s+/)[0] ?? "");
-  return /^\p{L}/u.test(n) ? `${n}, solo nos falta tu visto bueno para pasar el pedido` : "Solo nos falta tu visto bueno para pasar el pedido";
+  const n = tratoCorto(nombre);
+  return n ? `${n}, te lo preparamos así?` : "Te lo preparamos así?";
 }
 
 /** What every purchase order sent from Compras says (lib/compras/compras.ts). */
@@ -300,4 +312,29 @@ export function esSoloAdjunto(texto: string): boolean {
   // A placeholder may run several lines; anything typed by the customer breaks it.
   const bloques = texto.split(/\n(?=\[)/).map((b) => b.trim()).filter(Boolean);
   return bloques.length > 0 && bloques.every((b) => /^\[(El cliente envió|El cliente editó|Sticker|Reaccionó)/.test(b) && b.endsWith("]"));
+}
+
+/** A WhatsApp order still in its minute before the POS sees it (the customer can change or cancel it). */
+export function waEnEspera(o: { canal?: string | null; waEstado?: string | null; status?: string | null; waVisibleAt?: string | null }, ahora: number): boolean {
+  return o.canal === "whatsapp" && o.waEstado === "por_aceptar" && o.status === "pendiente" && !!o.waVisibleAt && Date.parse(o.waVisibleAt) > ahora;
+}
+
+/** A summary the model wrote anyway («*Total: …*» block): ours already went out. */
+export function sinResumenDelModelo(texto: string): string {
+  return texto
+    .split(/\n\s*\n/)
+    .filter((b) => !/^\s*\*?Total:/im.test(b) && !/ — \$[\d.]+\s*$/m.test(b))
+    .join("\n\n")
+    .trim();
+}
+
+/**
+ * What goes out after the agent creates or changes an order: the system's
+ * receipt first (if any), then the model's own words, always with the order
+ * number (the fallback is added if the model left it out).
+ */
+export function respuestaDelPedido(a: { texto: string; resumen: string; folio: string | null; porDefecto: string }): string {
+  let t = a.texto.trim();
+  if (a.folio && !t.includes(a.folio)) t = `${t}\n\n${a.porDefecto}`.trim();
+  return a.resumen ? `${a.resumen}\n\n${sinResumenDelModelo(t)}`.trim() : t;
 }

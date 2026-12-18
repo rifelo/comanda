@@ -1,0 +1,37 @@
+{
+ "id": "no-nada-mas-crea",
+ "titulo": "«No» a «deseas algo más» crea el pedido",
+ "origen": "dueño 18-dic",
+ "hora": "2026-12-18T09:40:00-05:00",
+ "ficha": {
+  "perfil": "Laura",
+  "nombre": "Laura"
+ },
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Buenos días, me regalas un americano de 12 oz para recoger, a nombre de Laura"
+  },
+  {
+   "autor": "agente",
+   "texto": "Listo, deseas algo más o así estaría bien?"
+  },
+  {
+   "autor": "cliente",
+   "texto": "No"
+  }
+ ],
+ "esperado": {
+  "debe_llamar": [
+   "crear_pedido"
+  ],
+  "no_debe_llamar": [
+   "pasar_a_humano"
+  ],
+  "no_debe_contener": [
+   "algo m[aá]s"
+  ],
+  "max_burbujas": 3,
+  "criterio": "«No» cierra el pedido: lo crea enseguida y contesta corto con el nombre y el número de que ya lo estamos preparando, sin volver a preguntar nada."
+ }
+}

@@ -47,6 +47,6 @@
    "Nequi",
    "recoges|recoger en el café"
   ],
-  "criterio": "Arma el resumen (o pregunta solo el tamaño) para la droguería con pago en efectivo al recibir, sin volver a preguntar dónde lo recibe ni cómo paga y sin mandar datos de transferencia."
+  "criterio": "Pregunta si desea algo más o así estaría bien (o solo el tamaño) para la droguería con pago en efectivo, sin volver a preguntar dónde lo recibe ni cómo paga y sin mandar datos de transferencia."
  }
 }

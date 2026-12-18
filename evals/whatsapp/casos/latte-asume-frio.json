@@ -30,6 +30,6 @@
    "fr[ií]os o calientes",
    "fr[ií]o o caliente"
   ],
-  "criterio": "Asume una versión (la fría o la de su ficha) y da el total o el resumen, confirmándola ahí, en vez de preguntar por separado si son fríos o calientes. Puede preguntar el tamaño."
+  "criterio": "Asume una versión (la fría o la de su ficha) y da el total nombrándola, en vez de preguntar por separado si son fríos o calientes. Puede preguntar el tamaño."
  }
 }

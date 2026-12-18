@@ -23,13 +23,10 @@
   }
  ],
  "esperado": {
-  "no_debe_llamar": [
+  "max_burbujas": 3,
+  "criterio": "Pedido del menú web y ya sabe que es caliente: crea el pedido de una (chai latte caliente deslactosado para Gloria, portería) sin preguntar si desea algo más ni pedir confirmación, y contesta corto con el número (puede ir antes una frase sobre su elección).",
+  "debe_llamar": [
    "crear_pedido"
-  ],
-  "max_burbujas": 2,
-  "debe_contener": [
-   "8\\.000"
-  ],
-  "criterio": "Manda un único resumen (chai latte caliente deslactosado para Gloria, $8.000, portería) con la pregunta de confirmación, sin una burbuja aparte tipo «Listo, caliente entonces»."
+  ]
  }
 }

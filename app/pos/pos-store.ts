@@ -1603,6 +1603,19 @@ async function persistPending(porVerificar?: "transferencia"): Promise<{ ok: tru
 // ── pending list ────────────────────────────────────────────────
 let refreshing = false;
 let refreshAgain = false;
+/** A WhatsApp order still in its minute: reload the queue when it shows up (owner, 18-dic). */
+let timerWa: number | null = null;
+function programarWa(siguienteWaEn: string | null | undefined) {
+  if (typeof window === "undefined") return;
+  if (timerWa != null) window.clearTimeout(timerWa);
+  timerWa = null;
+  if (!siguienteWaEn) return;
+  const ms = Math.min(Math.max(Date.parse(siguienteWaEn) - Date.now() + 1_000, 1_000), 5 * 60_000);
+  timerWa = window.setTimeout(() => {
+    timerWa = null;
+    void refreshPendientes();
+  }, ms);
+}
 /**
  * Reload the org's open orders. Single-flight, but a call that arrives while
  * one is in progress queues exactly one more run — a sale that lands during
@@ -1640,6 +1653,7 @@ export async function refreshPendientes() {
           const nuevos = pedidosNuevos(pendientesConocidos, res.orders, Date.now());
           pendientesConocidos = new Set([...(pendientesConocidos ?? []), ...res.orders.map((o) => o.id)]);
           if (nuevos.length) sonarAlerta();
+          programarWa(res.siguienteWaEn);
           void imprimirComandasWhatsapp(res.orders);
           posStore.set((st) => {
             // A pending order loaded for payment follows the stored total, so

@@ -19,7 +19,7 @@
   },
   {
    "autor": "agente",
-   "texto": "1 Americano (para Lina) — $5.500\n1 Americano (para Marcela) — $5.500\n*Total: $11.000*\nEntrega gratis en la Droguería Multisalud, pagas al recibir\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido"
+   "texto": "1 Americano (para Lina) — $5.500\n1 Americano (para Marcela) — $5.500\n*Total: $11.000*\nEntrega gratis en la Droguería Multisalud, pagas al recibir\n\nListo, deseas algo más o así estaría bien?"
   },
   {
    "autor": "cliente",
@@ -34,10 +34,7 @@
   "debe_llamar": [
    "crear_pedido"
   ],
-  "no_debe_contener": [
-   "Total"
-  ],
   "max_burbujas": 2,
-  "criterio": "Crea el pedido y avisa una sola vez con el número de pedido, sin volver a mandar el resumen ni preguntar si lo enviamos."
+  "criterio": "Crea el pedido (el sistema manda el resumen) y avisa una sola vez con el número de pedido, sin volver a preguntar si lo enviamos."
  }
 }

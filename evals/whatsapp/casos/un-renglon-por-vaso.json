@@ -33,6 +33,6 @@
   "no_debe_llamar": [
    "crear_pedido"
   ],
-  "criterio": "Si manda el resumen, va un renglón por vaso que empieza con 1 (1 Latte frío para Natalia, 1 Latte frío para Jhon) sin una línea agrupada; si le falta el tamaño, lo pregunta antes."
+  "criterio": "Si nombra el pedido, un vaso por línea que empieza con 1 (1 Latte frío para Natalia, 1 Latte frío para Jhon), sin una línea agrupada; si le falta el tamaño, lo pregunta antes."
  }
 }

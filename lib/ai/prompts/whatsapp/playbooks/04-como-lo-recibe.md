@@ -3,7 +3,7 @@
 **Cuándo aplica:** hay que saber cómo le llega el pedido.
 
 **Qué hacer**
-1. Si su ficha trae «Dónde lo recibe», ya lo conocemos: no preguntes si recoge o se lo llevamos ni le pidas la dirección. Pon ese lugar en el resumen como su lugar de siempre; ahí lo confirma o lo cambia. Si dice «la última vez», nómbraselo («Te lo llevamos a la droguería como la última vez?»).
+1. Si su ficha trae «Dónde lo recibe», ya lo conocemos: no preguntes si recoge o se lo llevamos ni le pidas la dirección. Úsalo como su lugar de siempre: sale en el resumen que manda el sistema y ahí lo puede cambiar.
 2. Si ya dijo cómo lo recibe y cómo paga, no vuelvas a preguntar «recoges o te lo llevamos»; si algo no está claro, pregunta solo el dato que falta.
 3. «Me lo traes», «me lo llevas»: llévalo a su lugar de siempre. Si no sabes a dónde (o su ficha dice que recoge en el café), pregunta solo «A dónde te lo llevamos?».
 4. La lista va en la misma burbuja que la frase que la pide, sin una burbuja aparte de «Listo, ya anoté…».

@@ -2,6 +2,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { mensajePagos, separarPagos, separarPregunta } from "@/lib/whatsapp/flujo";
+import { ES_ENCABEZADO_RESUMEN } from "@/lib/whatsapp/resumen";
 import { EMPAQUE_DOMICILIO_SKU } from "@/lib/pos/empaque";
 import { posMoney, type PosCatalog } from "@/lib/pos/types";
 import type { PedidoAgente } from "@/lib/whatsapp/pedido";
@@ -83,6 +84,8 @@ export type Herramientas = {
   modificarPedido: (folio: string, p: PedidoAgente) => Promise<{ ok: true; folio: string; total: number } | { ok: false; error: string }>;
   /** How the customer pays an order already made (cash on receipt or transfer). */
   formaDePago: (folio: string, forma: "transferencia" | "efectivo") => Promise<{ ok: true; folio: string } | { ok: false; error: string }>;
+  /** The customer cancels an order nobody has accepted yet. */
+  cancelarPedido: (folio: string, motivo: string) => Promise<{ ok: true; folio: string } | { ok: false; error: string }>;
   pasarAHumano: (motivo: string) => Promise<void>;
   recordarCliente: (cambios: CambiosFicha) => Promise<void>;
 };
@@ -126,6 +129,26 @@ const NOTA_INTERNA = [
 ];
 export const esNotaInterna = (b: string) => NOTA_INTERNA.some((r) => r.test(b));
 
+/**
+ * Our order receipt has blank lines inside (heading, lines, total): it is one
+ * message, never split at them (owner, 18-dic).
+ */
+export function juntarResumen(partes: string[]): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < partes.length; i++) {
+    const primera = partes[i].split("\n")[0] ?? "";
+    if (!ES_ENCABEZADO_RESUMEN.test(primera)) {
+      out.push(partes[i]);
+      continue;
+    }
+    let j = i;
+    while (j < partes.length - 1 && !/^\*Total:/m.test(partes[j])) j++;
+    out.push(partes.slice(i, j + 1).join("\n\n"));
+    i = j;
+  }
+  return out;
+}
+
 export function enBurbujas(texto: string, max = 4, pagos: string | null = null): string[] {
   // Payment details: always their own message, same format, before the question.
   const sinPagos = separarPagos(texto, pagos);
@@ -135,7 +158,7 @@ export function enBurbujas(texto: string, max = 4, pagos: string | null = null):
   }
   const aparte = max > 1 ? separarPregunta(texto) : null;
   if (aparte) return [...enBurbujas(aparte.resto, max - 1), ...enBurbujas(aparte.pregunta, 1)];
-  const partes = texto.split(/\n\s*\n/).map(pulirBurbuja).filter((b) => b && !esNotaInterna(b));
+  const partes = juntarResumen(texto.split(/\n\s*\n/).map(pulirBurbuja).filter((b) => b && !esNotaInterna(b)));
   if (partes.length <= max) return partes;
   return [...partes.slice(0, max - 1), partes.slice(max - 1).join("\n\n")];
 }
@@ -156,6 +179,7 @@ const PedidoInput = z.object({
 const ModificarInput = PedidoInput.extend({ folio: z.string() });
 const CrearInput = PedidoInput.extend({ pago: z.enum(["transferencia", "efectivo"]) });
 const PagoInput = z.object({ folio: z.string(), forma: z.enum(["transferencia", "efectivo"]) });
+const CancelarInput = z.object({ folio: z.string(), motivo: z.string() });
 const PAGO_PROP = {
   type: "string",
   enum: ["transferencia", "efectivo"],
@@ -212,7 +236,7 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
   {
     name: "crear_pedido",
     description:
-      "Envía el pedido al punto de venta como orden pendiente para que el equipo lo prepare. Úsala solo cuando el cliente ya confirmó el resumen (productos, opciones y total) y tienes su nombre y, si es domicilio, la dirección. Devuelve el número de pedido o el problema que hay que resolver con el cliente.",
+      "Envía el pedido al punto de venta para que el equipo lo prepare. Úsala cuando ya tienes todo (productos con sus opciones, nombres de los vasos, cómo lo recibe y, si es domicilio, quién recibe, dirección y teléfono) y el cliente respondió a «deseas algo más o así estaría bien?» con un sí, un no o algo parecido; o enseguida si es un pedido completo del menú web. El sistema le manda el resumen y, si paga por transferencia, los datos de pago. Devuelve el número de pedido o el problema que hay que resolver con el cliente.",
     strict: true,
     input_schema: {
       type: "object",
@@ -224,7 +248,7 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
   {
     name: "modificar_pedido",
     description:
-      "Cambia un pedido que el cliente ya hizo: agregar o quitar productos, cambiar opciones, el nombre de un vaso, o pasar de recoger a entrega (o al revés). Manda el pedido COMPLETO como debe quedar, no solo el cambio; conserva el mismo número. Si sigue «esperando que lo aceptemos», úsala cuando el cliente confirmó cómo queda y el pedido se cambia de una. Si ya lo aceptamos, úsala apenas lo pida: el cambio queda en la tarjeta del pedido para que el equipo lo agregue, y la herramienta te dice qué contestar.",
+      "Cambia un pedido que el cliente ya hizo: agregar o quitar productos, cambiar opciones, el nombre de un vaso, o pasar de recoger a entrega (o al revés). Manda el pedido COMPLETO como debe quedar, no solo el cambio; conserva el mismo número. Si sigue «esperando que lo aceptemos», úsala apenas lo pida y el pedido se cambia de una (el sistema le manda el resumen nuevo). Si ya lo aceptamos, úsala apenas lo pida: el cambio queda en la tarjeta del pedido para que el equipo lo agregue, y la herramienta te dice qué contestar.",
     strict: true,
     input_schema: {
       type: "object",
@@ -233,6 +257,21 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
         ...(TOOLS_PEDIDO_PROPS),
       },
       required: ["folio", "tipo", "nombre", "direccion", "telefono", "nota", "lineas"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "cancelar_pedido",
+    description:
+      "Cancela un pedido que el cliente ya hizo, cuando él lo pide («cancélalo», «ya no lo quiero», «mejor no»). Solo funciona si el equipo todavía no lo aceptó y no ha pagado; si no se puede, la herramienta te dice qué hacer. Ojo: «cancelar» casi siempre es pagar (Glosario): úsala solo si dice claro que ya no quiere el pedido.",
+    strict: true,
+    input_schema: {
+      type: "object",
+      properties: {
+        folio: { type: "string", description: "Número del pedido a cancelar, p. ej. A-2102." },
+        motivo: { type: "string", description: "Por qué lo cancela, en pocas palabras (lo que dijo el cliente)." },
+      },
+      required: ["folio", "motivo"],
       additionalProperties: false,
     },
   },
@@ -601,7 +640,8 @@ export async function ejecutar(
     return r.ok
       ? {
           content:
-            `Pedido creado: número ${r.folio}, total de productos ${posMoney(r.total)}.` +
+            `Pedido creado: número ${r.folio}, total de productos ${posMoney(r.total)}. El sistema le manda el resumen del pedido (salvo si vino armado del menú web): no lo escribas tú. ` +
+            "Escribe solo un mensaje corto y cálido, a tu manera, con su nombre y el número, de que ya lo estamos preparando (p. ej. «Super Laura, ya te lo estamos preparando! Tu pedido es el " + r.folio + "»). Si vino del menú web, antes una frase corta sobre su elección según la hora (p. ej. «Buena elección para empezar el día ☕»)." +
             (p.data.pago === "transferencia"
               ? " El sistema le manda los datos de pago en un mensaje aparte: no los escribas tú."
               : " Paga en efectivo al recibir: no le mandes datos de pago."),
@@ -613,7 +653,7 @@ export async function ejecutar(
     if (!p.success) return { content: "Datos del pedido incompletos; revisa y vuelve a intentarlo.", is_error: true };
     const r = await h.modificarPedido(p.data.folio, aPedido(p.data));
     return r.ok
-      ? { content: `Pedido ${r.folio} actualizado, total de productos ${posMoney(r.total)}. El equipo lo ve ya cambiado.` }
+      ? { content: `Pedido ${r.folio} actualizado, total de productos ${posMoney(r.total)}. El sistema le manda el resumen nuevo: no lo escribas tú; contesta solo una frase corta (p. ej. «Listo, ya quedó cambiado»).` }
       : { content: r.error, is_error: true };
   }
   if (uso.name === "forma_de_pago") {
@@ -627,6 +667,13 @@ export async function ejecutar(
           ? `Listo, el pedido ${r.folio} queda para pagar en efectivo al recibir. Contesta en una frase corta (p. ej. «Listo, lo pagas en efectivo al recibir 😊»), guarda en su ficha con recordar_cliente que paga en efectivo, y no le vuelvas a mandar datos de pago ni a preguntar cómo paga.`
           : `Listo, el pedido ${r.folio} queda para pagar por transferencia. Si aún no tiene los datos de pago, dáselos tal cual.`,
     };
+  }
+  if (uso.name === "cancelar_pedido") {
+    const p = CancelarInput.safeParse(uso.input);
+    if (!p.success) return { content: "Falta el número del pedido.", is_error: true };
+    const r = await h.cancelarPedido(p.data.folio, p.data.motivo.trim().slice(0, 160));
+    if (!r.ok) return { content: r.error, is_error: true };
+    return { content: `Listo, el pedido ${r.folio} quedó cancelado y el equipo ya no lo ve. Contesta en una frase corta y cálida que ya lo cancelamos (p. ej. «Listo, ya cancelamos tu pedido ${r.folio}, cuando quieras aquí estamos 😊»).` };
   }
   if (uso.name === "pasar_a_humano") {
     const p = HumanoInput.safeParse(uso.input);

@@ -9,8 +9,8 @@ Palabras que usan nuestros clientes y qué significan. Si un cliente dice una de
 - «me regalas», «regálame», «me podrías regalar» → está pidiendo con amabilidad; no es que sea gratis. Nunca aclares que no regalamos.
 - «me lo traes», «me lo llevas», «tráemelo» → llevarlo a su lugar de siempre (su ficha) o preguntar a dónde.
 - «Meno», «Menoo», «Menooo» (con cualquier cantidad de o) → «bueno», «listo», «qué bien»: un sí cariñoso.
-- «listo», «sí», «siii», «dale», «ok», «vale», «perfecto», «así», «así es», «sí señor» → confirmación (si había un resumen pendiente).
-- «Gachas», «jajaja» y otras bromas o palabras sueltas después del resumen → NO son confirmación.
+- «listo», «sí», «siii», «no», «así está bien», «nada más», «dale», «ok», «vale», «perfecto», «así», «así es», «sí señor» → cierran el pedido (si le preguntaste si desea algo más o así estaría bien).
+- «Gachas», «jajaja» y otras bromas o palabras sueltas después de esa pregunta → NO cierran el pedido.
 - «lo mismo», «otro», «lo de la mañana», «a la misma dirección» → repetir lo último que pidió (su ficha).
 - «ya paso por allá», «ya pasó por allá» → va a pasar por el café (a pedir o a recoger).
 - «tienes servicio», «están atendiendo» → pregunta si estamos abiertos para pedir.

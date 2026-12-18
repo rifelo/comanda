@@ -136,10 +136,10 @@ describe("pideConfirmacion / recordatorio", () => {
     expect(pideConfirmacion("Listo, ya te confirmamos que esté en preparación")).toBe(false);
   });
   it("names the customer when it can", () => {
-    expect(textoRecordarConfirmacion("Marielita")).toBe("Marielita, solo nos falta tu visto bueno para pasar el pedido");
-    expect(textoRecordarConfirmacion("Doc. Bibiana")).toBe("Doc. Bibiana, solo nos falta tu visto bueno para pasar el pedido");
-    expect(textoRecordarConfirmacion("❤️")).toBe("Solo nos falta tu visto bueno para pasar el pedido");
-    expect(textoRecordarConfirmacion(null)).toBe("Solo nos falta tu visto bueno para pasar el pedido");
+    expect(textoRecordarConfirmacion("Marielita")).toBe("Marielita, te lo preparamos así?");
+    expect(textoRecordarConfirmacion("Doc. Bibiana")).toBe("Doc. Bibiana, te lo preparamos así?");
+    expect(textoRecordarConfirmacion("❤️")).toBe("Te lo preparamos así?");
+    expect(textoRecordarConfirmacion(null)).toBe("Te lo preparamos así?");
   });
   it("menu orders", () => {
     expect(esPedidoDelMenu("Hola, quiero hacer este pedido:\n• 2 × Milo")).toBe(true);

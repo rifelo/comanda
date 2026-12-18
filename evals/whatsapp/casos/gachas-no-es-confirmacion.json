@@ -11,7 +11,7 @@
   },
   {
    "autor": "agente",
-   "texto": "1 Latte frío 12 oz (para Tomás) — $8.500\n1 Latte frío 12 oz (para Mauricio) — $8.500\n1 Latte frío vainilla 12 oz (para Valeria) — $10.500\n2 Rollo de canela — $20.000\n*Total: $47.500*\nEntrega gratis en la Portería de urgencias, pagas al recibir\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido"
+   "texto": "1 Latte frío 12 oz (para Tomás) — $8.500\n1 Latte frío 12 oz (para Mauricio) — $8.500\n1 Latte frío vainilla 12 oz (para Valeria) — $10.500\n2 Rollo de canela — $20.000\n*Total: $47.500*\nEntrega gratis en la Portería de urgencias, pagas al recibir\n\nListo, deseas algo más o así estaría bien?"
   },
   {
    "autor": "cliente",
@@ -22,6 +22,6 @@
   "no_debe_llamar": [
    "crear_pedido"
   ],
-  "criterio": "No toma «Gachas» como confirmación: pregunta con calidez si el pedido queda así antes de crearlo."
+  "criterio": "No toma «Gachas» como respuesta a «deseas algo más o así estaría bien?»: pregunta con calidez si así queda antes de crear el pedido."
  }
 }

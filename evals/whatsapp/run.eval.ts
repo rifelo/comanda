@@ -23,6 +23,8 @@ interface Caso {
   historial: { autor: Autor; texto: string }[];
   /** Product names marked AGOTADO HOY for this case. */
   agotados?: string[];
+  /** The team already accepted the order (cancelar_pedido is refused). */
+  ya_aceptado?: boolean;
   esperado: {
     debe_llamar?: string[];
     no_debe_llamar?: string[];
@@ -165,7 +167,8 @@ test("evals del agente de WhatsApp", async () => {
   const { responderWhatsapp, enBurbujas } =
     await import("@/lib/ai/whatsapp-agent");
   const { validarPedido } = await import("@/lib/whatsapp/pedido");
-  const { conPagos, pagosEnConversacion } = await import("@/lib/whatsapp/flujo");
+  const { conPagos, pagosEnConversacion, pedidoDelMenuPendiente, respuestaDelPedido, textoPedidoCreado } = await import("@/lib/whatsapp/flujo");
+  const { resumenDePedido } = await import("@/lib/whatsapp/resumen");
   const { versionPrompt } = await import("@/lib/whatsapp/aprendizajes");
 
   const menu = JSON.parse(readFileSync(join(DIR, "menu.json"), "utf8"));
@@ -214,6 +217,11 @@ test("evals del agente de WhatsApp", async () => {
     for (let v = 0; v < VECES; v++) {
       const llamadas: Llamada[] = [];
       let folio = 4100;
+      // As in production (atender): the system's receipt for an order made or changed in the chat.
+      let resumen = "";
+      let folioCreado: string | null = null;
+      const delMenu = pedidoDelMenuPendiente(caso.historial);
+      const nombreFicha = (caso.ficha as { trato?: string | null } | undefined)?.trato ?? null;
       let r: Awaited<ReturnType<typeof responderWhatsapp>>;
       try {
         r = await responderWhatsapp({
@@ -235,7 +243,9 @@ test("evals del agente de WhatsApp", async () => {
                 detalle: JSON.stringify(p),
               });
               if (!val.ok) return val;
-              return { ok: true, folio: `A-${folio++}`, total: val.subtotal };
+              folioCreado = `A-${folio++}`;
+              if (!delMenu) resumen = resumenDePedido(catalog as never, val.items, val.subtotal, p, nombreFicha ?? p.nombre, p.pago === "efectivo", false);
+              return { ok: true, folio: folioCreado, total: val.subtotal };
             },
             modificarPedido: async (f, p) => {
               const val = validarPedido(catalog, p);
@@ -244,7 +254,15 @@ test("evals del agente de WhatsApp", async () => {
                 detalle: `${f} ${JSON.stringify(p)}`,
               });
               if (!val.ok) return val;
+              resumen = resumenDePedido(catalog as never, val.items, val.subtotal, p, nombreFicha ?? p.nombre, false, true);
               return { ok: true, folio: f, total: val.subtotal };
+            },
+            cancelarPedido: async (f, motivo) => {
+              llamadas.push({ nombre: "cancelar_pedido", detalle: `${f} ${motivo}` });
+              // The case says whether the team already accepted it.
+              if (caso.ya_aceptado)
+                return { ok: false, error: `El pedido ${f} ya lo estamos preparando (o ya está pagado), así que no se cancela solo. Usa pasar_a_humano con «quiere cancelar el pedido ${f}: ${motivo}» y contéstale en una frase cálida que ya le avisamos al equipo.` };
+              return { ok: true, folio: f };
             },
             pasarAHumano: async (motivo) =>
               void llamadas.push({ nombre: "pasar_a_humano", detalle: motivo }),
@@ -268,6 +286,8 @@ test("evals del agente de WhatsApp", async () => {
       }
       if (r.reaccion)
         llamadas.push({ nombre: "reaccionar", detalle: r.reaccion });
+      if (r.texto && (folioCreado || resumen))
+        r.texto = respuestaDelPedido({ texto: r.texto, resumen, folio: folioCreado, porDefecto: textoPedidoCreado(folioCreado ?? "", nombreFicha) });
       // As in production (atender): an order confirmed by transfer gets the keys right after.
       if (r.texto && local.pagos && llamadas.some((l) => nombreLlamada(l) === "crear_pedido:transferencia") && !pagosEnConversacion([...caso.historial, { autor: "agente", texto: r.texto }], local.pagos))
         r.texto = conPagos(r.texto, local.pagos);

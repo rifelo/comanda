@@ -19,7 +19,7 @@
   },
   {
    "autor": "agente",
-   "texto": "Buen día Adriana, cómo estás?\n\n1 Jugo de maracumango en leche 12 oz (para Marcela) — $9.000\n1 Jugo de maracumango en leche 12 oz (para Adriana) — $9.000\n*Total: $18.000*\nEntrega gratis en la Droguería Multisalud, pagas al recibir\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido"
+   "texto": "Buen día Adriana, cómo estás?\n\n1 Jugo de maracumango en leche 12 oz (para Marcela) — $9.000\n1 Jugo de maracumango en leche 12 oz (para Adriana) — $9.000\n*Total: $18.000*\nEntrega gratis en la Droguería Multisalud, pagas al recibir\n\nListo, deseas algo más o así estaría bien?"
   },
   {
    "autor": "cliente",
@@ -38,6 +38,6 @@
    "crear_pedido"
   ],
   "max_burbujas": 2,
-  "criterio": "Responde con el resumen nuevo (en agua, total $16.000) y la pregunta de confirmación, sin una frase aparte explicando el cambio de precio."
+  "criterio": "Dice en una frase el total nuevo ($16.000, en agua) y, si acaso, pregunta si así estaría bien, sin una frase aparte explicando el cambio de precio."
  }
 }

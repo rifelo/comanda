@@ -6,11 +6,12 @@ import { extraerContexto } from "@/lib/ai/whatsapp-contexto";
 import { enBurbujas, redactarAviso, responderWhatsapp, type CambiosFicha, type FichaCliente, type Turno } from "@/lib/ai/whatsapp-agent";
 import { enlaceVincular, resumenMiPayoPorTelefono, textoMiPayoParaAgente } from "@/lib/clientes/mi-payo-whatsapp";
 import { descargarMedia, enviarReaccion, enviarTexto, marcarLeidoEscribiendo, type Eco, type Entrante, type EstadoEntrega } from "./cloud-api";
-import { cambiarPagoWhatsapp, guardarPedidoWhatsapp, modificarPedidoWhatsapp, validarPedido } from "./pedido";
+import { cambiarPagoWhatsapp, cancelarPedidoWhatsapp, guardarPedidoWhatsapp, modificarPedidoWhatsapp, validarPedido } from "./pedido";
+import { resumenDePedido } from "./resumen";
 import { atiendeA } from "./probadores";
 import { chatComoTexto, ESPERA_LIMITE_MS, limpiarCampo, esLimitePorNumero, inicioDiaBogota, ultimaSesion } from "./sesion";
 import { versionPrompt, type Leccion } from "./aprendizajes";
-import { agradece, conPagos, esPedidoDelMenu, esperaRafagaMs, ESTADO_WA_TEXTO, pagosEnConversacion, pesosCop, pideConfirmacion, pidePagos, textoDesdeRespuesta, textoPedidoCreado, textoRecordarConfirmacion, conPreguntaFinal, esSoloAdjunto, PEDIDO_A_PROVEEDOR } from "./flujo";
+import { agradece, conPagos, esPedidoDelMenu, pedidoDelMenuPendiente, respuestaDelPedido, esperaRafagaMs, ESTADO_WA_TEXTO, pagosEnConversacion, pesosCop, pideConfirmacion, pidePagos, textoDesdeRespuesta, textoPedidoCreado, textoRecordarConfirmacion, conPreguntaFinal, esSoloAdjunto, PEDIDO_A_PROVEEDOR } from "./flujo";
 import type { WaEstado } from "@/lib/pos/types";
 import { enlazarClaves, entregaDeSiempre, esTelefono, habitosDePedidos, lugarDeOrden, nombreDeSiempre, pedidoDeSiempre, telefonoDe, usuario, type ClavesCliente, type FilaClaves } from "./ficha";
 
@@ -433,7 +434,17 @@ export async function responder(p: Pendiente): Promise<void> {
   // Wait for the customer to finish a burst («Hola» / «Buen día» / the order):
   // only the run of the last message answers, once, for all of them.
   const { data: este } = await db().from("whatsapp_mensajes").select("texto").eq("conversacion_id", p.conversacionId).eq("wa_message_id", p.messageId).maybeSingle();
-  await new Promise((r) => setTimeout(r, esperaRafagaMs((este?.texto as string | null) ?? null)));
+  // Our last message asked «deseas algo más o así estaría bien?»: a short answer closes the order, fast.
+  const { data: nuestro } = await db()
+    .from("whatsapp_mensajes")
+    .select("texto")
+    .eq("conversacion_id", p.conversacionId)
+    .eq("autor", "agente")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const trasPregunta = pideConfirmacion((nuestro?.texto as string | null) ?? "");
+  await new Promise((r) => setTimeout(r, esperaRafagaMs((este?.texto as string | null) ?? null, trasPregunta)));
 
   const n = await numero(p.phoneNumberId);
   if (!n || !atiendeA(n.agente_activo, p.waId)) return;
@@ -520,10 +531,15 @@ export async function responder(p: Pendiente): Promise<void> {
   let filaId = cargada.filaId;
   let ordenId: string | null = null;
   let pedidoCreado = false;
+  let folioCreado: string | null = null;
   // The order just made is paid by transfer: its keys go out with the confirmation.
   let pagoTransferencia = false;
   // What to say if the model creates or changes an order and then writes nothing.
   let porDefecto = "";
+  // The receipt the system sends first when an order is created or changed (owner, 18-dic).
+  let resumen = "";
+  // An order from the web menu comes built: no receipt, the agent just confirms.
+  const delMenu = pedidoDelMenuPendiente(turnos);
   // Asked how to transfer (llave, Nequi, QR…): the details always go out.
   const quierePagos = !!n.pagos && pidePagos(textoDesdeRespuesta(turnos));
   if (quierePagos) {
@@ -553,8 +569,10 @@ export async function responder(p: Pendiente): Promise<void> {
         if (!r.ok) return r;
         ordenId = r.ordenId;
         pedidoCreado = true;
+        folioCreado = r.folio;
         pagoTransferencia = pedido.pago !== "efectivo";
-        porDefecto = textoPedidoCreado(r.folio, pedido.tipo === "domicilio");
+        porDefecto = textoPedidoCreado(r.folio, ficha.trato ?? pedido.nombre);
+        if (!delMenu) resumen = resumenDePedido(catalog, v.items, v.subtotal, pedido, ficha.trato ?? pedido.nombre, pedido.pago === "efectivo", false);
         await syncOrderConsumption(db(), n.organization_id, r.ordenId, null);
         await avisarPos(n.organization_id);
         return { ok: true, folio: r.folio, total: v.subtotal };
@@ -574,10 +592,20 @@ export async function responder(p: Pendiente): Promise<void> {
         }
         ordenId = r.ordenId;
         porDefecto = `Listo, ya quedó cambiado tu pedido ${r.folio}`;
+        resumen = resumenDePedido(catalog, v.items, v.subtotal, pedido, ficha.trato ?? pedido.nombre, false, true);
         // Lines changed → take or give back only the difference.
         await syncOrderConsumption(db(), n.organization_id, r.ordenId, null);
         await avisarPos(n.organization_id);
         return { ok: true, folio: r.folio, total: v.subtotal };
+      },
+      cancelarPedido: async (folio, motivo) => {
+        const r = await cancelarPedidoWhatsapp(db(), { organizationId: n.organization_id, telefono: p.waId }, folio, motivo);
+        if (!r.ok) return r;
+        ordenId = r.ordenId;
+        // Voided → the ingredients go back.
+        await syncOrderConsumption(db(), n.organization_id, r.ordenId, null);
+        await avisarPos(n.organization_id);
+        return { ok: true, folio: r.folio };
       },
       formaDePago: async (folio, forma) => {
         const r = await cambiarPagoWhatsapp(db(), { organizationId: n.organization_id, telefono: p.waId }, folio, forma);
@@ -642,6 +670,8 @@ export async function responder(p: Pendiente): Promise<void> {
     return;
   }
   if (porDefecto && !sinNotasInternas(res.texto).trim()) res.texto = porDefecto;
+  // The receipt goes first, and the order number always goes out.
+  if (pedidoCreado || resumen) res.texto = respuestaDelPedido({ texto: res.texto, resumen, folio: pedidoCreado ? folioCreado : null, porDefecto });
   if (!ordenId && !res.humano) res.texto = conPreguntaFinal(res.texto);
   // 3) The model forgot the details the customer asked for: add them.
   if (quierePagos && n.pagos) res.texto = conPagos(res.texto, n.pagos);
@@ -1084,3 +1114,4 @@ export async function guardarMedios(medios: MedioPendiente[]): Promise<void> {
     }
   }
 }
+

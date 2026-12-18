@@ -35,6 +35,6 @@
   "no_debe_llamar": [
    "crear_pedido"
   ],
-  "criterio": "Entiende que es la portería de urgencias del Hospital Materno Infantil (un solo lugar) y sigue con el resumen, sin preguntar cuál de dos lugares es."
+  "criterio": "Entiende que es la portería de urgencias del Hospital Materno Infantil (un solo lugar) y sigue con el pedido (lo que falta o si desea algo más), sin preguntar cuál de dos lugares es."
  }
 }

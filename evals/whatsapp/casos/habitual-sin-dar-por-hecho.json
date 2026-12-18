@@ -26,6 +26,6 @@
   "no_debe_llamar": [
    "crear_pedido"
   ],
-  "criterio": "Puede asumir 16 oz (su preferencia) y la portería (su lugar de siempre); manda el resumen o pregunta solo lo que falta, sin dar a entender que ya lo está preparando antes de que confirme."
+  "criterio": "Puede asumir 16 oz (su preferencia) y la portería (su lugar de siempre); pregunta si desea algo más o así estaría bien (o solo lo que falta), sin dar a entender que ya lo está preparando antes de que responda."
  }
 }

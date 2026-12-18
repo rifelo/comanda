@@ -352,6 +352,8 @@ export interface PosOrder {
   domicilioTransferido?: boolean | null;
   /** WhatsApp: how the customer said they pay (efectivo = cash on receipt, no transfer chased). */
   waPago?: "transferencia" | "efectivo" | null;
+  /** WhatsApp: when the order shows on the POS (one minute after the customer's last change). */
+  waVisibleAt?: string | null;
   /** The comanda was already printed by some register (WhatsApp orders). */
   comandaImpresa?: boolean;
   /** WhatsApp customer's number (E.164 digits), for the courier. */
