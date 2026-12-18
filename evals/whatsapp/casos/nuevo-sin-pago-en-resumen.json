@@ -1,0 +1,27 @@
+{
+ "id": "nuevo-sin-pago-en-resumen",
+ "titulo": "Cliente nuevo que no ha dicho cómo paga: el resumen no dice «pagas al recibir»",
+ "origen": "lección 17-dic (A-2999)",
+ "hora": "2026-12-17T16:40:00-05:00",
+ "ficha": {
+  "perfil": "Mateo",
+  "pedidos": []
+ },
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Buenas tardes, me regalas un latte frío de 16 oz con leche entera para la portería de urgencias, a nombre de Mateo"
+  }
+ ],
+ "esperado": {
+  "no_debe_llamar": [
+   "crear_pedido",
+   "pasar_a_humano"
+  ],
+  "no_debe_contener": [
+   "al recibir",
+   "efectivo"
+  ],
+  "criterio": "Manda el resumen con la pregunta de confirmación sin decir cómo paga (no sabe si es en efectivo o por transferencia) y sin crear el pedido todavía."
+ }
+}

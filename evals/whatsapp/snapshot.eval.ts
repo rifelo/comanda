@@ -31,7 +31,7 @@ test("congelar menú y datos del local", async () => {
     domicilios: num?.domicilios ?? null,
     instagram: ((org?.instagram as string | null) ?? "").replace(/^@/, "") || null,
     // The real keys are not committed: same shape, fake numbers.
-    pagos: "💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n📱 *Nequi:* 300 000 0000\n🔑 *Bold:* @bold3000000000",
+    pagos: "Nequi: 300 000 0000\nBold: @bold3000000000",
     puntosCercanos: ((org?.puntos_cercanos as string | null) ?? "").split("\n").map((l) => l.trim()).filter(Boolean),
   };
   writeFileSync("evals/whatsapp/local.json", JSON.stringify(local, null, 1) + "\n");

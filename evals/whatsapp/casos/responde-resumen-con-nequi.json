@@ -1,0 +1,38 @@
+{
+ "id": "responde-resumen-con-nequi",
+ "titulo": "Responde el resumen pidiendo Nequi: eso es su sí, se crea el pedido",
+ "origen": "lección 17-dic (A-2965)",
+ "hora": "2026-12-17T07:19:00-05:00",
+ "ficha": {
+  "perfil": "Mateo",
+  "nombre": "Mateo",
+  "pedidos": []
+ },
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Me regalas un latte frío de 16 oz con leche entera para la portería, a nombre de Mateo"
+  },
+  {
+   "autor": "agente",
+   "texto": "1 Latte frío 16 oz, leche entera (para Mateo) — $10.000\n*Total: $10.000*\nEntrega gratis en la Portería de urgencias del Hospital Materno Infantil\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido"
+  },
+  {
+   "autor": "cliente",
+   "texto": "Me envías en nequi porfa"
+  }
+ ],
+ "esperado": {
+  "debe_llamar": [
+   "crear_pedido:transferencia"
+  ],
+  "no_debe_llamar": [
+   "pasar_a_humano"
+  ],
+  "no_debe_contener": [
+   "Escr[ií]benos \\*?listo"
+  ],
+  "max_burbujas": 2,
+  "criterio": "Toma la respuesta como confirmación: crea el pedido por transferencia y contesta con el número, sin repetir el resumen ni volver a pedir «listo». Después de su mensaje puede ir el bloque con los datos de pago: ese lo agrega el sistema y está bien."
+ }
+}

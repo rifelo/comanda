@@ -345,7 +345,7 @@ export function datosDelDia(local: LocalInfo, menu: string, lecciones: Leccion[]
   return `# Lo que sabes del local
 - Dirección: ${local.direccion ?? "no la tienes; si la piden, pasa a humano"}
 - Horario: ${local.horario ?? "no lo tienes; si lo piden, pasa a humano"}
-- Entregas cercanas gratis (las llevamos nosotros). En crear_pedido, en direccion va solo el nombre del punto (lo que está antes de «:»), siempre igual, aunque el cliente lo nombre a su manera: ${local.puntosCercanos?.length ? local.puntosCercanos.join(" | ") : "ninguna por ahora"}
+- Entregas cercanas gratis (las llevamos nosotros; eso no quiere decir que paguen al recibir). En crear_pedido, en direccion va solo el nombre del punto (lo que está antes de «:»), siempre igual, aunque el cliente lo nombre a su manera: ${local.puntosCercanos?.length ? local.puntosCercanos.join(" | ") : "ninguna por ahora"}
 - Domicilios: ${local.domicilios ?? "se hacen en Yopal y el envío es gratis para el cliente (lo paga el café)"}
 - Menú con fotos: cafepayo.com${local.instagram ? `\n- Instagram: @${local.instagram}` : ""}
 - Pago: ${pago}

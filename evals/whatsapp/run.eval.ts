@@ -269,7 +269,7 @@ test("evals del agente de WhatsApp", async () => {
       if (r.reaccion)
         llamadas.push({ nombre: "reaccionar", detalle: r.reaccion });
       // As in production (atender): an order confirmed by transfer gets the keys right after.
-      if (r.texto && local.pagos && llamadas.some((l) => nombreLlamada(l) === "crear_pedido:transferencia") && !pagosEnConversacion(caso.historial, local.pagos))
+      if (r.texto && local.pagos && llamadas.some((l) => nombreLlamada(l) === "crear_pedido:transferencia") && !pagosEnConversacion([...caso.historial, { autor: "agente", texto: r.texto }], local.pagos))
         r.texto = conPagos(r.texto, local.pagos);
       const burbujas = r.texto ? enBurbujas(r.texto, 4, local.pagos) : [];
       const texto = burbujas.join("\n\n");

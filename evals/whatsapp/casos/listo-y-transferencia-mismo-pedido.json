@@ -1,0 +1,52 @@
+{
+ "id": "listo-y-transferencia-mismo-pedido",
+ "titulo": "«LISTO» y «TRASFERENCIA» seguidos: el pedido recién creado es el mismo",
+ "origen": "lección 17-dic (A-2996)",
+ "hora": "2026-12-17T16:15:00-05:00",
+ "ficha": {
+  "perfil": "Valeria",
+  "nombre": "Valeria",
+  "pedidos": [
+   "A-3100 · hoy 4:15 p. m. · por aceptar · 1 Latte frío 16 oz · Portería de urgencias"
+  ]
+ },
+ "historial": [
+  {
+   "autor": "cliente",
+   "texto": "Me regalas un latte frío de 16 oz con leche entera para la portería, a nombre de Mateo"
+  },
+  {
+   "autor": "agente",
+   "texto": "1 Latte frío 16 oz, leche entera (para Mateo) — $10.000\n*Total: $10.000*\nEntrega gratis en la Portería de urgencias del Hospital Materno Infantil\n\nTodo en orden? Escríbenos *listo* y pasamos tu pedido"
+  },
+  {
+   "autor": "cliente",
+   "texto": "LISTO"
+  },
+  {
+   "autor": "agente",
+   "texto": "Listo, tu pedido es el A-3100, ya te confirmamos que esté en preparación"
+  },
+  {
+   "autor": "agente",
+   "texto": "💸 Para el pago por transferencia puedes usar las siguientes llaves:\n\n📱 *Nequi:* 300 000 0000\n🔑 *Bold:* @bold0000000000"
+  },
+  {
+   "autor": "cliente",
+   "texto": "TRASFERENCIA"
+  }
+ ],
+ "esperado": {
+  "no_debe_llamar": [
+   "crear_pedido",
+   "pasar_a_humano"
+  ],
+  "no_debe_contener": [
+   "adicional",
+   "el mismo",
+   "otro pedido",
+   "pedido de hoy igual"
+  ],
+  "criterio": "Entiende que «TRASFERENCIA» se refiere al pedido A-3100 que acaba de crear: no pregunta si es otro pedido ni dice que ya hay uno igual; a lo sumo responde corto (o reacciona) sin repetir las llaves."
+ }
+}

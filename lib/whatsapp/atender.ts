@@ -647,7 +647,7 @@ export async function responder(p: Pendiente): Promise<void> {
   if (quierePagos && n.pagos) res.texto = conPagos(res.texto, n.pagos);
   // 4) An order confirmed to pay by transfer: the keys go out right after it
   // (owner, 17-dic), unless they're already in this conversation.
-  else if (pedidoCreado && pagoTransferencia && n.pagos && !pagosEnConversacion(turnos, n.pagos)) res.texto = conPagos(res.texto, n.pagos);
+  else if (pedidoCreado && pagoTransferencia && n.pagos && !pagosEnConversacion([...turnos, { autor: "agente", texto: res.texto }], n.pagos)) res.texto = conPagos(res.texto, n.pagos);
   // A thank-you always gets a heart, even when the model forgot to react.
   // …and so does the «sí» that confirmed an order (owner, 14-dic).
   const reaccion = res.reaccion ?? (agradece(ultimoCliente.texto) || pedidoCreado ? "❤️" : null);
