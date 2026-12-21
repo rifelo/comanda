@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { lineaExtra } from "./extras";
-import { acumulado, proximoTurno, semanaDe, PAGOS_DESDE, type Acumulado, type ProximoTurno, type TurnoCerrado } from "./barista";
+import { acumulado, horarioTrabajado, proximoTurno, semanaDe, PAGOS_DESDE, type Acumulado, type ProximoTurno, type TurnoCerrado } from "./barista";
 
 export type PagoHecho = { id: string; monto: number; horas: number; turnos: number; pagadoHasta: string; createdAt: string };
 
@@ -28,7 +28,7 @@ export async function cerradosPorPersona(admin: SupabaseClient, orgId: string, p
   if (!sedes.length) return out;
   let q = admin
     .from("shift_instances")
-    .select("id, date, closed_at, closed_by, template:checklist_templates!inner(name, inicio, fin, cuenta_pago)")
+    .select("id, date, closed_at, closed_by, inicio, fin, template:checklist_templates!inner(name, inicio, fin, cuenta_pago)")
     .in("restaurant_id", sedes)
     .eq("status", "closed")
     .gt("closed_at", PAGOS_DESDE);
@@ -39,11 +39,13 @@ export async function cerradosPorPersona(admin: SupabaseClient, orgId: string, p
     date: string;
     closed_at: string;
     closed_by: string | null;
+    inicio: string | null;
+    fin: string | null;
     template: { name: string; inicio: string; fin: string; cuenta_pago: boolean } | null;
   }>) {
     if (!r.closed_by || !r.template || r.template.cuenta_pago === false) continue;
     const list = out.get(r.closed_by) ?? [];
-    list.push({ id: r.id, date: r.date, nombre: r.template.name, inicio: r.template.inicio, fin: r.template.fin, closedAt: r.closed_at });
+    list.push({ id: r.id, date: r.date, nombre: r.template.name, ...horarioTrabajado({ ...r, template: r.template }), closedAt: r.closed_at });
     out.set(r.closed_by, list);
   }
   // Extra hours: in the local without a turno, ended with «Terminar» (mig 0115).
