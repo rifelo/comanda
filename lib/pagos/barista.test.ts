@@ -1,11 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { acumulado, diaLabel, horasSemana, horasTurno, pesos, proximoTurno, semanaDe, PAGOS_DESDE } from "./barista";
+import { acumulado, diaLabel, horarioTrabajado, horasSemana, horasTurno, pesos, proximoTurno, semanaDe, PAGOS_DESDE } from "./barista";
 
 describe("horasTurno", () => {
   it("counts scheduled hours, past midnight too", () => {
     expect(horasTurno("06:00:00", "13:30:00")).toBe(7.5);
     expect(horasTurno("12:30", "20:00")).toBe(7.5);
     expect(horasTurno("18:00:00", "02:30:00")).toBe(8.5);
+  });
+});
+
+describe("horarioTrabajado", () => {
+  const template = { inicio: "12:30:00", fin: "20:00:00" };
+  it("pays the schedule the turno closed with, not the template's current one", () => {
+    const h = horarioTrabajado({ inicio: "12:30:00", fin: "19:30:00", template });
+    expect(horasTurno(h.inicio, h.fin)).toBe(7);
+  });
+  it("falls back to the template when the turno has none", () => {
+    expect(horarioTrabajado({ inicio: null, fin: null, template })).toEqual(template);
   });
 });
 

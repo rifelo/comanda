@@ -8,6 +8,15 @@
 /** Counting starts here (owner, 2026-12-02): earlier closes are not owed. */
 export const PAGOS_DESDE = "2026-12-02T05:00:00.000Z"; // 00:00 in Yopal (UTC-5)
 
+/**
+ * Schedule a closed turno is paid with: the one copied onto it when it closed
+ * (mig 0127), so editing the template never changes hours already worked.
+ */
+export const horarioTrabajado = (r: { inicio?: string | null; fin?: string | null; template: { inicio: string; fin: string } }) => ({
+  inicio: r.inicio ?? r.template.inicio,
+  fin: r.fin ?? r.template.fin,
+});
+
 /** Scheduled hours of a turno from its "HH:MM[:SS]" times; a fin before inicio runs past midnight. */
 export function horasTurno(inicio: string, fin: string): number {
   const min = (t: string) => {

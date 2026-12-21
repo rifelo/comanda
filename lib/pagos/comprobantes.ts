@@ -1,6 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { horasTurno } from "./barista";
+import { horarioTrabajado, horasTurno } from "./barista";
 import { sinPago, tarifaDe } from "./server";
 import { fechaCorta, filasTurnos, htmlComprobante, sumarDias, semanaTxt, totales, type DatosComprobante, type TurnoSemana } from "./comprobante";
 import { pdfsDeHtml, recursosComprobante } from "./pdf";
@@ -57,7 +57,7 @@ export async function turnosDeLaSemana(admin: SupabaseClient, orgId: string, lun
   if (!sedes.length) return out;
   const { data, error } = await admin
     .from("shift_instances")
-    .select("date, closed_by, restaurant_id, template:checklist_templates!inner(name, inicio, fin, cuenta_pago)")
+    .select("date, closed_by, restaurant_id, inicio, fin, template:checklist_templates!inner(name, inicio, fin, cuenta_pago)")
     .in("restaurant_id", sedes)
     .eq("status", "closed")
     .gte("date", lunes)
@@ -67,11 +67,13 @@ export async function turnosDeLaSemana(admin: SupabaseClient, orgId: string, lun
     date: string;
     closed_by: string | null;
     restaurant_id: string;
+    inicio: string | null;
+    fin: string | null;
     template: { name: string; inicio: string; fin: string; cuenta_pago: boolean } | null;
   }>) {
     if (!r.closed_by || fuera.has(r.closed_by) || !r.template || r.template.cuenta_pago === false) continue;
     const e = out.get(r.closed_by) ?? { sede: r.restaurant_id, turnos: [] };
-    e.turnos.push({ date: r.date, nombre: r.template.name, inicio: r.template.inicio, fin: r.template.fin });
+    e.turnos.push({ date: r.date, nombre: r.template.name, ...horarioTrabajado({ ...r, template: r.template }) });
     out.set(r.closed_by, e);
   }
   return out;
