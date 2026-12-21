@@ -10,6 +10,7 @@ import { borrarConversacion, calificarRespuesta, cargarConversacion } from "@/ap
 import { BloqueVista } from "@/app/turno/ayuda/ayuda-screen";
 import { signOutLocal } from "@/app/login/actions";
 import { calendarioPayo, cancelarSolicitud, comprobantePayo, conversacionesPayo, cubrirTurno, miCodigo, refrescarPanel, subirFotoPayo, transcribirVoz } from "./actions";
+import { HorasEquipo } from "./horas-equipo";
 import type { CalendarioPayo, FilaTurno, PanelPayo, TarjetaComprobante, TarjetaSolicitud } from "./panel";
 
 // Café Pa' Yo design system (same as «Hoy», /turno/chat).
@@ -239,18 +240,14 @@ export function PayoScreen({
                 {nombre ? `, ${nombre}` : ""}
               </h1>
               {!panel.enTablet && <CodigoTablet />}
+              {panel.equipo && <HorasEquipo inicial={panel.equipo} />}
               <SiguienteTurno fila={mios[0] ?? null} onPedir={(f) => void enviar(`Necesito que me cubran el turno ${f.turno} del ${f.dia.toLowerCase()} (${f.fecha}).`)} />
               <Dinero d={panel.dinero} />
               <HorasDeLaSemana h={panel.horas} />
               {panel.comprobantes.length > 0 && (
-                <Seccion titulo={panel.esAdmin ? `Pagos de la semana del ${panel.comprobantes[0].semana}` : "Mis comprobantes de pago"}>
-                  {panel.esAdmin && panel.comprobantes.length > 1 && (
-                    <p className="m-0 text-[15px] leading-[21px]">
-                      Total a pagar: <b><span className="ui-money">{cop(panel.comprobantes.reduce((s, c) => s + c.neto, 0))}</span></b> entre {panel.comprobantes.length} personas
-                    </p>
-                  )}
+                <Seccion titulo="Mis comprobantes de pago">
                   {panel.comprobantes.map((c) => (
-                    <ComprobanteCard key={c.id} c={c} admin={panel.esAdmin} />
+                    <ComprobanteCard key={c.id} c={c} />
                   ))}
                 </Seccion>
               )}
@@ -1032,14 +1029,14 @@ function HorasDeLaSemana({ h }: { h: PanelPayo["horas"] }) {
 }
 
 /** A weekly pay receipt: who, which week, the total and «Ver PDF» (the PDF opens in a new tab). */
-function ComprobanteCard({ c, admin }: { c: TarjetaComprobante; admin?: boolean }) {
+function ComprobanteCard({ c }: { c: TarjetaComprobante }) {
   return (
     <div className="rounded-[21px] border-2 border-[#502b1c] p-3.5 flex items-center gap-3 my-1" style={{ background: c.nuevo ? AMARILLO : PAPEL }}>
       <FileText size={22} className="shrink-0" />
       <div className="flex-1 min-w-0">
-        <p className="m-0 font-slab text-[16px] leading-[21px]">{admin || !c.mio ? c.persona : `Semana del ${c.semana}`}</p>
+        <p className="m-0 font-slab text-[16px] leading-[21px]">{!c.mio ? c.persona : `Semana del ${c.semana}`}</p>
         <p className="m-0 text-[14px] leading-5">
-          {admin || !c.mio ? `Semana del ${c.semana} · ` : ""}
+          {!c.mio ? `Semana del ${c.semana} · ` : ""}
           {c.turnos} {c.turnos === 1 ? "turno" : "turnos"} · {horasTxt(c.horas)}
           {c.adelantos ? ` · −${cop(c.adelantos)} adelanto` : ""}
         </p>

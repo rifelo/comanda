@@ -8,12 +8,19 @@ import { aceptar, cancelar } from "@/lib/turnos-agente/server";
 import { MissingSttKeyError, RateLimitError, transcribeSegment } from "@/lib/ai/transcribe";
 import { calendarioMes, panelPayo, tarjetaComprobante, type CalendarioPayo, type PanelPayo, type TarjetaComprobante } from "./panel";
 import { listarComprobantes } from "@/lib/pagos/comprobantes";
+import { historialHoras, type HistorialHoras } from "@/lib/pagos/historial";
 import { codigoActual, secretoCodigos } from "@/lib/payo/codigo";
 
 const uuid = z.string().uuid();
 
 export async function refrescarPanel(): Promise<PanelPayo> {
   return panelPayo(await requireTurnoContext());
+}
+
+/** «Horas del equipo», read again every minute; null when the person is not an admin. */
+export async function horasEquipo(): Promise<HistorialHoras | null> {
+  const ctx = await requireTurnoContext();
+  return ctx.actor.role === "admin" ? historialHoras(ctx.admin, ctx.organizationId) : null;
 }
 
 export async function conversacionesPayo(): Promise<ConversacionResumen[]> {
