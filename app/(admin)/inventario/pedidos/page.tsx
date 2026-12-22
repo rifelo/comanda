@@ -2,7 +2,8 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { getActiveSede } from "@/lib/data/sede";
 import { agruparPorProveedor, mensajePedido, waLink } from "@/lib/compras/compras";
-import { listCompras, loadPorPedir } from "@/lib/compras/compras-db";
+import { chatsDePedidos, datosPedido, listCompras, loadPorPedir } from "@/lib/compras/compras-db";
+import { evidenciaDe } from "./chat-pedido";
 import { cantidadLegible, nombrePaquete, piezaDe } from "@/lib/inventario/niveles";
 import { todayIdxOf } from "@/lib/turno/state";
 import { fechaCorta, todayInTz } from "@/lib/utils";
@@ -10,7 +11,7 @@ import { buttonClass } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/top-bar";
 import { ComprasClient, type GrupoView, type PedidoView } from "./compras-client";
 import { Recibidos } from "./recibidos";
-import { PorPedirMobile, type CaminoView, type ItemUnidad, type NuevoView } from "./por-pedir-mobile";
+import { PorPedirMobile, type CaminoView, type ItemUnidad, type NuevoView, type RecibidoView } from "./por-pedir-mobile";
 import { buildPorPedirMovil, qtyLegible, totales } from "@/lib/compras/por-pedir";
 import { cuando, horaLocal, llegaLabel } from "@/lib/inventario/acabando";
 import { totalCompra } from "@/lib/compras/pagos";
@@ -44,6 +45,13 @@ export default async function ComprasPage() {
       .order("created_at"),
   ]);
   const itemById = new Map(data.items.map((i) => [i.id, i]));
+  const [datos, chats] = await Promise.all([
+    datosPedido(supabase, profile.organization_id),
+    chatsDePedidos(supabase, profile.organization_id, [...borradores, ...pedidos, ...recibidos]),
+  ]);
+  const negocio = datos.nombre ?? sede?.name ?? "la cafetería";
+  const mensajeDe = (c: (typeof pedidos)[number], lineas: { nombre: string; cantidad: string }[]) =>
+    mensajePedido({ negocio, codigo: c.wa_codigo, direccion: datos.direccion, recibe: datos.recibe, lineas, nota: c.note });
 
   const grupos: GrupoView[] = agruparPorProveedor(data.lineas, data.proveedores, todayIdxOf(today)).map((g) => ({
     proveedor: g.proveedor ? { id: g.proveedor.id, name: g.proveedor.name, whatsapp: g.proveedor.whatsapp, dias: g.proveedor.dias_pedido_idx } : null,
@@ -80,7 +88,8 @@ export default async function ComprasPage() {
       armado: fechaCorta(todayInTz(tz, new Date(c.pedido_at))),
       llegaSugerida: c.entrega_esperada ?? today,
       lineas,
-      wa: waLink(c.proveedor_whatsapp, mensajePedido({ negocio: sede?.name ?? "la cafetería", folio: c.folio, lineas, nota: c.note })),
+      wa: waLink(c.proveedor_whatsapp, mensajeDe(c, lineas)),
+      evidencia: evidenciaDe(c, chats[c.id]),
     };
   });
 
@@ -94,9 +103,10 @@ export default async function ComprasPage() {
       llega: c.entrega_esperada ? fechaCorta(c.entrega_esperada) : null,
       atrasado: !!c.entrega_esperada && c.entrega_esperada < today,
       lineas,
-      wa: waLink(c.proveedor_whatsapp, mensajePedido({ negocio: sede?.name ?? "la cafetería", folio: c.folio, lineas, nota: c.note })),
+      wa: waLink(c.proveedor_whatsapp, mensajeDe(c, lineas)),
       total: totalCompra(c),
       pagos: c.pagos,
+      evidencia: evidenciaDe(c, chats[c.id]),
     };
   });
 
@@ -122,8 +132,15 @@ export default async function ComprasPage() {
       nombre: c.items.length > 1 ? `${first?.nombre ?? "Pedido"} y ${c.items.length - 1} más` : first?.nombre ?? `Pedido n.º ${c.folio}`,
       qty,
       meta: `${c.proveedor_name ?? "Sin proveedor"} · ${llegaLabel(c.entrega_esperada, today)} · n.º ${c.folio}`,
+      evidencia: evidenciaDe(c, chats[c.id]),
     };
   });
+  const recibidosMovil: RecibidoView[] = recibidos.map((c) => ({
+    id: c.id,
+    nombre: c.items.length > 1 ? `${c.items[0]?.nombre} y ${c.items.length - 1} más` : c.items[0]?.nombre ?? `Pedido n.º ${c.folio}`,
+    meta: `${c.proveedor_name ?? "Sin proveedor"} · n.º ${c.folio}${c.recibido_at ? ` · recibido ${fechaCorta(todayInTz(tz, new Date(c.recibido_at)))}` : ""}`,
+    evidencia: evidenciaDe(c, chats[c.id]),
+  }));
   const recibidosHoy = recibidos
     .filter((c) => c.recibido_at && horaLocal(c.recibido_at).fecha === today)
     .map((c) => ({ id: c.id, nombre: c.items.length > 1 ? `${c.items[0]?.nombre} y ${c.items.length - 1} más` : c.items[0]?.nombre ?? `Pedido n.º ${c.folio}` }));
@@ -133,7 +150,9 @@ export default async function ComprasPage() {
     <div>
       <div className="md:hidden">
         <PorPedirMobile
-          negocio={sede?.name ?? "la cafetería"}
+          negocio={negocio}
+          datos={{ direccion: datos.direccion, recibe: datos.recibe }}
+          recibidos={recibidosMovil}
           hora={horaLocal(new Date().toISOString()).hora}
           grupos={movil}
           unidades={unidades}
@@ -150,7 +169,7 @@ export default async function ComprasPage() {
       <div className="hidden md:block">
       <PageHeader
         title="Pedidos"
-        sub="Por pedir, pedidos en camino y recibidos"
+        sub="Por pedir, confirmados y recibidos"
         actions={
           <>
             <Link href="/importar-factura" className={buttonClass({ variant: "ghost", size: "sm" })}>Desde una foto</Link>
@@ -165,7 +184,7 @@ export default async function ComprasPage() {
         proveedores={data.proveedores.map((p) => ({ id: p.id, name: p.name, whatsapp: p.whatsapp, dias: p.dias_pedido_idx, entregaDias: p.entrega_dias }))}
         items={data.items.map((i) => { const pieza = piezaDe(i); return { id: i.id, name: i.name, enQue: pieza ? nombrePaquete(i, 2) : i.unit }; })}
         today={today}
-        recibidos={<Recibidos compras={recibidos} tz={tz} today={today} />}
+        recibidos={<Recibidos compras={recibidos} tz={tz} today={today} chats={chats} />}
       />
       </div>
     </div>

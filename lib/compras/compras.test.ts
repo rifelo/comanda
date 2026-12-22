@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agruparPorProveedor, diasLegibles, diasParaPedir, fechaMas, mensajePedido, porPedir, tocaHoy, waLink, type PedirItem } from "./compras";
+import { agruparPorProveedor, codigoEnMensaje, codigoPedido, diasLegibles, diasParaPedir, fechaMas, mensajePedido, porPedir, siglaProveedor, tocaHoy, waLink, type PedirItem } from "./compras";
 
 const item = (over: Partial<PedirItem> & { id: string; name: string }): PedirItem => ({
   unit: "und", stock: 100, stock_critico: 0, stock_min: 0, stock_objetivo: null, pack_qty: null, pack_label: null, pieza_qty: null, proveedor_id: null, ...over,
@@ -68,12 +68,29 @@ describe("order days", () => {
 
 describe("mensajePedido / waLink / fechaMas", () => {
   it("writes the order and the link", () => {
-    const t = mensajePedido({ negocio: "PA'YO", folio: 7, lineas: [{ nombre: "Leche", cantidad: "12 bolsas" }], nota: "para mañana" });
-    expect(t.startsWith("Hola, te escribimos de PA'YO para hacer un nuevo pedido (n.º 7):")).toBe(true);
-    expect(t).toContain("• 12 bolsas — Leche");
-    expect(t).toContain("para mañana");
+    const t = mensajePedido({ negocio: "Café Pa' Yo", codigo: "261222-LGV", direccion: "Carrera 14 #33B - 04, Yopal, Casanare", recibe: null, lineas: [{ nombre: "Leche entera", cantidad: "11 bolsas" }, { nombre: "Leche deslactosada", cantidad: "6 bolsas" }], nota: "para mañana" });
+    expect(t).toBe([
+      "*PEDIDO CAFÉ PA' YO · N.º 261222-LGV*",
+      "*Dirección:* Carrera 14 #33B - 04, Yopal, Casanare",
+      "*Productos*\n1. Leche entera — *11 bolsas*\n2. Leche deslactosada — *6 bolsas*",
+      "para mañana",
+      "Por favor confírmenos disponibilidad, valor total y hora de entrega.\n¡Gracias!",
+    ].join("\n\n"));
+    expect(codigoEnMensaje(t)).toBe("261222-LGV");
     expect(waLink("57 300 111 2233", "hola ¿qué?")).toBe("https://wa.me/573001112233?text=hola%20%C2%BFqu%C3%A9%3F");
     expect(waLink(null, "x")).toBeNull();
+  });
+  it("codes the order by day and supplier", () => {
+    expect(siglaProveedor("Leche Gran Vía")).toBe("LGV");
+    expect(siglaProveedor("Café Okana")).toBe("COK");
+    expect(siglaProveedor("Cioro")).toBe("CIO");
+    expect(siglaProveedor("La Casa del Panadero")).toBe("CPA");
+    expect(siglaProveedor("Alimtec SAS")).toBe("ALI");
+    expect(siglaProveedor(null)).toBe("PED");
+    expect(codigoPedido("2026-12-22", "Leche Gran Vía")).toBe("261222-LGV");
+    expect(codigoPedido("2026-12-22", "Leche Gran Vía", 2)).toBe("261222-LGV-2");
+    expect(codigoEnMensaje("*PEDIDO CAFÉ PA' YO · N.º 261222-LGV-2*\n...")).toBe("261222-LGV-2");
+    expect(codigoEnMensaje("Hola, ¿cómo vas?")).toBeNull();
   });
   it("adds calendar days", () => {
     expect(fechaMas("2026-10-30", 2)).toBe("2026-11-01");

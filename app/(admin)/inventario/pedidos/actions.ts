@@ -5,7 +5,7 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { getActiveSede } from "@/lib/data/sede";
 import { mensajePedido, waLink } from "@/lib/compras/compras";
-import { cancelarPedido, crearPedido, loadPorPedir } from "@/lib/compras/compras-db";
+import { cancelarPedido, crearPedido, datosPedido, loadPorPedir } from "@/lib/compras/compras-db";
 import { registrarEstados } from "@/lib/inventario/faltantes-db";
 import { cantidadLegible, piezaDe } from "@/lib/inventario/niveles";
 import { todayInTz } from "@/lib/utils";
@@ -54,6 +54,7 @@ export async function armarPedido(input: unknown): Promise<ArmarPedidoResult> {
     orgId,
     userId: user.id,
     proveedorId: proveedor?.id ?? null,
+    proveedorNombre: proveedor?.name ?? null,
     entregaDias: proveedor?.entrega_dias ?? 0,
     today: todayInTz(sede?.tz ?? "America/Bogota"),
     note: parsed.data.note || null,
@@ -63,9 +64,12 @@ export async function armarPedido(input: unknown): Promise<ArmarPedidoResult> {
     faltanteIds: elegidas.flatMap((e) => e.linea!.faltanteIds),
   });
   if (!res.ok) return res;
+  const { nombre, direccion, recibe } = await datosPedido(supabase, orgId);
   const mensaje = mensajePedido({
-    negocio: sede?.name ?? "la cafetería",
-    folio: res.folio,
+    negocio: nombre ?? sede?.name ?? "la cafetería",
+    codigo: res.codigo,
+    direccion,
+    recibe,
     nota: parsed.data.note,
     lineas: elegidas.map((e) => {
       const it = e.linea!.ingredienteId ? itemById.get(e.linea!.ingredienteId) : undefined;

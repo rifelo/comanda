@@ -9,6 +9,7 @@ import { armarPedido, cancelarPedidoAction, descartarSolicitud, guardarDiasProve
 import { NuevoPedido } from "./nuevo-pedido";
 import { PagosCompra } from "./pagos-compra";
 import { PorConfirmar, type BorradorView } from "./confirmar-pedido";
+import { ChatPedido, type EvidenciaView } from "./chat-pedido";
 import type { PagoCompra } from "@/lib/compras/pagos";
 
 export interface LineaView {
@@ -44,7 +45,10 @@ export interface PedidoView {
   /** Estimated total (null = none) and what was paid already. */
   total: number | null;
   pagos: PagoCompra[];
+  evidencia: EvidenciaView;
 }
+
+type Vista = "por-pedir" | "confirmados" | "recibidos";
 
 const label: React.CSSProperties = { fontSize: 10, letterSpacing: "0.16em", textTransform: "uppercase", color: "var(--muted)" };
 const input: React.CSSProperties = { height: 40, padding: "0 10px", border: "1.5px solid var(--rule)", borderRadius: 4, background: "var(--paper-lt)", color: "var(--ink)", fontSize: 16, outline: "none", minWidth: 0 };
@@ -62,44 +66,65 @@ export function ComprasClient({ grupos, enCamino, porConfirmar, proveedores, ite
   recibidos: React.ReactNode;
 }) {
   const total = grupos.reduce((n, g) => n + g.lineas.length, 0);
+  const [vista, setVista] = React.useState<Vista>("por-pedir");
+  const tabs: { id: Vista; label: string; n: number | null }[] = [
+    { id: "por-pedir", label: "Por pedir", n: total + porConfirmar.length },
+    { id: "confirmados", label: "Confirmados", n: enCamino.length },
+    { id: "recibidos", label: "Recibidos", n: null },
+  ];
   return (
     <div style={{ padding: "20px 16px 48px", maxWidth: 980, margin: "0 auto", display: "flex", flexDirection: "column", gap: 30 }} className="md:px-8">
-      <NuevoPedido items={items} proveedores={proveedores} today={today} />
+      <div role="tablist" aria-label="Pedidos" style={{ display: "flex", gap: 6, borderBottom: "1.5px solid var(--rule)" }}>
+        {tabs.map((t) => (
+          <button key={t.id} type="button" role="tab" aria-selected={vista === t.id} onClick={() => setVista(t.id)}
+            style={{ padding: "10px 14px", marginBottom: -1.5, border: "none", borderBottom: `3px solid ${vista === t.id ? "var(--ink)" : "transparent"}`, background: "transparent", color: vista === t.id ? "var(--ink)" : "var(--muted)", fontSize: 14, fontWeight: 700, cursor: "pointer" }}>
+            {t.label}{t.n !== null ? ` · ${t.n}` : ""}
+          </button>
+        ))}
+      </div>
 
-      {porConfirmar.length > 0 && (
-        <section aria-label="Pedidos por confirmar">
-          <div style={label}>Por confirmar · {porConfirmar.length}</div>
-          <p style={{ fontSize: 12, color: "var(--muted)", lineHeight: 1.5, margin: "6px 0 0" }}>Enviados por WhatsApp. Cuando el proveedor confirme, márcalos como solicitados con la fecha de entrega, el total y cómo se pagan: ahí pasan a «en camino» y el tablet los puede recibir.</p>
+      {vista === "por-pedir" && (
+        <>
+          {porConfirmar.length > 0 && (
+            <section aria-label="Pedidos por confirmar">
+              <div style={label}>Enviados, falta confirmar · {porConfirmar.length}</div>
+              <p style={{ fontSize: 12, color: "var(--muted)", lineHeight: 1.5, margin: "6px 0 0" }}>Cuando el proveedor responda, confírmalo con la fecha de entrega, el total y cómo se paga: pasa a «Confirmados» y el tablet lo puede recibir. El chat con el proveedor queda guardado en el pedido.</p>
+              <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 10 }}>
+                {porConfirmar.map((p) => <PorConfirmar key={p.id} p={p} today={today} />)}
+              </div>
+            </section>
+          )}
+
+          <section aria-label="Por pedir">
+            <div style={label}>Por pedir · {total}</div>
+            {total === 0 && <p style={{ fontSize: 13, color: "var(--muted)", marginTop: 10, lineHeight: 1.5 }}>Nada por pedir: ningún ítem está en «poco» o «se acabó», y el equipo no ha pedido nada. La lista se arma sola con los conteos, los faltantes y lo que piden desde el tablet.</p>}
+            <div style={{ display: "flex", flexDirection: "column", gap: 16, marginTop: 10 }}>
+              {grupos.map((g) => <Grupo key={g.proveedor?.id ?? "none"} g={g} />)}
+            </div>
+          </section>
+
+          <NuevoPedido items={items} proveedores={proveedores} today={today} />
+
+          <section aria-label="Días de pedido">
+            <div style={label}>Días de pedido por proveedor</div>
+            <p style={{ fontSize: 12, color: "var(--muted)", lineHeight: 1.5, margin: "6px 0 4px" }}>Con días fijos, la lista avisa a quién toca pedirle hoy. Sin días marcados se le puede pedir cualquier día.</p>
+            {proveedores.length === 0 && <p style={{ fontSize: 13, color: "var(--muted)" }}>Todavía no hay proveedores. Se agregan en Inventario → Niveles.</p>}
+            {proveedores.map((p) => <DiasProveedor key={p.id} p={p} />)}
+          </section>
+        </>
+      )}
+
+      {vista === "confirmados" && (
+        <section aria-label="Pedidos confirmados">
+          <div style={label}>Confirmados, en camino · {enCamino.length}</div>
+          {enCamino.length === 0 && <p style={{ fontSize: 13, color: "var(--muted)", marginTop: 10 }}>Ningún pedido confirmado pendiente de llegar.</p>}
           <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 10 }}>
-            {porConfirmar.map((p) => <PorConfirmar key={p.id} p={p} today={today} />)}
+            {enCamino.map((p) => <Pedido key={p.id} p={p} today={today} />)}
           </div>
         </section>
       )}
 
-      <section aria-label="Por pedir">
-        <div style={label}>Por pedir · {total}</div>
-        {total === 0 && <p style={{ fontSize: 13, color: "var(--muted)", marginTop: 10, lineHeight: 1.5 }}>Nada por pedir: ningún ítem está en «poco» o «se acabó», y el equipo no ha pedido nada. La lista se arma sola con los conteos, los faltantes y lo que piden desde el tablet.</p>}
-        <div style={{ display: "flex", flexDirection: "column", gap: 16, marginTop: 10 }}>
-          {grupos.map((g) => <Grupo key={g.proveedor?.id ?? "none"} g={g} />)}
-        </div>
-      </section>
-
-      <section aria-label="Pedidos en camino">
-        <div style={label}>Pedidos en camino · {enCamino.length}</div>
-        {enCamino.length === 0 && <p style={{ fontSize: 13, color: "var(--muted)", marginTop: 10 }}>Ningún pedido pendiente de llegar.</p>}
-        <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 10 }}>
-          {enCamino.map((p) => <Pedido key={p.id} p={p} today={today} />)}
-        </div>
-      </section>
-
-      {recibidos}
-
-      <section aria-label="Días de pedido">
-        <div style={label}>Días de pedido por proveedor</div>
-        <p style={{ fontSize: 12, color: "var(--muted)", lineHeight: 1.5, margin: "6px 0 4px" }}>Con días fijos, la lista avisa a quién toca pedirle hoy. Sin días marcados se le puede pedir cualquier día.</p>
-        {proveedores.length === 0 && <p style={{ fontSize: 13, color: "var(--muted)" }}>Todavía no hay proveedores. Se agregan en Inventario → Niveles.</p>}
-        {proveedores.map((p) => <DiasProveedor key={p.id} p={p} />)}
-      </section>
+      {vista === "recibidos" && recibidos}
     </div>
   );
 }
@@ -142,7 +167,7 @@ function Grupo({ g }: { g: GrupoView }) {
     return (
       <div role="status" style={{ border: "1.5px solid var(--green)", borderRadius: 8, background: "var(--paper-lt)", padding: "14px 16px" }}>
         <div className="font-slab" style={{ fontSize: 18 }}>Pedido n.º {hecho.folio} · {g.proveedor?.name ?? "sin proveedor"}</div>
-        <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 4 }}>Queda «por confirmar»: cuando el proveedor responda, márcalo como solicitado abajo.</div>
+        <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 4 }}>Envíalo desde el WhatsApp Business del café: así la app comprueba el envío y guarda el chat en el pedido. Cuando el proveedor responda, confírmalo arriba en «Enviados, falta confirmar».</div>
         <pre style={{ margin: "10px 0", padding: "10px 12px", border: "1px dashed var(--rule)", borderRadius: 6, fontFamily: "var(--font-mono)", fontSize: 12.5, whiteSpace: "pre-wrap", lineHeight: 1.5 }}>{hecho.mensaje}</pre>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {hecho.wa ? (
@@ -211,8 +236,9 @@ function Pedido({ p, today }: { p: PedidoView; today: string }) {
         </span>
       </div>
       <div style={{ fontSize: 12.5, color: "var(--ink-2)", marginTop: 6, lineHeight: 1.6 }}>{p.lineas.map((l) => `${l.cantidad} ${l.nombre}`).join(" · ")}</div>
+      <div style={{ marginTop: 8 }}><ChatPedido e={p.evidencia} /></div>
       <div className="flex items-center" style={{ gap: 8, marginTop: 10, flexWrap: "wrap" }}>
-        {p.wa && <a href={p.wa} target="_blank" rel="noreferrer" className="cmd-btn ghost sm" style={{ textDecoration: "none" }}>Enviar por WhatsApp</a>}
+        {p.wa && <a href={p.wa} target="_blank" rel="noreferrer" className="cmd-btn ghost sm" style={{ textDecoration: "none" }}>{p.evidencia.enviado ? "Abrir WhatsApp" : "Enviar por WhatsApp"}</a>}
         <button type="button" className="cmd-btn ghost sm" onClick={() => void cancelar()} disabled={busy}>{busy ? "…" : "Cancelar pedido"}</button>
         <span style={{ fontSize: 11.5, color: "var(--muted)" }}>Se recibe desde el tablet cuando llegue.</span>
       </div>

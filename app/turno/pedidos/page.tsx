@@ -1,7 +1,8 @@
 import { ahoraMs, actorOf, requireEquipo } from "@/app/turno/_components/gate";
 import { EquipoShell } from "@/app/turno/_components/equipo";
 import { fechaCorta, todayInTz } from "@/lib/utils";
-import { listCompras, type Compra } from "@/lib/compras/compras-db";
+import { chatsDePedidos, listCompras, type Compra } from "@/lib/compras/compras-db";
+import { evidenciaDe } from "@/app/(admin)/inventario/pedidos/chat-pedido";
 import { MEDIO_PAGO } from "@/lib/compras/pagos";
 import { PAGO_RECEPCION } from "@/lib/compras/recepcion";
 import { nombrePaquete, piezaDe } from "@/lib/inventario/niveles";
@@ -36,6 +37,7 @@ export default async function PedidosPage() {
     listCompras(ctx.admin, ctx.organizationId, ["pedido"]),
     listCompras(ctx.admin, ctx.organizationId, ["recibido", "cerrada"], 20),
   ]);
+  const chats = await chatsDePedidos(ctx.admin, ctx.organizationId, [...pedidos, ...recibidosAll]);
   const hace14 = new Date(Date.parse(`${today}T12:00:00Z`) - 14 * 86_400_000).toISOString();
   const recibidos: PedidoRecibido[] = recibidosAll
     .filter((c) => c.recibido_at && c.recibido_at >= hace14)
@@ -49,10 +51,11 @@ export default async function PedidosPage() {
       pago: c.pago_metodo ? (c.pago_metodo === "dueno" ? PAGO_RECEPCION.dueno.label : c.pago_metodo === "pendiente" ? PAGO_RECEPCION.pendiente.label : MEDIO_PAGO[c.pago_metodo]) : null,
       nota: c.recibido_nota,
       lineas: c.items.map((it) => ({ id: it.id, nombre: it.nombre, ...enPiezas(it) })),
+      evidencia: evidenciaDe(c, chats[c.id]),
     }));
 
   return (
-    <EquipoShell title="Pedidos" sub="Por llegar y recibidos" actor={actorOf(ctx)} tz={tz} serverNow={ahoraMs()}>
+    <EquipoShell title="Pedidos" sub="Confirmados y recibidos" actor={actorOf(ctx)} tz={tz} serverNow={ahoraMs()}>
       <PedidosScreen
         recibidos={recibidos}
         pedidos={pedidos
@@ -68,6 +71,7 @@ export default async function PedidosPage() {
             estimado: c.total_cop,
             yaPagado: c.pagos.reduce((a, pg) => a + pg.monto, 0),
             pagarDeCaja: c.pago_previsto === "caja",
+            evidencia: evidenciaDe(c, chats[c.id]),
             pagadoCon: c.pagos.length ? [...new Set(c.pagos.map((pg) => MEDIO_PAGO[pg.medio]))].join(" + ") : null,
             lineas: c.items.map((it) => {
               const e = enPiezas(it);

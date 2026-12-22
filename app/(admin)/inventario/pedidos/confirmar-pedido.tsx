@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { parseMonto } from "@/lib/caja/movimientos";
 import { posMoney } from "@/lib/pos/types";
 import { confirmarPedido, cancelarPedidoAction } from "./actions";
+import { ChatPedido, type EvidenciaView } from "./chat-pedido";
 
 export interface BorradorView {
   id: string;
@@ -17,6 +18,7 @@ export interface BorradorView {
   lineas: { nombre: string; cantidad: string }[];
   /** The WhatsApp again, in case it wasn't sent. */
   wa: string | null;
+  evidencia: EvidenciaView;
 }
 
 const input: React.CSSProperties = { height: 44, padding: "0 10px", border: "1.5px solid var(--rule)", borderRadius: 4, background: "var(--paper-lt)", color: "var(--ink)", fontSize: 16, outline: "none", minWidth: 0, width: "100%" };
@@ -33,7 +35,7 @@ const PAGO = {
 
 /**
  * An order armed from «Por pedir» and sent by WhatsApp that the supplier
- * hasn't confirmed yet. «Marcar como solicitado» asks for the delivery date,
+ * hasn't confirmed yet. «Confirmar pedido» asks for the delivery date,
  * the total and how it's paid, and moves it to «en camino».
  */
 export function PorConfirmar({ p, today }: { p: BorradorView; today: string }) {
@@ -81,11 +83,12 @@ export function PorConfirmar({ p, today }: { p: BorradorView; today: string }) {
         <span style={{ fontSize: 11.5, color: "var(--muted)" }}>enviado el {p.armado} · falta confirmar</span>
       </div>
       <div style={{ fontSize: 12.5, color: "var(--ink-2)", lineHeight: 1.6 }}>{p.lineas.map((l) => `${l.cantidad} ${l.nombre}`).join(" · ")}</div>
+      <ChatPedido e={p.evidencia} />
 
       {!open ? (
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-          <button type="button" className="cmd-btn sm" style={solid} onClick={() => { setOpen(true); setError(null); }} disabled={busy}>Marcar como solicitado</button>
-          {p.wa && <a href={p.wa} target="_blank" rel="noreferrer" className="cmd-btn ghost sm" style={{ textDecoration: "none" }}>Reenviar WhatsApp</a>}
+          <button type="button" className="cmd-btn sm" style={solid} onClick={() => { setOpen(true); setError(null); }} disabled={busy}>Confirmar pedido</button>
+          {p.wa && <a href={p.wa} target="_blank" rel="noreferrer" className="cmd-btn ghost sm" style={{ textDecoration: "none" }}>{p.evidencia.enviado ? "Abrir WhatsApp" : "Enviar por WhatsApp"}</a>}
           <button type="button" className="cmd-btn ghost sm" onClick={() => void cancelar()} disabled={busy}>{busy ? "…" : "Cancelar"}</button>
         </div>
       ) : (
@@ -110,7 +113,7 @@ export function PorConfirmar({ p, today }: { p: BorradorView; today: string }) {
             <input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="Referencia de la transferencia (opcional)" aria-label="Referencia de la transferencia" maxLength={80} style={input} />
           )}
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button type="submit" className="cmd-btn sm" style={solid} disabled={busy}>{busy ? "Guardando…" : "Confirmar pedido"}</button>
+            <button type="submit" className="cmd-btn sm" style={solid} disabled={busy}>{busy ? "Guardando…" : "Guardar y confirmar"}</button>
             <button type="button" className="cmd-btn ghost sm" onClick={() => setOpen(false)} disabled={busy}>Volver</button>
           </div>
         </form>

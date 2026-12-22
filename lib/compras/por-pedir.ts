@@ -99,8 +99,8 @@ export function buildPorPedirMovil(input: {
 }
 
 /** The message as it will go out, before the order exists (no folio yet). */
-export function vistaMensaje(negocio: string, lineas: ReadonlyArray<{ nombre: string; cantidad: string }>): string {
-  return mensajePedido({ negocio, folio: 0, lineas }).replace(" (n.º 0)", "");
+export function vistaMensaje(negocio: string, lineas: ReadonlyArray<{ nombre: string; cantidad: string }>, datos?: { direccion?: string | null; recibe?: string | null }): string {
+  return mensajePedido({ negocio, codigo: null, lineas, ...datos });
 }
 
 export function totales(grupos: ReadonlyArray<PorPedirGrupo>, nuevos: ReadonlyArray<{ estado: "bajo" | "agotado" | null }>): { total: number; agotados: number } {

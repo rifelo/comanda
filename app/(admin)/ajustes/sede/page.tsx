@@ -11,7 +11,7 @@ export default async function ConfigSedePage() {
   const [{ supabase, profile }, sede] = await Promise.all([requireAdmin(), getActiveSede()]);
   const { data: org } = await supabase
     .from("organizations")
-    .select("recibo_nombre, recibo_encabezado, recibo_pie, transferencia_llave, transferencia_titular, datafono_liquidacion, meta_diaria_cop, base_caja_cop, aprobaciones_whatsapp, domiciliarios, puntos_cercanos")
+    .select("recibo_nombre, recibo_encabezado, recibo_pie, transferencia_llave, transferencia_titular, datafono_liquidacion, meta_diaria_cop, base_caja_cop, aprobaciones_whatsapp, domiciliarios, puntos_cercanos, pedido_direccion, pedido_recibe")
     .eq("id", profile.organization_id)
     .maybeSingle();
   const o = (org ?? {}) as Record<string, string | number | null | undefined>;
@@ -43,6 +43,8 @@ export default async function ConfigSedePage() {
             aprobaciones_whatsapp: (o.aprobaciones_whatsapp as string | null) ?? "",
             domiciliarios: (o.domiciliarios as string | null) ?? "",
             puntos_cercanos: (o.puntos_cercanos as string | null) ?? "",
+            pedido_direccion: (o.pedido_direccion as string | null) ?? "",
+            pedido_recibe: (o.pedido_recibe as string | null) ?? "",
           }}
         />
       </Card>

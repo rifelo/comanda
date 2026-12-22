@@ -8,6 +8,7 @@ import type { NivelItem } from "@/lib/inventario/niveles";
 import { descartarSugerencia } from "../sugerencias/actions";
 import { armarPedido, nuevoALista, recibirRapido } from "./actions";
 import { PorConfirmar, type BorradorView } from "./confirmar-pedido";
+import { ChatPedido, type EvidenciaView } from "./chat-pedido";
 
 export interface NuevoView {
   id: string;
@@ -21,6 +22,13 @@ export interface CaminoView {
   nombre: string;
   qty: string;
   meta: string;
+  evidencia: EvidenciaView;
+}
+export interface RecibidoView {
+  id: string;
+  nombre: string;
+  meta: string;
+  evidencia: EvidenciaView;
 }
 export type ItemUnidad = NivelItem & { unit: string };
 
@@ -50,7 +58,7 @@ const CSS = `
 .pp-solid:disabled { opacity: .4; cursor: default; }
 .pp-prov { min-height: 48px; padding: 4px 8px; border: 1.5px solid var(--ink); border-radius: 5px; background: var(--paper-lt); font-size: 12px; font-weight: 700; line-height: 1.2; }
 .pp-prov[aria-pressed="true"] { background: var(--ink); color: var(--paper-lt); }
-.pp-camino { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border: 1.5px solid var(--ink); border-radius: 6px; background: var(--pp-camino); }
+.pp-camino { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border: 1.5px solid var(--ink); border-radius: 6px; background: var(--pp-camino); }
 .pp-recibido { min-height: 48px; padding: 0 12px; border: 1.5px solid var(--ink); border-radius: 5px; background: var(--pp-ok); color: #fff !important; font-size: 13px; font-weight: 800; }
 .pp-error { border: 1.5px solid var(--pp-agot); border-radius: 6px; padding: 10px 12px; font-size: 13px; font-weight: 700; color: var(--late); background: var(--pp-row-agot); }
 .pp-flash { border: 1.5px solid var(--pp-ok); border-radius: 6px; padding: 10px 12px; font-size: 13px; font-weight: 700; color: var(--pp-ok-ink); background: color-mix(in srgb, var(--pp-ok) 10%, var(--paper-lt)); }
@@ -69,8 +77,10 @@ const WhatsApp = () => (
  * and the WhatsApp ready; the orders on their way with «Recibido»; and what
  * the team added that is not on the list yet.
  */
-export function PorPedirMobile({ negocio, hora, grupos, unidades, nuevos, camino, porConfirmar, today, recibidosHoy, proveedores, total, agotados }: {
+export function PorPedirMobile({ negocio, datos, hora, grupos, unidades, nuevos, camino, porConfirmar, today, recibidosHoy, recibidos, proveedores, total, agotados }: {
   negocio: string;
+  /** Address and who receives, at the top of every order. */
+  datos: { direccion: string | null; recibe: string | null };
   hora: string;
   grupos: PorPedirGrupo[];
   /** Per ingredient: how its quantity is said. */
@@ -81,6 +91,8 @@ export function PorPedirMobile({ negocio, hora, grupos, unidades, nuevos, camino
   porConfirmar: BorradorView[];
   today: string;
   recibidosHoy: { id: string; nombre: string }[];
+  /** The last orders received, with their chat. */
+  recibidos: RecibidoView[];
   proveedores: { id: string; name: string }[];
   total: number;
   agotados: number;
@@ -92,6 +104,7 @@ export function PorPedirMobile({ negocio, hora, grupos, unidades, nuevos, camino
   const [error, setError] = React.useState<string | null>(null);
   const [flash, setFlash] = React.useState<string | null>(null);
   const [copiar, setCopiar] = React.useState<{ proveedor: string; mensaje: string } | null>(null);
+  const [vista, setVista] = React.useState<"por-pedir" | "confirmados" | "recibidos">("por-pedir");
 
   const cant = (key: string, base: number) => qty[key] ?? base;
   const legible = (ingredienteId: string | null, q: number) => qtyLegible(q, ingredienteId ? unidades[ingredienteId] : undefined);
@@ -176,7 +189,7 @@ export function PorPedirMobile({ negocio, hora, grupos, unidades, nuevos, camino
       <style>{CSS}</style>
       <header className="pp-head">
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <h1 className="ui-h1" style={{ margin: 0, flex: 1 }}>Por pedir</h1>
+          <h1 className="ui-h1" style={{ margin: 0, flex: 1 }}>Pedidos</h1>
           <Link href="/importar-factura" style={{ fontSize: 14, fontWeight: 600, color: "var(--text)" }}>Desde una foto</Link>
           <span style={{ fontSize: 12, color: "var(--muted)" }}>{hora}</span>
         </div>
@@ -184,6 +197,14 @@ export function PorPedirMobile({ negocio, hora, grupos, unidades, nuevos, camino
           <span className="cmd-num" style={{ fontSize: 32, fontWeight: 800, lineHeight: 1 }}>{total}</span>
           <span style={{ flex: 1, fontSize: 14, fontWeight: 700, lineHeight: 1.25 }}>{total === 1 ? "insumo por pedir" : "insumos por pedir"}</span>
           {agotados > 0 && <span style={{ padding: "5px 8px", borderRadius: 4, background: "var(--pp-agot)", color: "#fff", fontSize: 12, fontWeight: 800 }}>{agotados} AGOTADO</span>}
+        </div>
+        <div role="tablist" aria-label="Pedidos" style={{ display: "flex", gap: 4, marginTop: 10 }}>
+          {([["por-pedir", "Por pedir", total + porConfirmar.length], ["confirmados", "Confirmados", camino.length], ["recibidos", "Recibidos", null]] as const).map(([id, label, n]) => (
+            <button key={id} type="button" role="tab" aria-selected={vista === id} onClick={() => setVista(id)}
+              style={{ flex: 1, minHeight: 44, borderRadius: 6, border: `1.5px solid ${vista === id ? "var(--ink)" : "var(--rule)"}`, background: vista === id ? "var(--ink)" : "transparent", color: vista === id ? "var(--paper-lt)" : "var(--ink)", fontSize: 13, fontWeight: 700 }}>
+              {label}{n !== null ? ` · ${n}` : ""}
+            </button>
+          ))}
         </div>
       </header>
 
@@ -199,6 +220,15 @@ export function PorPedirMobile({ negocio, hora, grupos, unidades, nuevos, camino
               <button type="button" className="pp-prov" onClick={() => setCopiar(null)}>Cerrar</button>
             </div>
           </div>
+        )}
+
+        {vista === "por-pedir" && (
+          <>
+        {porConfirmar.length > 0 && (
+          <section style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 4 }} aria-label="Por confirmar">
+            <h2 className="ui-h2" style={{ margin: 0, display: "flex", alignItems: "baseline", gap: 8 }}>Enviados, falta confirmar <span style={{ fontSize: 12, color: "var(--muted)" }}>{porConfirmar.length}</span></h2>
+            {porConfirmar.map((p) => <PorConfirmar key={p.id} p={p} today={today} />)}
+          </section>
         )}
 
         {total === 0 && (
@@ -264,7 +294,7 @@ export function PorPedirMobile({ negocio, hora, grupos, unidades, nuevos, camino
                 );
               })}
               <div style={{ padding: "12px 14px 14px", display: "flex", flexDirection: "column", gap: 10 }}>
-                <p className="pp-msg">{vistaMensaje(negocio, lineas)}</p>
+                <p className="pp-msg">{vistaMensaje(negocio, lineas, datos)}</p>
                 <button type="button" className="pp-solid" disabled={!!busy} onClick={() => void pedir(g)}>
                   <WhatsApp />
                   {busy === `pedir:${g.proveedorId ?? ""}` ? "Creando pedido…" : g.whatsapp ? "Pedir por WhatsApp" : "Registrar pedido"}
@@ -274,16 +304,13 @@ export function PorPedirMobile({ negocio, hora, grupos, unidades, nuevos, camino
           );
         })}
 
-        {porConfirmar.length > 0 && (
-          <section style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 4 }} aria-label="Por confirmar">
-            <h2 className="ui-h2" style={{ margin: 0, display: "flex", alignItems: "baseline", gap: 8 }}>Por confirmar <span style={{ fontSize: 12, color: "var(--muted)" }}>{porConfirmar.length}</span></h2>
-            {porConfirmar.map((p) => <PorConfirmar key={p.id} p={p} today={today} />)}
-          </section>
+          </>
         )}
 
-        {camino.length > 0 && (
+        {vista === "confirmados" && (
           <section style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 4 }} aria-label="En camino">
-            <h2 className="ui-h2" style={{ margin: 0, display: "flex", alignItems: "baseline", gap: 8 }}>En camino <span style={{ fontSize: 12, color: "var(--muted)" }}>{camino.length}</span></h2>
+            <h2 className="ui-h2" style={{ margin: 0, display: "flex", alignItems: "baseline", gap: 8 }}>Confirmados, en camino <span style={{ fontSize: 12, color: "var(--muted)" }}>{camino.length}</span></h2>
+            {camino.length === 0 && <span style={{ fontSize: 13, color: "var(--muted)" }}>Ningún pedido confirmado pendiente de llegar.</span>}
             {camino.map((c) => (
               <div key={c.id} className="pp-camino">
                 <Camion />
@@ -291,17 +318,31 @@ export function PorPedirMobile({ negocio, hora, grupos, unidades, nuevos, camino
                   <span style={{ fontSize: 14, fontWeight: 700 }}>{c.nombre} <span style={{ fontWeight: 400, color: "var(--muted)" }}>· {c.qty}</span></span>
                   <span style={{ fontSize: 11, color: "var(--muted)" }}>{c.meta}</span>
                 </div>
+                <div style={{ flexBasis: "100%" }}><ChatPedido e={c.evidencia} /></div>
                 <button type="button" className="pp-recibido" disabled={!!busy} onClick={() => void recibir(c)}>{busy === `rec:${c.id}` ? "…" : "Recibido"}</button>
               </div>
             ))}
           </section>
         )}
 
-        {recibidosHoy.length > 0 && (
+        {vista === "por-pedir" && recibidosHoy.length > 0 && (
           <section style={{ display: "flex", flexDirection: "column", gap: 6 }} aria-label="Recibido hoy">
             <h2 className="font-slab" style={{ margin: 0, fontWeight: 400, fontSize: 14, color: "var(--pp-ok-ink)" }}>Recibido hoy</h2>
             {recibidosHoy.map((r) => (
               <div key={r.id} style={{ fontSize: 12, color: "var(--pp-ok-ink)", padding: "4px 0" }}>✓ {r.nombre} · volvió a Hay</div>
+            ))}
+          </section>
+        )}
+
+        {vista === "recibidos" && (
+          <section style={{ display: "flex", flexDirection: "column", gap: 8 }} aria-label="Recibidos">
+            {recibidos.length === 0 && <span style={{ fontSize: 13, color: "var(--muted)" }}>Todavía no se ha recibido ningún pedido.</span>}
+            {recibidos.map((r) => (
+              <div key={r.id} className="pp-card" style={{ padding: "12px 14px", display: "flex", flexDirection: "column", gap: 6 }}>
+                <span style={{ fontSize: 14, fontWeight: 700 }}>{r.nombre}</span>
+                <span style={{ fontSize: 11, color: "var(--muted)" }}>{r.meta}</span>
+                <ChatPedido e={r.evidencia} />
+              </div>
             ))}
           </section>
         )}

@@ -16,6 +16,8 @@ export type ReciboInitial = {
   aprobaciones_whatsapp: string;
   domiciliarios: string;
   puntos_cercanos: string;
+  pedido_direccion: string;
+  pedido_recibe: string;
 };
 
 /**
@@ -88,6 +90,10 @@ export function ReciboForm({ initial }: { initial: ReciboInitial }) {
           maxLength={600}
           {...field("puntos_cercanos")}
         />
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-line pt-5">
+        <Field label="Pedidos a proveedores: dirección" hint="Va arriba en cada pedido que se envía por WhatsApp desde Inventario › Pedidos." placeholder="Carrera 14 #33B - 04, Yopal, Casanare" maxLength={160} {...field("pedido_direccion")} />
+        <Field label="Pedidos a proveedores: quién recibe" hint="Nombre y teléfono. Vacío = no se pone en el mensaje." placeholder="Nombre · 300 000 0000" maxLength={80} {...field("pedido_recibe")} />
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <Button type="button" onClick={save} loading={pending}>Guardar</Button>
