@@ -11,7 +11,7 @@ import { fechaCorta, formatTime, todayInTz } from "@/lib/utils";
 const label: React.CSSProperties = { fontSize: 10, letterSpacing: "0.16em", textTransform: "uppercase", color: "var(--muted)" };
 
 /**
- * The orders the team received on the tablet, newest first: who and when,
+ * The orders received this week, newest first: who and when,
  * the invoice total and how it was paid, what came different from what was
  * ordered, and both photos (signed for an hour; the bucket is private).
  */
@@ -24,8 +24,8 @@ export async function Recibidos({ compras, tz, today, chats = {} }: { compras: C
 
   return (
     <section aria-label="Pedidos recibidos">
-      <div style={label}>Recibidos · {compras.length}</div>
-      {compras.length === 0 && <p style={{ fontSize: 13, color: "var(--muted)", marginTop: 10 }}>Todavía no se ha recibido ningún pedido desde la tablet.</p>}
+      <div style={label}>Recibidos esta semana · {compras.length}</div>
+      {compras.length === 0 && <p style={{ fontSize: 13, color: "var(--muted)", marginTop: 10 }}>Todavía no se ha recibido ningún pedido esta semana. Los anteriores están en Inventario › Proveedores, en la ficha de cada uno.</p>}
       <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 10 }}>
         {compras.map((c) => {
           const dif = diferencias(c.items.map((it) => ({ it, pedida: it.qty_pedida, recibida: it.qty_recibida ?? 0 })));

@@ -12,6 +12,7 @@ import { posMoney } from "@/lib/pos/types";
 import { fechaCorta, todayInTz } from "@/lib/utils";
 import { buttonClass } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/top-bar";
+import { PagosCompra } from "../../pedidos/pagos-compra";
 import { ItemsProveedor } from "../_components/items-proveedor";
 import { ProveedorForm, QuitarProveedor } from "../_components/proveedor-form";
 
@@ -114,7 +115,9 @@ export default async function ProveedorPage({ params }: { params: Promise<{ id: 
                   <b style={{ color: e.color }}>{e.label}</b>
                   <span style={{ color: "var(--muted)" }}> · {c.items.length} ítem{c.items.length === 1 ? "" : "s"}{c.origen === "directa" ? " · compra directa" : ""}</span>
                   <div style={{ fontSize: 12.5, color: "var(--muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.items.map((i) => i.nombre).join(", ")}</div>
-                  {pago && <div style={{ fontSize: 12.5, color: pago.debe ? "var(--red)" : "var(--muted)" }}>{pago.texto}</div>}
+                  {pago && (pago.debe || pago.estado === "sin_pagos"
+                    ? <PagosCompra compraId={c.id} folio={c.folio} total={total} pagos={c.pagos} today={today} />
+                    : <div style={{ fontSize: 12.5, color: "var(--muted)" }}>{pago.texto}</div>)}
                 </span>
                 <span className="cmd-num" style={{ fontWeight: 700, textAlign: "right" }}>{total ? posMoney(total) : "—"}</span>
               </div>

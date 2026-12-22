@@ -336,7 +336,7 @@ export function PorPedirMobile({ negocio, datos, hora, grupos, unidades, nuevos,
 
         {vista === "recibidos" && (
           <section style={{ display: "flex", flexDirection: "column", gap: 8 }} aria-label="Recibidos">
-            {recibidos.length === 0 && <span style={{ fontSize: 13, color: "var(--muted)" }}>Todavía no se ha recibido ningún pedido.</span>}
+            {recibidos.length === 0 && <span style={{ fontSize: 13, color: "var(--muted)" }}>Todavía no se ha recibido ningún pedido esta semana.</span>}
             {recibidos.map((r) => (
               <div key={r.id} className="pp-card" style={{ padding: "12px 14px", display: "flex", flexDirection: "column", gap: 6 }}>
                 <span style={{ fontSize: 14, fontWeight: 700 }}>{r.nombre}</span>
