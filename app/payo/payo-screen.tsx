@@ -11,6 +11,7 @@ import { BloqueVista } from "@/app/turno/ayuda/ayuda-screen";
 import { signOutLocal } from "@/app/login/actions";
 import { calendarioPayo, cancelarSolicitud, comprobantePayo, conversacionesPayo, cubrirTurno, miCodigo, refrescarPanel, subirFotoPayo, transcribirVoz } from "./actions";
 import { HorasEquipo } from "./horas-equipo";
+import { ReporteSemanal } from "./reporte-semanal";
 import type { CalendarioPayo, FilaTurno, PanelPayo, TarjetaComprobante, TarjetaSolicitud } from "./panel";
 
 // Café Pa' Yo design system (same as «Hoy», /turno/chat).
@@ -241,6 +242,7 @@ export function PayoScreen({
               </h1>
               {!panel.enTablet && <CodigoTablet />}
               {panel.equipo && <HorasEquipo inicial={panel.equipo} />}
+              {panel.reportes && <ReporteSemanal inicial={panel.reportes} />}
               <SiguienteTurno fila={mios[0] ?? null} onPedir={(f) => void enviar(`Necesito que me cubran el turno ${f.turno} del ${f.dia.toLowerCase()} (${f.fecha}).`)} />
               <Dinero d={panel.dinero} />
               <HorasDeLaSemana h={panel.horas} />

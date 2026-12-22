@@ -10,6 +10,8 @@ const PDF_FILES = [
   "app/menu/fonts/*.woff2",
   "app/fonts/dela-gothic-one-normal.woff2",
   "lib/pagos/icono-payo.svg",
+  "public/brand/cafe-payo-icono.svg",
+  "lib/reportes/emojis.woff2",
   "node_modules/.pnpm/@sparticuz+chromium@*/node_modules/@sparticuz/chromium/**",
   "node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/**",
 ];
@@ -22,9 +24,9 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "8mb",
     },
   },
-  // The weekly pay receipt (lib/pagos/pdf.ts) reads its fonts and icon from
+  // The weekly pay receipt and team report (lib/pagos/pdf.ts) read their fonts and icon from
   // disk and launches Chromium: trace those files into the functions that render it.
-  outputFileTracingIncludes: Object.fromEntries(["/api/cron/pagos-semana", "/api/payo", "/equipo/pagos"].map((r) => [r, PDF_FILES])),
+  outputFileTracingIncludes: Object.fromEntries(["/api/cron/pagos-semana", "/api/cron/reporte-semanal", "/api/reportes/semanal", "/api/payo", "/equipo/pagos"].map((r) => [r, PDF_FILES])),
   serverExternalPackages: ["@sparticuz/chromium", "playwright-core"],
   images: {
     remotePatterns: [
