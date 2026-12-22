@@ -265,6 +265,12 @@ export function PayoScreen({
                     onClick={() => void enviar(panel.esAdmin ? "Muéstrame los pagos de la semana" : "Muéstrame mis comprobantes de pago")}
                     disabled={enviando}
                   />
+                  <Accion
+                    icono={<Package size={22} />}
+                    titulo="Pedidos"
+                    sub={panel.esAdmin && !panel.enTablet ? "Por pedir, confirmados y recibidos" : "Confirmados y recibidos"}
+                    onClick={() => { window.location.href = "/payo/pedidos"; }}
+                  />
                   <Accion icono={<HandHelping size={22} />} titulo="Que me cubran" sub="Pedir reemplazo" onClick={() => void enviar("Necesito que alguien me cubra un turno.")} disabled={enviando} />
                   <Accion
                     icono={<UserRoundCheck size={22} />}
