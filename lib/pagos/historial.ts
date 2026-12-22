@@ -5,6 +5,7 @@ import { filasTurnos, semanaTxt, type DatosComprobante } from "./comprobante";
 import { listarAdelantos, turnosDeLaSemana } from "./comprobantes";
 import { comisionesEnVivo } from "./comisiones-equipo";
 import { enCurso, type EnCurso } from "./en-curso";
+import { horasMarcadas, marcaDe, type Marca } from "./marcas";
 import { sinPago, tarifaDe } from "./server";
 
 /**
@@ -14,11 +15,13 @@ import { sinPago, tarifaDe } from "./server";
  * they were already marked paid.
  */
 
-export type TurnoHistorial = { dia: string; fecha: string; turno: string; horario: string; horas: number; monto: number };
+export type TurnoHistorial = { dia: string; fecha: string; turno: string; horario: string; horas: number; monto: number; /** Arrival and exit on the tablet; null when the turno can't be found. */ marca: Marca | null };
 export type PersonaHoras = {
   id: string;
   nombre: string;
   horas: number;
+  /** Time between arrival and exit, for comparison only: pay counts `horas`. */
+  marcadas: number | null;
   turnos: TurnoHistorial[];
   /** Turnos open right now; their hours are not in `horas` until handed over. */
   enCurso: EnCurso[];
@@ -39,7 +42,38 @@ function armar(lunes: string, actual: boolean, personas: PersonaHoras[]): Semana
   return { lunes, texto: semanaTxt(lunes), actual, horas: r2(personas.reduce((s, p) => s + p.horas, 0)), neto: personas.reduce((s, p) => s + p.neto, 0), personas };
 }
 
-async function semanaActual(admin: SupabaseClient, orgId: string, lunes: string, tarifa: number, now: number): Promise<SemanaHoras> {
+const claveMarca = (persona: string, fecha: string, turno: string) => `${persona}|${fecha}|${turno}`;
+
+/** Marks of the closed turnos from `desde` to `hasta`, by person + receipt date + turno name (what a receipt row knows). */
+async function marcasDe(admin: SupabaseClient, orgId: string, desde: string, hasta: string): Promise<Map<string, Marca>> {
+  const out = new Map<string, Marca>();
+  const { data: sedes } = await admin.from("restaurants").select("id").eq("organization_id", orgId);
+  const ids = ((sedes ?? []) as Array<{ id: string }>).map((s) => s.id);
+  if (!ids.length) return out;
+  const { data, error } = await admin
+    .from("shift_instances")
+    .select("date, closed_by, opened_at, closed_at, cierre_auto, template:checklist_templates!inner(name, inicio, fin, cuenta_pago)")
+    .in("restaurant_id", ids)
+    .eq("status", "closed")
+    .gte("date", desde)
+    .lte("date", hasta);
+  if (error) throw new Error(`marcas: ${error.message}`);
+  for (const r of (data ?? []) as unknown as Array<{
+    date: string;
+    closed_by: string | null;
+    opened_at: string | null;
+    closed_at: string | null;
+    cierre_auto: boolean | null;
+    template: { name: string; inicio: string; fin: string; cuenta_pago: boolean | null } | null;
+  }>) {
+    if (!r.closed_by || !r.template || r.template.cuenta_pago === false) continue;
+    const [fila] = filasTurnos([{ date: String(r.date).slice(0, 10), nombre: r.template.name, inicio: r.template.inicio, fin: r.template.fin }], horasTurno);
+    out.set(claveMarca(r.closed_by, fila.fecha, fila.turno), marcaDe({ abierto: r.opened_at, cerrado: r.closed_at, auto: !!r.cierre_auto }));
+  }
+  return out;
+}
+
+async function semanaActual(admin: SupabaseClient, orgId: string, lunes: string, tarifa: number, now: number, marcas: Map<string, Marca>): Promise<SemanaHoras> {
   const { data: sedes } = await admin.from("restaurants").select("id").eq("organization_id", orgId);
   const ids = ((sedes ?? []) as Array<{ id: string }>).map((s) => s.id);
   const [cerrados, fuera, com, adelantos, abiertos] = await Promise.all([
@@ -72,13 +106,14 @@ async function semanaActual(admin: SupabaseClient, orgId: string, lunes: string,
   }
   // comisionesEnVivo lists everyone with a paid turno this week, closed or open.
   const personas = com.personas.map((p): PersonaHoras => {
-    const turnos = filasTurnos(cerrados.get(p.id)?.turnos ?? [], horasTurno).map((t) => ({ dia: t.dia, fecha: t.fecha, turno: t.turno, horario: t.horario, horas: t.horas, monto: Math.round(t.horas * tarifa) }));
+    const turnos = filasTurnos(cerrados.get(p.id)?.turnos ?? [], horasTurno).map((t) => ({ dia: t.dia, fecha: t.fecha, turno: t.turno, horario: t.horario, horas: t.horas, monto: Math.round(t.horas * tarifa), marca: marcas.get(claveMarca(p.id, t.fecha, t.turno)) ?? null }));
     const horas = r2(turnos.reduce((s, t) => s + t.horas, 0));
     const descuento = adelantos.filter((a) => a.profileId === p.id).reduce((s, a) => s + a.monto, 0);
     return {
       id: p.id,
       nombre: p.nombre,
       horas,
+      marcadas: horasMarcadas(turnos.map((t) => t.marca)),
       turnos,
       enCurso: corriendo.get(p.id) ?? [],
       comision: p.parte,
@@ -91,7 +126,7 @@ async function semanaActual(admin: SupabaseClient, orgId: string, lunes: string,
   return armar(lunes, true, personas);
 }
 
-async function semanasPasadas(admin: SupabaseClient, orgId: string, antesDe: string, cuantas: number): Promise<SemanaHoras[]> {
+async function semanasPasadas(admin: SupabaseClient, orgId: string, antesDe: string, cuantas: number, marcas: Map<string, Marca>): Promise<SemanaHoras[]> {
   const [{ data, error }, { data: pagos }] = await Promise.all([
     admin
       .from("barista_comprobantes")
@@ -113,11 +148,13 @@ async function semanasPasadas(admin: SupabaseClient, orgId: string, antesDe: str
     const d = c.detalle;
     const fin = Date.parse(`${addDays(lunes, 7)}T00:00:00-05:00`);
     const lista = porSemana.get(lunes) ?? [];
+    const turnos = d.turnos.map((t) => ({ dia: t.dia, fecha: t.fecha, turno: t.turno, horario: t.horario, horas: t.horas, monto: Math.round(t.horas * d.tarifa), marca: marcas.get(claveMarca(c.profile_id, t.fecha, t.turno)) ?? null }));
     lista.push({
       id: c.profile_id,
       nombre: d.persona,
       horas: Number(c.horas),
-      turnos: d.turnos.map((t) => ({ dia: t.dia, fecha: t.fecha, turno: t.turno, horario: t.horario, horas: t.horas, monto: Math.round(t.horas * d.tarifa) })),
+      marcadas: horasMarcadas(turnos.map((t) => t.marca)),
+      turnos,
       enCurso: [],
       comision: (d.comisiones ?? []).reduce((s, x) => s + x.monto, 0),
       adelantos: c.adelantos_cop,
@@ -134,7 +171,7 @@ async function semanasPasadas(admin: SupabaseClient, orgId: string, antesDe: str
 export async function historialHoras(admin: SupabaseClient, orgId: string, now = Date.now(), semanas = 12): Promise<HistorialHoras> {
   const hoy = new Date(now - 5 * 3600_000).toISOString().slice(0, 10);
   const lunes = semanaDe(hoy).weekStart;
-  const tarifa = await tarifaDe(admin, orgId);
-  const [actual, pasadas] = await Promise.all([semanaActual(admin, orgId, lunes, tarifa, now), semanasPasadas(admin, orgId, lunes, semanas)]);
+  const [tarifa, marcas] = await Promise.all([tarifaDe(admin, orgId), marcasDe(admin, orgId, addDays(lunes, -7 * semanas), addDays(lunes, 6))]);
+  const [actual, pasadas] = await Promise.all([semanaActual(admin, orgId, lunes, tarifa, now, marcas), semanasPasadas(admin, orgId, lunes, semanas, marcas)]);
   return { tarifa, semanas: [actual, ...pasadas] };
 }

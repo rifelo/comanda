@@ -14,6 +14,8 @@ const AMARILLO = "#f1a900";
 
 const cop = (n: number) => `${n < 0 ? "−" : ""}$${String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ".")}`;
 const horasTxt = (h: number) => `${String(Math.round(h * 100) / 100).replace(".", ",")} h`;
+/** Marked time, one decimal: it is a reference, not what gets paid. */
+const marcadasTxt = (h: number) => `${String(Math.round(h * 10) / 10).replace(".", ",")} h`;
 const durTxt = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ""}`);
 
 /**
@@ -69,7 +71,7 @@ export function HorasEquipo({ inicial }: { inicial: HistorialHoras }) {
             ))}
           </div>
           <p className="m-0 mt-2 text-[13px] leading-[18px]">
-            {sinRed ? "Sin conexión: estas son las últimas horas que se leyeron." : "Se actualiza cada minuto. Un turno en curso suma cuando la persona lo termina."}
+            {sinRed ? "Sin conexión: estas son las últimas horas que se leyeron." : "Se actualiza cada minuto. Un turno en curso suma cuando la persona lo termina. Se pagan las horas del turno; las marcadas son para comparar."}
           </p>
         </div>
       </section>
@@ -133,6 +135,7 @@ function Persona({ p, ahora, actual }: { p: PersonaHoras; ahora: number | null; 
             </span>
           ))}
           {!actual && <span className="block text-[14px] leading-5">{p.pagado ? "Pagado" : "Por pagar"}</span>}
+          {p.marcadas !== null && <span className="block text-[14px] leading-5 tabular-nums text-[#606060]">Marcó {marcadasTxt(p.marcadas)}</span>}
         </span>
         <span className="shrink-0 text-right tabular-nums">
           <span className="block font-slab text-[17px] leading-6">{horasTxt(p.horas)}</span>
@@ -144,7 +147,7 @@ function Persona({ p, ahora, actual }: { p: PersonaHoras; ahora: number | null; 
         <div className="pb-3 flex flex-col gap-1.5 text-[14px] leading-5">
           {p.turnos.length === 0 && <p className="m-0">Aún no ha terminado turnos esta semana.</p>}
           {p.turnos.map((t, i) => (
-            <Linea key={i} a={`${t.dia} ${t.fecha.split(" ")[0]} · ${t.turno}`} b={t.horario} horas={horasTxt(t.horas)} monto={cop(t.monto)} />
+            <Linea key={i} a={`${t.dia} ${t.fecha.split(" ")[0]} · ${t.turno}`} b={t.horario} c={t.marca ? `${t.marca.texto}${t.marca.horas ? ` · ${marcadasTxt(t.marca.horas).replace(" ", "\u00a0")}` : ""}` : undefined} horas={horasTxt(t.horas)} monto={cop(t.monto)} />
           ))}
           {p.comision > 0 && <Linea a="Comisiones del equipo" b={actual ? "Cambia hasta el domingo" : undefined} monto={cop(p.comision)} />}
           {p.adelantos > 0 && <Linea a="Adelantos" monto={cop(-p.adelantos)} />}
@@ -159,12 +162,13 @@ function Persona({ p, ahora, actual }: { p: PersonaHoras; ahora: number | null; 
   );
 }
 
-function Linea({ a, b, horas, monto }: { a: string; b?: string; horas?: string; monto: string }) {
+function Linea({ a, b, c, horas, monto }: { a: string; b?: string; c?: string; horas?: string; monto: string }) {
   return (
     <div className="flex items-start gap-3">
       <span className="flex-1 min-w-0">
         <span className="block">{a}</span>
         {b && <span className="block text-[13px] leading-[18px] text-[#606060]">{b}</span>}
+        {c && <span className="block text-[13px] leading-[18px] text-[#606060]">{c}</span>}
       </span>
       {horas && <span className="shrink-0 tabular-nums">{horas}</span>}
       <span className="shrink-0 min-w-[84px] text-right whitespace-nowrap tabular-nums ui-money">{monto}</span>
