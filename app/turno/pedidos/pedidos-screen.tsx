@@ -6,6 +6,7 @@ import { posMoney } from "@/lib/pos/types";
 import { parseCount } from "@/lib/inventario/conteo";
 import { parseMonto } from "@/lib/caja/movimientos";
 import { errorRecepcion, PAGO_RECEPCION, PAGOS_RECEPCION, type PagoRecepcion } from "@/lib/compras/recepcion";
+import { achicarFoto } from "@/lib/achicar-foto";
 import { recibirPedido, subirFotoCompra } from "./actions";
 import { ChatPedido, type EvidenciaView } from "@/app/(admin)/inventario/pedidos/chat-pedido";
 
@@ -15,8 +16,8 @@ const kicker: React.CSSProperties = { fontSize: 10.5, letterSpacing: ".16em", te
 const label: React.CSSProperties = { fontSize: 11, letterSpacing: ".1em", textTransform: "none", color: "var(--ink-2)" };
 const pick = (on: boolean): React.CSSProperties => ({ ...chip, height: 46, textTransform: "none", letterSpacing: 0, fontSize: 13.5, border: `1.5px solid ${on ? "var(--ink)" : "var(--rule)"}`, background: on ? "var(--ink)" : "transparent", color: on ? "var(--paper-lt)" : "var(--ink)" });
 
-interface Linea { id: string; nombre: string; pedida: number; enQue: string; enInventario: boolean }
-interface Pedido {
+export interface Linea { id: string; nombre: string; pedida: number; enQue: string; enInventario: boolean }
+export interface Pedido {
   id: string; folio: number; proveedor: string; pedido: string; llega: string | null; atrasado: boolean; nota: string | null; estimado: number | null; lineas: Linea[];
   /** What the owner already paid for it (online, before it came), and how. */
   yaPagado: number; pagadoCon: string | null;
@@ -278,18 +279,6 @@ function Recibir({ p, onDone }: { p: Pedido; onDone: (msg: string) => void }) {
   );
 }
 
-/** Shrink a camera photo to a JPEG the server takes (≤ 1600 px, ~0.5 MB). */
-async function achicar(file: File): Promise<Blob> {
-  const bmp = await createImageBitmap(file);
-  const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bmp.width * scale);
-  canvas.height = Math.round(bmp.height * scale);
-  canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
-  bmp.close();
-  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("toBlob"))), "image/jpeg", 0.8));
-}
-
 function FotoInput({ compraId, kind, label: text, value, onChange }: { compraId: string; kind: "recibido" | "factura"; label: string; value: string | null; onChange: (path: string | null) => void }) {
   const ref = React.useRef<HTMLInputElement>(null);
   const [preview, setPreview] = React.useState<string | null>(null);
@@ -304,7 +293,7 @@ function FotoInput({ compraId, kind, label: text, value, onChange }: { compraId:
     setBusy(true);
     setError(null);
     try {
-      const blob = await achicar(file);
+      const blob = await achicarFoto(file);
       const fd = new FormData();
       fd.set("file", blob, `${kind}.jpg`);
       fd.set("compra_id", compraId);
