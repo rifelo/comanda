@@ -95,8 +95,8 @@ export function PedidosScreen({ pedidos, recibidos }: { pedidos: Pedido[]; recib
           </>
         ) : (
           <>
-            <div style={kicker}>Recibidos · últimos 14 días</div>
-            {recibidos.length === 0 && <div style={{ fontSize: 13, color: "var(--muted)" }}>No se ha recibido ningún pedido en los últimos 14 días.</div>}
+            <div style={kicker}>Recibidos · esta semana</div>
+            {recibidos.length === 0 && <div style={{ fontSize: 13, color: "var(--muted)" }}>Todavía no se ha recibido ningún pedido esta semana.</div>}
             {recibidos.map((r) => {
               const malas = r.lineas.filter((l) => comparar(l.pedida, l.recibida).tipo !== "ok").length;
               return (

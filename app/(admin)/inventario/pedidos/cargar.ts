@@ -1,6 +1,6 @@
 import "server-only";
 import { mensajePedido, waLink } from "@/lib/compras/compras";
-import { chatsDePedidos, datosPedido, listCompras, loadPorPedir } from "@/lib/compras/compras-db";
+import { chatsDePedidos, datosPedido, listCompras, listRecibidosSemana, loadPorPedir } from "@/lib/compras/compras-db";
 import { evidenciaDe } from "./chat-pedido";
 import { cantidadLegible } from "@/lib/inventario/niveles";
 import { fechaCorta, todayInTz } from "@/lib/utils";
@@ -14,7 +14,7 @@ type Db = Parameters<typeof loadPorPedir>[0];
 /**
  * Everything «Pedidos» needs on a phone (admin panel and Payo): «Por pedir»
  * by supplier, the orders sent and not confirmed, the confirmed ones and the
- * received ones, each with its WhatsApp chat as evidence. Also returns the raw
+ * ones received this week, each with its WhatsApp chat as evidence. Also returns the raw
  * rows so the desktop view can reuse them without querying twice.
  */
 export async function cargarPedidos(db: Db, orgId: string, tz: string, sedeName: string | null) {
@@ -23,7 +23,7 @@ export async function cargarPedidos(db: Db, orgId: string, tz: string, sedeName:
     loadPorPedir(db, orgId),
     listCompras(db, orgId, ["borrador"]),
     listCompras(db, orgId, ["pedido"]),
-    listCompras(db, orgId, ["recibido", "cerrada"], 15),
+    listRecibidosSemana(db, orgId, tz),
     db
       .from("inventario_sugerencias")
       .select("id, nombre, estado, nota, created_at, quien:profiles!inventario_sugerencias_sugerido_por_fkey(full_name)")

@@ -3,6 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { listFaltantesAbiertos, type FaltanteReporte } from "@/lib/inventario/faltantes-db";
 import { codigoPedido, fechaMas, porPedir, type LineaPedir, type PedirItem, type ProveedorPedido, type SolicitudAbierta } from "./compras";
 import type { PagoCompra } from "./pagos";
+import { semanaDe } from "@/lib/turnos-agente/reglas";
+import { todayInTz } from "@/lib/utils";
 
 // DB helpers for purchasing (0047). Same shape as lib/inventario/faltantes-db.ts:
 // they take either the RLS client (admin panel) or the service-role client
@@ -206,6 +208,26 @@ function mapCompra(r: Record<string, unknown>): Compra {
         note: (pg.note as string | null) ?? null,
       })),
   };
+}
+
+/** «Recibidos» shows only the current week, Monday to Sunday (owner 2026-12-22); older ones stay in each supplier's page. */
+export async function listRecibidosSemana(db: Db, orgId: string, tz: string): Promise<Compra[]> {
+  const { weekStart } = semanaDe(todayInTz(tz));
+  // The query's cut is UTC midnight, never later than the café's; the exact day is checked in its time zone.
+  const { data, error } = await db
+    .from("compras")
+    .select(COMPRA_SELECT)
+    .eq("organization_id", orgId)
+    .in("status", ["recibido", "cerrada"])
+    .gte("recibido_at", `${weekStart}T00:00:00Z`)
+    .order("recibido_at", { ascending: false });
+  if (error) {
+    console.error("[listRecibidosSemana]", error);
+    return [];
+  }
+  return (data ?? [])
+    .map((r) => mapCompra(r as unknown as Record<string, unknown>))
+    .filter((c) => c.recibido_at && todayInTz(tz, new Date(c.recibido_at)) >= weekStart);
 }
 
 /** Orders newest first, optionally only some statuses and/or one supplier. */
