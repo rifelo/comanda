@@ -147,7 +147,7 @@ function Persona({ p, ahora, actual }: { p: PersonaHoras; ahora: number | null; 
         <div className="pb-3 flex flex-col gap-1.5 text-[14px] leading-5">
           {p.turnos.length === 0 && <p className="m-0">Aún no ha terminado turnos esta semana.</p>}
           {p.turnos.map((t, i) => (
-            <Linea key={i} a={`${t.dia} ${t.fecha.split(" ")[0]} · ${t.turno}`} b={t.horario} c={t.marca ? `${t.marca.texto}${t.marca.horas ? ` · ${marcadasTxt(t.marca.horas)}` : ""}` : undefined} horas={horasTxt(t.horas)} monto={cop(t.monto)} />
+            <Linea key={i} a={`${t.dia} ${t.fecha.split(" ")[0]} · ${t.turno}`} b={t.horario} c={t.marca ? `${t.marca.texto}${t.marca.horas ? ` · ${marcadasTxt(t.marca.horas).replace(" ", "\u00a0")}` : ""}` : undefined} horas={horasTxt(t.horas)} monto={cop(t.monto)} />
           ))}
           {p.comision > 0 && <Linea a="Comisiones del equipo" b={actual ? "Cambia hasta el domingo" : undefined} monto={cop(p.comision)} />}
           {p.adelantos > 0 && <Linea a="Adelantos" monto={cop(-p.adelantos)} />}
