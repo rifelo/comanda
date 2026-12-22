@@ -268,7 +268,7 @@ export function PayoScreen({
                   <Accion
                     icono={<Package size={22} />}
                     titulo="Pedidos"
-                    sub={panel.esAdmin && !panel.enTablet ? "Por pedir, confirmados y recibidos" : "Confirmados y recibidos"}
+                    sub={panel.esAdmin && !panel.enTablet ? "Pedir y recibir" : "Recibir lo que llega"}
                     onClick={() => { window.location.href = "/payo/pedidos"; }}
                   />
                   <Accion icono={<HandHelping size={22} />} titulo="Que me cubran" sub="Pedir reemplazo" onClick={() => void enviar("Necesito que alguien me cubra un turno.")} disabled={enviando} />

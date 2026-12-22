@@ -1,12 +1,12 @@
 import "server-only";
 import type { TurnoContext } from "@/lib/turno/server";
 import { fechaCorta, todayInTz } from "@/lib/utils";
-import { chatsDePedidos, listCompras, listRecibidosSemana, type Compra } from "@/lib/compras/compras-db";
+import { chatsDePedidos, listCompras, listRecibidosSemana, type Compra, type MensajeChat } from "@/lib/compras/compras-db";
 import { evidenciaDe } from "@/app/(admin)/inventario/pedidos/chat-pedido";
 import { MEDIO_PAGO } from "@/lib/compras/pagos";
 import { PAGO_RECEPCION } from "@/lib/compras/recepcion";
 import { nombrePaquete, piezaDe } from "@/lib/inventario/niveles";
-import type { PedidoRecibido } from "./pedidos-screen";
+import type { Pedido, PedidoRecibido } from "./pedidos-screen";
 
 /** Stock units → what the line is counted in (pieces when it has them). */
 function enPiezas(it: Compra["items"][number]) {
@@ -22,12 +22,16 @@ function enPiezas(it: Compra["items"][number]) {
 /** The team's «Pedidos» (tablet and Payo): confirmed orders to receive, and the ones received this week. */
 export async function cargarPedidosEquipo(ctx: TurnoContext) {
   const tz = ctx.sede.tz;
-  const today = todayInTz(tz);
   const [pedidos, recibidosSemana] = await Promise.all([
     listCompras(ctx.admin, ctx.organizationId, ["pedido"]),
     listRecibidosSemana(ctx.admin, ctx.organizationId, tz),
   ]);
-  const chats = await chatsDePedidos(ctx.admin, ctx.organizationId, [...pedidos, ...recibidosSemana]);
+  return vistaEquipo(pedidos, recibidosSemana, await chatsDePedidos(ctx.admin, ctx.organizationId, [...pedidos, ...recibidosSemana]), tz);
+}
+
+/** The rows already read → what the screens show (Payo's admin has them from cargarPedidos). */
+export function vistaEquipo(pedidos: Compra[], recibidosSemana: Compra[], chats: Record<string, MensajeChat[]>, tz: string): { pedidos: Pedido[]; recibidos: PedidoRecibido[] } {
+  const today = todayInTz(tz);
   const recibidos: PedidoRecibido[] = recibidosSemana.map((c) => ({
     id: c.id,
     folio: c.folio,
@@ -43,7 +47,7 @@ export async function cargarPedidosEquipo(ctx: TurnoContext) {
 
   return {
     recibidos,
-    pedidos: pedidos
+    pedidos: [...pedidos]
           .sort((a, b) => (a.entrega_esperada ?? "9").localeCompare(b.entrega_esperada ?? "9") || a.folio - b.folio)
           .map((c) => ({
             id: c.id,
