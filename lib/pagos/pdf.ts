@@ -2,6 +2,7 @@ import "server-only";
 import { readFile } from "fs/promises";
 import path from "path";
 import type { RecursosComprobante } from "./comprobante";
+import { PAGINAR } from "@/lib/reportes/semanal-html";
 
 /**
  * HTML → Letter PDF with headless Chromium (the receipt's design is HTML/CSS,
@@ -62,6 +63,22 @@ export async function pdfsDeHtml(htmls: string[]): Promise<Buffer[]> {
       await page.close();
     }
     return out;
+  } finally {
+    await browser.close();
+  }
+}
+
+/** The weekly team report (lib/reportes/semanal-html.ts): many A4-shaped pages. Fails rather than drop a review. */
+export async function pdfReporte(html: string, resenas: number): Promise<Buffer> {
+  const browser = await navegador();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1080, height: 1528 } });
+    await page.setContent(html, { waitUntil: "load" });
+    await page.evaluate(() => document.fonts.ready);
+    const r = (await page.evaluate(PAGINAR)) as { paginas: number; filas: number; sePasan: number[] };
+    if (r.filas !== resenas) throw new Error(`El reporte tiene ${r.filas} de ${resenas} reseñas.`);
+    if (r.sePasan.length) console.warn("[reporte-semanal] páginas que no caben:", r.sePasan.join(", "));
+    return Buffer.from(await page.pdf({ width: "1080px", height: "1528px", printBackground: true }));
   } finally {
     await browser.close();
   }
