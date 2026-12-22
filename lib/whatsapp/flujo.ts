@@ -304,8 +304,9 @@ export function textoRecordarConfirmacion(nombre: string | null): string {
   return n ? `${n}, te lo preparamos así?` : "Te lo preparamos así?";
 }
 
-/** What every purchase order sent from Compras says (lib/compras/compras.ts). */
+/** What every purchase order sent from Compras says (lib/compras/compras.ts): the old text and, since 22-dic, the title with its code. */
 export const PEDIDO_A_PROVEEDOR = "para hacer un nuevo pedido (n.º";
+export const PEDIDO_A_PROVEEDOR_CODIGO = "· N.º ";
 
 /** The burst is only attachments the agent can't see (audio, image, file, sticker). */
 export function esSoloAdjunto(texto: string): boolean {

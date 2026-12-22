@@ -109,11 +109,11 @@ describe("quantities", () => {
 });
 
 describe("message and totals", () => {
-  it("previews the WhatsApp without a folio", () => {
-    const m = vistaMensaje("PAYO", [{ nombre: "Leche entera", cantidad: "2 bolsas" }]);
-    expect(m.startsWith("Hola, te escribimos de PAYO para hacer un nuevo pedido:")).toBe(true);
-    expect(m).toContain("• 2 bolsas — Leche entera");
-    expect(m).not.toContain("n.º");
+  it("previews the WhatsApp without a code", () => {
+    const m = vistaMensaje("PAYO", [{ nombre: "Leche entera", cantidad: "2 bolsas" }], { direccion: "Carrera 14", recibe: null });
+    expect(m.startsWith("*PEDIDO PAYO*\n\n*Dirección:* Carrera 14")).toBe(true);
+    expect(m).toContain("1. Leche entera — *2 bolsas*");
+    expect(m).not.toContain("N.º");
   });
   it("counts lines plus new items, and agotados including new ones marked agotado", () => {
     expect(totales(build(), [{ estado: "agotado" }, { estado: null }])).toEqual({ total: 7, agotados: 2 });

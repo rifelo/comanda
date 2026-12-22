@@ -156,10 +156,55 @@ export function agruparPorProveedor(lineas: ReadonlyArray<LineaPedir>, proveedor
   return grupos;
 }
 
-/** The order as it is sent: short, one line per item, in the supplier's terms. */
-export function mensajePedido(input: { negocio: string; folio: number; lineas: ReadonlyArray<{ nombre: string; cantidad: string }>; nota?: string | null }): string {
-  const cuerpo = input.lineas.map((l) => `• ${l.cantidad} — ${l.nombre}`).join("\n");
-  return [`Hola, te escribimos de ${input.negocio} para hacer un nuevo pedido (n.º ${input.folio}):`, cuerpo, input.nota?.trim() ? input.nota.trim() : null, "¿Me confirmas disponibilidad y valor? Gracias."].filter(Boolean).join("\n\n");
+const NO_CUENTAN = new Set(["de", "del", "la", "las", "el", "los", "y", "sas", "s.a.s", "sa", "ltda"]);
+
+/** Three letters for a supplier: «Leche Gran Vía» → LGV, «Café Okana» → COK, «Cioro» → CIO. */
+export function siglaProveedor(nombre: string | null): string {
+  const palabras = (nombre ?? "")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase().replace(/[^A-Z0-9 ]/g, " ")
+    .split(/\s+/).filter((w) => w && !NO_CUENTAN.has(w.toLowerCase()));
+  if (!palabras.length) return "PED";
+  const s = palabras.length >= 3 ? palabras.slice(0, 3).map((w) => w[0]).join("")
+    : palabras.length === 2 ? palabras[0][0] + palabras[1].slice(0, 2)
+    : palabras[0].slice(0, 3);
+  return s.padEnd(3, "X");
+}
+
+/** «261222-LGV»: the day it was armed (YYYY-MM-DD) and the supplier; `n` > 1 for a second one that day. */
+export function codigoPedido(fecha: string, proveedor: string | null, n = 1): string {
+  const base = `${fecha.slice(2, 4)}${fecha.slice(5, 7)}${fecha.slice(8, 10)}-${siglaProveedor(proveedor)}`;
+  return n > 1 ? `${base}-${n}` : base;
+}
+
+/** Marker every order message starts with: the webhook and the agent recognize supplier chats by it. */
+export const MARCA_PEDIDO = "PEDIDO ";
+
+/** The code of an order message («*PEDIDO CAFÉ PA' YO · N.º 261222-LGV*»), or null when the text isn't one. */
+export function codigoEnMensaje(texto: string | null): string | null {
+  if (!texto || !/PEDIDO\b/i.test(texto)) return null;
+  const m = texto.match(/N\.?\s?º\s*(\d{6}-[A-Z0-9]{3}(?:-\d+)?)/i);
+  return m ? m[1].toUpperCase() : null;
+}
+
+/**
+ * The order as it is sent (owner's format, 22-dic): title with the code,
+ * where it goes and who receives it, the numbered products, and what we need
+ * back. WhatsApp bold with *…*.
+ */
+export function mensajePedido(input: {
+  negocio: string;
+  codigo: string | null;
+  direccion?: string | null;
+  recibe?: string | null;
+  lineas: ReadonlyArray<{ nombre: string; cantidad: string }>;
+  nota?: string | null;
+}): string {
+  const titulo = `*PEDIDO ${input.negocio.toUpperCase()}${input.codigo ? ` · N.º ${input.codigo}` : ""}*`;
+  const datos = [input.direccion?.trim() ? `*Dirección:* ${input.direccion.trim()}` : null, input.recibe?.trim() ? `*Recibe:* ${input.recibe.trim()}` : null].filter(Boolean).join("\n");
+  const productos = ["*Productos*", ...input.lineas.map((l, i) => `${i + 1}. ${l.nombre} — *${l.cantidad}*`)].join("\n");
+  const cierre = "Por favor confírmenos disponibilidad, valor total y hora de entrega.\n¡Gracias!";
+  return [titulo, datos || null, productos, input.nota?.trim() || null, cierre].filter(Boolean).join("\n\n");
 }
 
 /** wa.me link with the text ready; null without a number. */

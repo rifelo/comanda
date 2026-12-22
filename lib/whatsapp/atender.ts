@@ -12,6 +12,7 @@ import { atiendeA } from "./probadores";
 import { chatComoTexto, ESPERA_LIMITE_MS, limpiarCampo, esLimitePorNumero, inicioDiaBogota, ultimaSesion } from "./sesion";
 import { versionPrompt, type Leccion } from "./aprendizajes";
 import { agradece, conPagos, esPedidoDelMenu, pedidoDelMenuPendiente, respuestaDelPedido, esperaRafagaMs, ESTADO_WA_TEXTO, pagosEnConversacion, pesosCop, pideConfirmacion, pidePagos, textoDesdeRespuesta, textoPedidoCreado, textoRecordarConfirmacion, conPreguntaFinal, esSoloAdjunto, PEDIDO_A_PROVEEDOR } from "./flujo";
+import { codigoEnMensaje } from "@/lib/compras/compras";
 import type { WaEstado } from "@/lib/pos/types";
 import { enlazarClaves, entregaDeSiempre, esTelefono, habitosDePedidos, lugarDeOrden, nombreDeSiempre, pedidoDeSiempre, telefonoDe, usuario, type ClavesCliente, type FilaClaves } from "./ficha";
 
@@ -206,9 +207,31 @@ export async function registrar(entrantes: Entrante[], ecos: Eco[]): Promise<{ p
         .from("whatsapp_conversaciones")
         .update({ agente_pausado_hasta: new Date(Date.now() + PAUSA_EQUIPO_MS).toISOString() })
         .eq("id", convId);
+      await vincularPedido(n.organization_id, convId, e.messageId, e.texto, e.at);
     }
   }
   return { pendientes, medios };
+}
+
+/**
+ * An order to a supplier sent from the café's WhatsApp Business app: its
+ * code ties the echo to the order, which is then «enviado» with the message
+ * and the conversation (the chat from here on is its evidence). Only the
+ * first send counts; a resend keeps the original.
+ */
+async function vincularPedido(orgId: string, convId: string, messageId: string, texto: string | null, at: Date): Promise<void> {
+  const codigo = codigoEnMensaje(texto);
+  if (!codigo) return;
+  const { data, error } = await db()
+    .from("compras")
+    .update({ wa_enviado_at: at.toISOString(), wa_mensaje_id: messageId, wa_conversacion_id: convId })
+    .eq("organization_id", orgId)
+    .eq("wa_codigo", codigo)
+    .is("wa_enviado_at", null)
+    .in("status", ["borrador", "pedido"])
+    .select("folio");
+  if (error) console.warn("[whatsapp] pedido a proveedor:", codigo, error);
+  else if (data?.length) console.info("[whatsapp] pedido enviado por WhatsApp:", codigo, "n.º", data[0].folio);
 }
 
 /** Pause between bubbles, like someone typing: longer for longer messages. */
@@ -404,6 +427,9 @@ async function esProveedor(orgId: string, waId: string, conversacionId: string):
     .gte("created_at", new Date(Date.now() - 45 * 24 * 60 * 60 * 1000).toISOString())
     .limit(1);
   if (compra?.length) return true;
+  // Since 22-dic the order carries a code and the echo links it to this chat.
+  const { data: conPedido } = await db().from("compras").select("id").eq("organization_id", orgId).eq("wa_conversacion_id", conversacionId).limit(1);
+  if (conPedido?.length) return true;
   if (!esTelefono(waId)) return false;
   const { data, error } = await db()
     .from("proveedores")

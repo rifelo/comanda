@@ -1,5 +1,6 @@
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import type { Compra } from "@/lib/compras/compras-db";
+import type { Compra, MensajeChat } from "@/lib/compras/compras-db";
+import { ChatPedido, evidenciaDe } from "./chat-pedido";
 import { diferencias, PAGO_RECEPCION } from "@/lib/compras/recepcion";
 import { cantidadLegible } from "@/lib/inventario/niveles";
 import { posMoney } from "@/lib/pos/types";
@@ -14,7 +15,7 @@ const label: React.CSSProperties = { fontSize: 10, letterSpacing: "0.16em", text
  * the invoice total and how it was paid, what came different from what was
  * ordered, and both photos (signed for an hour; the bucket is private).
  */
-export async function Recibidos({ compras, tz, today }: { compras: Compra[]; tz: string; today: string }) {
+export async function Recibidos({ compras, tz, today, chats = {} }: { compras: Compra[]; tz: string; today: string; chats?: Record<string, MensajeChat[]> }) {
   const storage = createSupabaseAdminClient().storage.from("compras-fotos");
   const paths = compras.flatMap((c) => [c.recibido_foto_path, c.factura_foto_path]).filter((p): p is string => !!p);
   const { data: signed } = paths.length ? await storage.createSignedUrls(paths, 3600) : { data: [] };
@@ -55,6 +56,7 @@ export async function Recibidos({ compras, tz, today }: { compras: Compra[]; tz:
                   </div>
                 )}
                 {c.recibido_nota && <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 4 }}>«{c.recibido_nota}»</div>}
+                {c.wa_enviado_at && <div style={{ marginTop: 6 }}><ChatPedido e={evidenciaDe(c, chats[c.id])} /></div>}
                 <PagosCompra compraId={c.id} folio={c.folio} total={totalCompra(c)} pagos={c.pagos} today={today} />
               </div>
               <div style={{ display: "flex", gap: 8 }}>

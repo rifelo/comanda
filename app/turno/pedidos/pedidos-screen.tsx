@@ -7,6 +7,7 @@ import { parseCount } from "@/lib/inventario/conteo";
 import { parseMonto } from "@/lib/caja/movimientos";
 import { errorRecepcion, PAGO_RECEPCION, PAGOS_RECEPCION, type PagoRecepcion } from "@/lib/compras/recepcion";
 import { recibirPedido, subirFotoCompra } from "./actions";
+import { ChatPedido, type EvidenciaView } from "@/app/(admin)/inventario/pedidos/chat-pedido";
 
 const chip: React.CSSProperties = { height: 36, padding: "0 12px", borderRadius: 999, border: "1px solid var(--line)", color: "var(--ink)", fontSize: 11, letterSpacing: ".1em", textTransform: "none", textDecoration: "none", display: "inline-flex", alignItems: "center", fontFamily: "inherit", background: "transparent", cursor: "pointer" };
 const field: React.CSSProperties = { height: 48, padding: "0 12px", border: "1px solid var(--line)", borderRadius: 12, background: "var(--paper-lt)", color: "var(--ink)", fontFamily: "inherit", fontSize: 15, outline: "none", minWidth: 0 };
@@ -21,6 +22,8 @@ interface Pedido {
   yaPagado: number; pagadoCon: string | null;
   /** The owner said, when confirming it, to pay it from the drawer. */
   pagarDeCaja: boolean;
+  /** The WhatsApp the order went out by, and the chat with the supplier. */
+  evidencia: EvidenciaView;
 }
 
 const num = (n: number) => String(n).replace(".", ",");
@@ -35,6 +38,7 @@ export interface PedidoRecibido {
   pago: string | null;
   nota: string | null;
   lineas: { id: string; nombre: string; pedida: number; recibida: number | null; enQue: string }[];
+  evidencia: EvidenciaView;
 }
 
 /** How a line came: complete, short, more than ordered. */
@@ -61,7 +65,7 @@ export function PedidosScreen({ pedidos, recibidos }: { pedidos: Pedido[]; recib
           <button type="button" onClick={() => setAbierto(null)} style={chip}>← Pedidos</button>
         ) : (
           <div role="tablist" aria-label="Pedidos" style={{ display: "flex", gap: 8 }}>
-            <button type="button" role="tab" aria-selected={vista === "llegar"} onClick={() => setVista("llegar")} style={pick(vista === "llegar")}>Por llegar · {pedidos.length}</button>
+            <button type="button" role="tab" aria-selected={vista === "llegar"} onClick={() => setVista("llegar")} style={pick(vista === "llegar")}>Confirmados · {pedidos.length}</button>
             <button type="button" role="tab" aria-selected={vista === "recibidos"} onClick={() => { setVista("recibidos"); setHecho(null); }} style={pick(vista === "recibidos")}>Recibidos · {recibidos.length}</button>
           </div>
         )}
@@ -74,8 +78,8 @@ export function PedidosScreen({ pedidos, recibidos }: { pedidos: Pedido[]; recib
         ) : vista === "llegar" ? (
           <>
             {hecho && <p role="status" style={{ margin: 0, fontSize: 13, color: "var(--green)", fontWeight: 600, border: "1.5px solid var(--green)", borderRadius: 6, padding: "10px 14px" }}>✓ {hecho}</p>}
-            <div style={kicker}>Por llegar · {pedidos.length}</div>
-            {pedidos.length === 0 && <div style={{ fontSize: 13, color: "var(--muted)", lineHeight: 1.6 }}>No hay pedidos por llegar. Cuando el dueño confirme uno aparece aquí para recibirlo.</div>}
+            <div style={kicker}>Confirmados, por llegar · {pedidos.length}</div>
+            {pedidos.length === 0 && <div style={{ fontSize: 13, color: "var(--muted)", lineHeight: 1.6 }}>No hay pedidos confirmados por llegar. Cuando el administrador confirme uno aparece aquí para recibirlo.</div>}
             {pedidos.map((p) => (
               <button key={p.id} type="button" onClick={() => { setAbierto(p.id); setHecho(null); }} aria-label={`Pedido ${p.folio} de ${p.proveedor}`} style={{ textAlign: "left", border: `1.5px solid ${p.atrasado ? "var(--red)" : "var(--ink)"}`, borderRadius: 8, background: "var(--paper-lt)", padding: "14px 16px", cursor: "pointer", color: "var(--ink)", fontFamily: "inherit", display: "flex", alignItems: "center", gap: 14 }}>
                 <span style={{ flex: 1, minWidth: 0 }}>
@@ -122,6 +126,7 @@ function Recibido({ r }: { r: PedidoRecibido }) {
           Recibido el {r.recibido}{r.recibidoPor ? ` por ${r.recibidoPor}` : ""}{r.factura ? ` · factura ${posMoney(r.factura)}` : ""}{r.pago ? ` · ${r.pago}` : ""}
         </div>
         {r.nota && <div style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 3 }}>«{r.nota}»</div>}
+        <div style={{ marginTop: 8 }}><ChatPedido e={r.evidencia} /></div>
       </div>
       <div role="list" aria-label="Pedido contra recibido">
         <div style={{ display: "grid", gridTemplateColumns: "28px minmax(0,1fr) 80px 80px", gap: 10, fontSize: 10.5, letterSpacing: ".12em", color: "var(--muted)", padding: "6px 0", borderBottom: "1px solid var(--ink)" }}>
@@ -187,6 +192,7 @@ function Recibir({ p, onDone }: { p: Pedido; onDone: (msg: string) => void }) {
         <div className="font-bold" style={{ fontSize: 26, lineHeight: 1.1 }}>Recibir #{p.folio} · {p.proveedor}</div>
         <div style={{ fontSize: 12.5, color: "var(--ink-2)", marginTop: 4 }}>Pedido el {p.pedido}{p.llega ? ` · ${p.atrasado ? "debía llegar" : "llega"} ${p.llega}` : ""}{p.estimado ? ` · estimado ${posMoney(p.estimado)}` : ""}</div>
         {p.nota && <div style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 3 }}>«{p.nota}»</div>}
+        <div style={{ marginTop: 8 }}><ChatPedido e={p.evidencia} /></div>
         {p.yaPagado === 0 && p.pagarDeCaja && <div style={{ fontSize: 13, color: "var(--ink)", fontWeight: 700, marginTop: 6 }}>El dueño dijo: se paga con el efectivo de la caja al recibirlo.</div>}
         {p.yaPagado > 0 && <div style={{ fontSize: 13, color: "var(--green)", fontWeight: 700, marginTop: 6 }}>El dueño ya pagó <span className="ui-money">{posMoney(p.yaPagado)}</span>{p.pagadoCon ? ` (${p.pagadoCon})` : ""}: no se paga de la caja.</div>}
       </div>

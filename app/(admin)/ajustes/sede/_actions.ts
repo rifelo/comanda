@@ -59,6 +59,9 @@ const ReciboSchema = z.object({
   domiciliarios: z.string().max(600),
   /** Free nearby delivery points, one per line; "" = none. */
   puntos_cercanos: z.string().max(600),
+  /** Top of every supplier order sent by WhatsApp (0128). */
+  pedido_direccion: z.string().max(160),
+  pedido_recibe: z.string().max(80),
 });
 
 /** What the POS prints on the receipt and shows on the payment pages (organizations). */
@@ -92,6 +95,8 @@ export async function updateRecibo(input: z.infer<typeof ReciboSchema>) {
       aprobaciones_whatsapp: wa || null,
       domiciliarios: val(d.domiciliarios),
       puntos_cercanos: val(d.puntos_cercanos),
+      pedido_direccion: val(d.pedido_direccion),
+      pedido_recibe: val(d.pedido_recibe),
     })
     .eq("id", profile.organization_id);
   if (error) return { error: error.message };
