@@ -202,7 +202,7 @@ export function mensajePedido(input: {
 }): string {
   const titulo = `*PEDIDO ${input.negocio.toUpperCase()}${input.codigo ? ` · N.º ${input.codigo}` : ""}*`;
   const datos = [input.direccion?.trim() ? `*Dirección:* ${input.direccion.trim()}` : null, input.recibe?.trim() ? `*Recibe:* ${input.recibe.trim()}` : null].filter(Boolean).join("\n");
-  const productos = ["*Productos*", ...input.lineas.map((l, i) => `${i + 1}. ${l.nombre} — *${l.cantidad}*`)].join("\n");
+  const productos = ["*Productos*", ...input.lineas.map((l) => `• ${l.nombre} — *${l.cantidad}*`)].join("\n");
   const cierre = "Por favor confírmenos disponibilidad, valor total y hora de entrega.\n¡Gracias!";
   return [titulo, datos || null, productos, input.nota?.trim() || null, cierre].filter(Boolean).join("\n\n");
 }

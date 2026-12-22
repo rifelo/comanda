@@ -72,7 +72,7 @@ describe("mensajePedido / waLink / fechaMas", () => {
     expect(t).toBe([
       "*PEDIDO CAFÉ PA' YO · N.º 261222-LGV*",
       "*Dirección:* Carrera 14 #33B - 04, Yopal, Casanare",
-      "*Productos*\n1. Leche entera — *11 bolsas*\n2. Leche deslactosada — *6 bolsas*",
+      "*Productos*\n• Leche entera — *11 bolsas*\n• Leche deslactosada — *6 bolsas*",
       "para mañana",
       "Por favor confírmenos disponibilidad, valor total y hora de entrega.\n¡Gracias!",
     ].join("\n\n"));
