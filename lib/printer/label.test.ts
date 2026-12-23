@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { breakDrinkName, capitalizeWords, drinkKicker, instagramLink, layoutName, navidad, orderNumber, rosterLine } from "./label";
+import { breakDrinkName, capitalizeWords, cupDrinkLines, cupDrinkName, cutPoint, drinkKicker, instagramLink, layoutName, navidad, orderNumber, rosterLine } from "./label";
 
 describe("drinkKicker", () => {
   it("names the person, uppercased, with the brand's Pa'", () => {
@@ -106,5 +106,42 @@ describe("navidad", () => {
     expect(navidad(new Date(2026, 11, 24))).toBe(true);
     expect(navidad(new Date(2027, 0, 6))).toBe(true);
     expect(navidad(new Date(2027, 0, 7))).toBe(false);
+  });
+});
+
+describe("cupDrinkName", () => {
+  it("lowercases and tidies the spaces", () => {
+    expect(cupDrinkName("Latte  frío")).toBe("latte frío");
+  });
+});
+
+describe("cutPoint", () => {
+  it("cuts between syllables, closest to the middle", () => {
+    const cut = (w: string) => { const c = cutPoint(w); return c == null ? null : `${w.slice(0, c)}|${w.slice(c)}`; };
+    expect(cut("cappuccino")).toBe("cappuc|cino");
+    expect(cut("guanábana")).toBe("guaná|bana");
+    expect(cut("maracumango")).toBe("maracu|mango");
+    expect(cut("americano")).toBe("ameri|cano");
+    expect(cut("granizado")).toBe("grani|zado");
+  });
+  it("keeps ch, ll, rr, qu and consonant + l/r together", () => {
+    expect(cutPoint("vainilla")).toBe(3); // vai|nilla, never vainil|la
+    expect(cutPoint("brownie")).not.toBe(1);
+  });
+  it("gives up on short words", () => {
+    expect(cutPoint("latte")).toBeNull();
+  });
+});
+
+describe("cupDrinkLines", () => {
+  const measure = (s: string) => s.length * 10;
+  it("wraps whole words when not splitting", () => {
+    expect(cupDrinkLines("jugo de maracumango", 80, measure, false)).toEqual(["jugo de", "maracumango"]);
+  });
+  it("cuts a word wider than the column with the brand's apostrophe", () => {
+    expect(cupDrinkLines("jugo de maracumango", 80, measure, true)).toEqual(["jugo de", "maracu'", "mango"]);
+  });
+  it("glues the halves back when they fit on one line", () => {
+    expect(cupDrinkLines("cappuccino", 100, (s) => (s === "cappuccino" ? 110 : s.length * 9), true)).toEqual(["cappuc'cino"]);
   });
 });
