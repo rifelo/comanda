@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { breakDrinkName, capitalizeWords, cupDrinkLines, cupDrinkName, cutPoint, drinkKicker, instagramLink, layoutName, navidad, orderNumber, rosterLine } from "./label";
+import { breakDrinkName, capitalizeWords, cupDrinkLines, cupDrinkName, cupScanHead, cutPoint, drinkKicker, instagramLink, layoutName, navidad, orderNumber, rosterLine } from "./label";
 
 describe("drinkKicker", () => {
   it("names the person, uppercased, with the brand's Pa'", () => {
@@ -143,5 +143,16 @@ describe("cupDrinkLines", () => {
   });
   it("glues the halves back when they fit on one line", () => {
     expect(cupDrinkLines("cappuccino", 100, (s) => (s === "cappuccino" ? 110 : s.length * 9), true)).toEqual(["cappuc'cino"]);
+  });
+});
+
+describe("cupScanHead", () => {
+  it("says the points the cup adds", () => {
+    expect(cupScanHead(9)).toBe("+9 puntos");
+    expect(cupScanHead(1)).toBe("+1 punto");
+  });
+  it("falls back to the call to scan when the points are unknown", () => {
+    expect(cupScanHead(0)).toBe("Escanéame");
+    expect(cupScanHead(undefined)).toBe("Escanéame");
   });
 });

@@ -504,7 +504,7 @@ function jobFor(spec: LabelSpec): Job {
       };
     case "vaso":
       return {
-        raster: async () => renderCupDrinkLabel({ drink: spec.drink, url: spec.url, opciones: spec.opciones, icon: spec.iconSrc ? await loadImage(spec.iconSrc).catch(() => null) : null }),
+        raster: async () => renderCupDrinkLabel({ drink: spec.drink, url: spec.url, opciones: spec.opciones, puntos: spec.puntos, icon: spec.iconSrc ? await loadImage(spec.iconSrc).catch(() => null) : null }),
         folio: VASO_FOLIO,
         name: spec.drink,
       };
@@ -584,9 +584,9 @@ export function printCupNameLabel(name: string, frase: string, rand: number = Ma
 }
 export const CLIENTE_FOLIO = "CLIENTE";
 
-/** Cup label 2: the drink and this cup's one-use rating / points QR. */
-export function printCupDrinkLabel(drink: string, url: string, opciones = ""): void {
-  submit({ kind: "vaso", drink, url, iconSrc: CUP_ICON, ...(opciones ? { opciones } : {}) });
+/** Cup label 2: the drink, this cup's one-use rating / points QR and the points it adds. */
+export function printCupDrinkLabel(drink: string, url: string, opciones = "", puntos?: number): void {
+  submit({ kind: "vaso", drink, url, iconSrc: CUP_ICON, ...(opciones ? { opciones } : {}), ...(puntos ? { puntos } : {}) });
 }
 export const VASO_FOLIO = "VASO";
 

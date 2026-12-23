@@ -965,6 +965,8 @@ export interface CupDrinkLabelInput {
   icon?: Img | null;
   /** What was chosen on this cup beyond the default («Deslactosada · En leche»); "" for none. */
   opciones?: string;
+  /** Points this cup's QR adds; the foot says «+N puntos» instead of «Escanéame» (owner, 2026-12-23). */
+  puntos?: number;
 }
 
 /** The drink as the cup label writes it: all lowercase (owner, 2026-12-23). */
@@ -1031,6 +1033,12 @@ export function cupDrinkLines(text: string, maxW: number, measure: (s: string) =
 /** The call to scan on the drink label: the cup speaks, nothing else (owner, 2026-11-14). */
 export const CUP_SCAN_HEAD = "Escanéame";
 
+/** The foot of the drink label: the points the QR adds, or the call to scan when unknown. */
+export function cupScanHead(puntos?: number): string {
+  if (!puntos || puntos <= 0) return CUP_SCAN_HEAD;
+  return `+${puntos} ${puntos === 1 ? "punto" : "puntos"}`;
+}
+
 /**
  * Label 2 of a cup: the PA'YO mark (large), the drink in Nority Display, all
  * lowercase (as big as it fits, three lines at most), the options
@@ -1064,8 +1072,9 @@ export function renderCupDrinkLabel(input: CupDrinkLabelInput): LabelRaster {
   const headSize = 38;
   ctx.font = `${headSize}px ${manuscrita()}`;
   const headTop = B - headSize - 4;
-  ctx.fillText(CUP_SCAN_HEAD, L, headTop);
-  const headW = ctx.measureText(CUP_SCAN_HEAD).width;
+  const head = cupScanHead(input.puntos);
+  ctx.fillText(head, L, headTop);
+  const headW = ctx.measureText(head).width;
   const x0 = L + headW + 12;
   const y0 = headTop + headSize * 0.6;
   const x1 = qrLeft - 6;

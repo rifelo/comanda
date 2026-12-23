@@ -70,7 +70,8 @@ import { printMessageLabel, printCupNameLabel, printCupDrinkLabel } from "@/lib/
 import { cupOptionsLine } from "@/lib/pos/detalle";
 import { comandaHace, getTicketState, modoComanda, printTicket } from "@/lib/printer/tickets";
 import type { TicketDoc, TicketLine } from "@/lib/printer/ticket";
-import { nuevoCodigo, urlCalificacion } from "@/lib/calificaciones/calificaciones";
+import { lineasDeQr, nuevoCodigo, puntosDe, urlCalificacion } from "@/lib/calificaciones/calificaciones";
+import { conMananaDoble } from "@/lib/clientes/premios";
 
 // ── catalog context (stable, SSR-correct — no flash) ────────────
 export const EMPTY_CATALOG: PosCatalog = {
@@ -2090,6 +2091,13 @@ function printSaleLabels(
   }
   // Offline (no ordenId yet) the codes ride with the queued order and are registered when it lands.
   if (enlaces.length > 0 && ordenId) void registrarEnlacesVenta(ordenId, enlaces);
+  // The points each cup's QR adds, worked out as the server will when it is claimed:
+  // that cup (one unit) plus, on a person's first cup, what they bought without a cup.
+  const precios = s.order.map((l, position) => ({ customer_name: l.customer ?? null, position, qty: l.qty, unit_price_cop: modLinePrice(l, s.catalog) }));
+  const copas = new Set(all.filter((j) => j.kind === "vaso").map((j) => j.line));
+  const ahora = new Date();
+  const puntosDeVaso = (j: Extract<SaleLabelJob, { kind: "vaso" }>) =>
+    conMananaDoble(puntosDe(lineasDeQr(precios, j.customer || null, s.people, { linea: j.line, resto: j.resto }, copas)), ahora);
   // House phrases start at a random one and then rotate, so two cups don't repeat.
   const base = Math.floor(Math.random() * 1000);
   labelChain = labelChain.then(async () => {
@@ -2098,7 +2106,7 @@ function printSaleLabels(
       if (j.kind === "cliente") {
         printCupNameLabel(j.name, fraseRespaldo(base + k));
         k += 1;
-      } else printCupDrinkLabel(j.item.name, urlCalificacion(codes.get(j)!), cupOptionsLine(s.order[j.line]?.mods, s.catalog.modGroups));
+      } else printCupDrinkLabel(j.item.name, urlCalificacion(codes.get(j)!), cupOptionsLine(s.order[j.line]?.mods, s.catalog.modGroups), puntosDeVaso(j));
     }
   }).catch((err) => console.error("[pos] label run failed:", err));
   return enlaces;
