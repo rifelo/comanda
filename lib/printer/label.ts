@@ -784,7 +784,7 @@ export function renderCupNameLabel(input: CupNameLabelInput): LabelRaster {
   ctx.fillText("PA'", L + 20, T + (PILL_H + paCap) / 2);
   ctx.fillStyle = "#000";
 
-  if (navidad(input.now ?? new Date())) drawChristmas(ctx, L + pillW + 14, T);
+  if (navidad(input.now ?? new Date())) drawChristmas(ctx);
 
   // the name in capitals, Nority: one line, or two at the word break (DOC. /
   // BIBIANA), whichever prints bigger, no wider than 505 px so it stays clear
@@ -842,8 +842,76 @@ export function renderCupNameLabel(input: CupNameLabelInput): LabelRaster {
     }
   }
 
+  if (navidad(input.now ?? new Date())) watermarkYear(ctx, W, H, añoDeTemporada(input.now ?? new Date()));
+
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   return rasterize(ctx, W, H, TOP_OFFSET_MM * PX_PER_MM, CUP_THRESHOLD);
+}
+
+/** The year the season greets: next year in November and December, this one in January. */
+export function añoDeTemporada(now: Date): string {
+  return String(now.getMonth() === 0 ? now.getFullYear() : now.getFullYear() + 1);
+}
+
+/** One dot every WATERMARK_STEP device pixels each way (≈ 6 % ink): there, but barely. */
+const WATERMARK_STEP = 4;
+/** No watermark dot this close (device px) to anything already printed, so text stays clean. */
+const WATERMARK_CLEAR = 3;
+
+/**
+ * A watermark behind the whole label (owner, 2026-12-23): the year in Nority,
+ * as big as the label, printed as a sparse grid of single dots — the printer
+ * has no grey, so «opacity» is how few dots there are. Drawn last, only on
+ * white paper and never next to ink, so the name and phrase read as before.
+ */
+function watermarkYear(ctx: CanvasRenderingContext2D, W: number, H: number, text: string): void {
+  const mask = document.createElement("canvas");
+  mask.width = W;
+  mask.height = H;
+  const m = mask.getContext("2d", { willReadFrequently: true });
+  if (!m) return;
+  m.fillStyle = "#000";
+  m.textBaseline = "alphabetic";
+  // stretched to fill the label edge to edge (Nority is wide and short, so
+  // fitting the width alone would leave a band in the middle)
+  const px = 200;
+  m.font = `${px}px ${nority()}`;
+  const mt = m.measureText(text);
+  const tw = mt.width;
+  const th = mt.actualBoundingBoxAscent + mt.actualBoundingBoxDescent;
+  const sx = (W * 0.96) / tw;
+  const sy = (H * 0.94) / th;
+  m.setTransform(sx, 0, 0, sy, (W - tw * sx) / 2, (H - th * sy) / 2);
+  m.fillText(text, 0, mt.actualBoundingBoxAscent);
+  m.setTransform(1, 0, 0, 1, 0, 0);
+  const md = m.getImageData(0, 0, W, H).data;
+
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const img = ctx.getImageData(0, 0, W, H);
+  const d = img.data;
+  const inked = (x: number, y: number) => d[(y * W + x) * 4] < 128;
+  const dots: Array<[number, number]> = [];
+  for (let y = 0; y < H; y += WATERMARK_STEP) {
+    // rows shifted by half a step, so the dots read as an even tint, not lines
+    for (let x = (y / WATERMARK_STEP) % 2 ? WATERMARK_STEP / 2 : 0; x < W; x += WATERMARK_STEP) {
+      if (md[(y * W + x) * 4 + 3] < 128) continue;
+      let near = false;
+      for (let dy = -WATERMARK_CLEAR; dy <= WATERMARK_CLEAR && !near; dy++) {
+        for (let dx = -WATERMARK_CLEAR; dx <= WATERMARK_CLEAR; dx++) {
+          const xx = x + dx, yy = y + dy;
+          if (xx >= 0 && yy >= 0 && xx < W && yy < H && inked(xx, yy)) { near = true; break; }
+        }
+      }
+      if (!near) dots.push([x, y]);
+    }
+  }
+  for (const [x, y] of dots) {
+    const o = (y * W + x) * 4;
+    d[o] = d[o + 1] = d[o + 2] = 0;
+  }
+  ctx.putImageData(img, 0, 0);
+  ctx.restore();
 }
 
 const NAME_MAX = 110;
@@ -890,47 +958,15 @@ export function navidad(d: Date): boolean {
 }
 
 /**
- * Christmas trim in design units: a small tree (star, three tiers, trunk,
- * white baubles) right of «Pa'» at (x, y) — the earlier holly sprig printed
- * like a heart in black and white — and two snowflakes in the top-right corner, above
- * the hand.
+ * Season trim in design units: two snowflakes in the top-right corner, above
+ * the hand. Next to «PA'» there was a small tree, then «2027» (both gone
+ * 2026-12-23: the year is the watermark now).
  */
-function drawChristmas(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+function drawChristmas(ctx: CanvasRenderingContext2D): void {
   ctx.save();
   ctx.fillStyle = "#000";
   ctx.strokeStyle = "#000";
   ctx.lineCap = "round";
-  // tree: a star on top, three tiers, a trunk, white baubles cut out
-  {
-    const cx = x + 22;
-    const top = y - 6;
-    ctx.beginPath();
-    for (let i = 0; i < 10; i++) {
-      const a = -Math.PI / 2 + (i * Math.PI) / 5;
-      const r = i % 2 ? 4 : 9;
-      ctx.lineTo(cx + Math.cos(a) * r, top + 8 + Math.sin(a) * r);
-    }
-    ctx.fill();
-    const tier = (t: number, b: number, w: number) => {
-      ctx.beginPath();
-      ctx.moveTo(cx, t);
-      ctx.lineTo(cx + w / 2, b);
-      ctx.lineTo(cx - w / 2, b);
-      ctx.closePath();
-      ctx.fill();
-    };
-    tier(top + 14, top + 28, 26);
-    tier(top + 20, top + 38, 36);
-    tier(top + 27, top + 48, 46);
-    ctx.fillRect(cx - 4, top + 48, 8, 7);
-    ctx.fillStyle = "#fff";
-    for (const [bx, by] of [[-6, 33], [7, 42], [-10, 44], [3, 25]] as const) {
-      ctx.beginPath();
-      ctx.arc(cx + bx, top + by, 2.6, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.fillStyle = "#000";
-  }
   // snowflakes: six arms with a pair of barbs each
   const flake = (fx: number, fy: number, r: number) => {
     ctx.lineWidth = Math.max(3, r / 7);
