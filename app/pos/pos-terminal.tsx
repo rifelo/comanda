@@ -59,6 +59,7 @@ import { WhatsappEntrante } from "./_components/whatsapp-entrante";
 import { ActividadWhatsapp } from "./_components/actividad-whatsapp";
 import { RecordatorioTareas } from "./_components/recordatorio-tareas";
 import { usePosRouting } from "./pos-routes";
+import { usePosAutoUpdate } from "./pos-update";
 import { useAppClass } from "./pos-theme";
 import "./pos.css";
 
@@ -152,6 +153,8 @@ function Register({ mode, organizationId }: { mode: "device" | "user"; organizat
   usePosLive(organizationId, reloadOrders);
   // Install prompt / display mode / full screen for the desktop-app chips.
   useDesktopAppEvents();
+  // After a deploy, reload by itself when idle, so labels print with the new code.
+  usePosAutoUpdate();
 
   // Refresh suggestions when the order changes, so they track the current
   // products (debounced; only once a conversation has started and not sent).
