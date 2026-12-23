@@ -457,6 +457,25 @@ export async function responder(p: Pendiente): Promise<void> {
   // left to the team (no read receipt, no reply).
   if (await esProveedor(antes.organization_id, p.waId, p.conversacionId)) return;
   await marcarLeidoEscribiendo(p.phoneNumberId, p.messageId);
+  // What doesn't depend on the chat (menu, café, lessons) loads while we wait
+  // for the customer to finish typing, so it costs no extra time.
+  const cargarPrevio = () => Promise.all([
+    db().from("organizations").select("name, instagram, puntos_cercanos").eq("id", antes.organization_id).single().then(async ({ data: org }) => {
+      const orgName = ((org?.name as string | undefined) ?? "").replace(/'s org$/, "") || "el café";
+      const catalog = await getPosCatalog({ organizationId: antes.organization_id, userId: null, orgName, client: db() });
+      return { org, orgName, catalog };
+    }),
+    db()
+      .from("agente_lecciones")
+      .select("id, texto")
+      .eq("organization_id", antes.organization_id)
+      .eq("agente", "whatsapp")
+      .eq("estado", "aprobada")
+      .order("created_at", { ascending: true }),
+  ]);
+  let previo = cargarPrevio();
+  // Many runs stop before using it (a later message answers): no unhandled rejection then.
+  previo.catch(() => {});
   // Wait for the customer to finish a burst («Hola» / «Buen día» / the order):
   // only the run of the last message answers, once, for all of them.
   const { data: este } = await db().from("whatsapp_mensajes").select("texto").eq("conversacion_id", p.conversacionId).eq("wa_message_id", p.messageId).maybeSingle();
@@ -489,6 +508,9 @@ export async function responder(p: Pendiente): Promise<void> {
     // The team wrote again (or handed over again): the pause moved on, still theirs.
     const { data: otra } = await db().from("whatsapp_conversaciones").select("agente_pausado_hasta").eq("id", p.conversacionId).single();
     if (otra?.agente_pausado_hasta && new Date(otra.agente_pausado_hasta as string).getTime() > Date.now()) return;
+    // Minutes went by: the team may have marked something sold out meanwhile.
+    previo = cargarPrevio();
+    previo.catch(() => {});
   }
 
   const desde = new Date(Date.now() - HISTORIAL_HORAS * 60 * 60 * 1000).toISOString();
@@ -508,22 +530,13 @@ export async function responder(p: Pendiente): Promise<void> {
   const ultimoCliente = [...turnos].reverse().find((t) => t.autor === "cliente" && !esSoloSenal(t.texto));
   if (ultimoCliente?.wa_message_id !== p.messageId) return;
 
-  const { data: org } = await db().from("organizations").select("name, instagram, puntos_cercanos").eq("id", n.organization_id).single();
-  const orgName = ((org?.name as string | undefined) ?? "").replace(/'s org$/, "") || "el café";
-  const catalog = await getPosCatalog({ organizationId: n.organization_id, userId: null, orgName, client: db() });
+  const [{ org, orgName, catalog }, { data: lecc }] = await previo;
 
   const claves: ClavesCliente = {
     waId: p.waId,
     userId: (conv?.user_id as string | null) ?? null,
     username: (conv?.username as string | null) ?? null,
   };
-  const { data: lecc } = await db()
-    .from("agente_lecciones")
-    .select("id, texto")
-    .eq("organization_id", n.organization_id)
-    .eq("agente", "whatsapp")
-    .eq("estado", "aprobada")
-    .order("created_at", { ascending: true });
   const lecciones = (lecc ?? []) as Leccion[];
   const version = versionPrompt(lecciones);
   // An earlier chat nobody read into the file (the team took it, or another session today).
@@ -835,7 +848,7 @@ async function enviarBurbujas(a: {
   seguir?: () => Promise<boolean>;
 }): Promise<boolean> {
   const cola = enBurbujas(a.texto, a.maxBurbujas, a.pagos ?? null);
-  if (a.conReaccion && cola.length) await dormir(1_500);
+  if (a.conReaccion && cola.length) await dormir(500);
   for (let i = 0; cola.length; i++) {
     const burbuja = cola.shift()!;
     if (i > 0) {

@@ -199,17 +199,20 @@ export function agradece(texto: string): boolean {
  * 15-dic ~22 % of the replies landed while the customer was still typing and
  * felt robotic («too fast»), so: greeting 8 s, other text 7 s, a question or a
  * short «sí/ok/listo/gracias» 4–5 s, menu order 2 s. 17-dic: the owner asked a faster greeting → 5 s.
+ * 23-dic, faster again: other text 4 s, greeting and question 3 s, short answer
+ * 2 s, menu order and the answer that closes an order 1 s. The model still takes
+ * a few seconds after this, and a message that lands meanwhile redoes the reply.
  */
 export function esperaRafagaMs(texto: string | null | undefined, trasPregunta = false): number {
   const crudo = (texto ?? "").trim();
   const t = crudo.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-zñ ]+/g, " ").replace(/\s+/g, " ").trim();
-  if (esPedidoDelMenu(crudo)) return 2_000;
+  if (esPedidoDelMenu(crudo)) return 1_000;
   // «Deseas algo más o así estaría bien?» answered «sí», «no», «así está bien»: the order goes out fast (owner, 18-dic).
-  if (trasPregunta && /^(?:(?:s+i+|no+|asi|asi esta bien|asi esta|esta bien|asi nomas|nada mas|eso es todo|solo eso|eso|listo|dale|ok+|okey|perfecto|de una|claro|bueno|gracias|porfa|por favor|m+e+n+o+)\s?)+$/.test(t)) return 2_000;
-  if (/^(?:(?:hola|holi|ola|buenas|buen dia|buenos dias|buenas tardes|buenas noches|buen diaa|que mas|oye|doc|vecina?|veci|una pregunta|pregunta|disculpa|disculpe)\s?)+$/.test(t)) return 5_000;
-  if (/^(?:(?:s+i+|si senor|sisas|ok+|okey|vale|dale|listo|perfecto|de una|claro|bueno|gracias|muchas gracias|mil gracias|por favor|porfa|porfis|m+e+n+o+)\s?)+$/.test(t)) return 4_000;
-  if (/\?\s*$/.test(crudo)) return 5_000;
-  return 7_000;
+  if (trasPregunta && /^(?:(?:s+i+|no+|asi|asi esta bien|asi esta|esta bien|asi nomas|nada mas|eso es todo|solo eso|eso|listo|dale|ok+|okey|perfecto|de una|claro|bueno|gracias|porfa|por favor|m+e+n+o+)\s?)+$/.test(t)) return 1_000;
+  if (/^(?:(?:hola|holi|ola|buenas|buen dia|buenos dias|buenas tardes|buenas noches|buen diaa|que mas|oye|doc|vecina?|veci|una pregunta|pregunta|disculpa|disculpe)\s?)+$/.test(t)) return 3_000;
+  if (/^(?:(?:s+i+|si senor|sisas|ok+|okey|vale|dale|listo|perfecto|de una|claro|bueno|gracias|muchas gracias|mil gracias|por favor|porfa|porfis|m+e+n+o+)\s?)+$/.test(t)) return 2_000;
+  if (/\?\s*$/.test(crudo)) return 3_000;
+  return 4_000;
 }
 
 const sinTildes = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();

@@ -9,9 +9,9 @@ describe("«deseas algo más o así estaría bien?» (owner, 18-dic)", () => {
     expect(pideConfirmacion("Lo quieres de 12 oz o de 16 oz?")).toBe(false);
   });
   it("a short answer to it goes out after 2 s", () => {
-    for (const t of ["Sí", "no", "Así está bien", "nada más", "No gracias", "Asi", "Meno", "Listo"]) expect(esperaRafagaMs(t, true)).toBe(2_000);
-    expect(esperaRafagaMs("Sí", false)).toBe(4_000);
-    expect(esperaRafagaMs("Ah y un pastel de pollo", true)).toBe(7_000);
+    for (const t of ["Sí", "no", "Así está bien", "nada más", "No gracias", "Asi", "Meno", "Listo"]) expect(esperaRafagaMs(t, true)).toBe(1_000);
+    expect(esperaRafagaMs("Sí", false)).toBe(2_000);
+    expect(esperaRafagaMs("Ah y un pastel de pollo", true)).toBe(4_000);
   });
 });
 
