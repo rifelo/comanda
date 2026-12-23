@@ -965,14 +965,83 @@ export interface CupDrinkLabelInput {
   icon?: Img | null;
   /** What was chosen on this cup beyond the default («Deslactosada · En leche»); "" for none. */
   opciones?: string;
+  /** Points this cup's QR adds; the foot says «+N puntos» instead of «Escanéame» (owner, 2026-12-23). */
+  puntos?: number;
+}
+
+/** The drink as the cup label writes it: all lowercase (owner, 2026-12-23). */
+export function cupDrinkName(name: string): string {
+  return name.replace(/\s+/g, " ").trim().toLocaleLowerCase("es-CO");
+}
+
+const VOCAL = /[aeiouáéíóúü]/;
+/** Pairs that stay together when a word is cut: «ch», «ll», «rr», «qu», and a consonant + l/r. */
+function inseparable(a: string, b: string): boolean {
+  const p = a + b;
+  if (p === "ch" || p === "ll" || p === "rr" || p === "qu") return true;
+  return /[bcdfgkpt]/.test(a) && (b === "l" || b === "r");
+}
+
+/**
+ * Where a long word can be cut, between syllables (roughly Spanish rules):
+ * before a lone consonant between vowels (gua|ná|ba|na), between two
+ * consonants unless they go together (cap|puc|ci|no, gra|ni|za|do). Returns the
+ * cut closest to the middle, at least 3 letters from each end; null when the
+ * word has none.
+ */
+export function cutPoint(word: string): number | null {
+  const cuts: number[] = [];
+  for (let i = 3; i <= word.length - 3; i++) {
+    const prev = word[i - 1], cur = word[i], next = word[i + 1] ?? "";
+    const pv = VOCAL.test(prev), cv = VOCAL.test(cur), nv = VOCAL.test(next);
+    if (pv && !cv && nv && !inseparable(cur, next)) cuts.push(i); // V|CV
+    else if (!pv && !cv && !inseparable(prev, cur) && VOCAL.test(word[i - 2] ?? "") && (nv || inseparable(cur, next))) cuts.push(i); // VC|CV
+  }
+  if (!cuts.length) return null;
+  const mid = word.length / 2;
+  return cuts.reduce((best, c) => (Math.abs(c - mid) < Math.abs(best - mid) ? c : best));
+}
+
+/**
+ * Lines for the drink on the cup label. Words are wrapped normally; a word
+ * too wide for the column is cut between syllables and the halves joined by
+ * the brand's apostrophe, like pa'yo — «cappu'» / «ccino» on two lines, or
+ * «cappu'ccino» when both halves fit on one (owner, 2026-12-23).
+ */
+export function cupDrinkLines(text: string, maxW: number, measure: (s: string) => number, split: boolean): string[] {
+  // tokens: [text, glued to the previous one]
+  const tokens: Array<[string, boolean]> = [];
+  for (const w of text.split(/\s+/).filter(Boolean)) {
+    const c = split && measure(w) > maxW ? cutPoint(w) : null;
+    if (c == null) tokens.push([w, false]);
+    else tokens.push([w.slice(0, c) + "'", false], [w.slice(c), true]);
+  }
+  const out: string[] = [];
+  let cur = "";
+  for (const [t, glued] of tokens) {
+    const trial = cur ? (glued ? cur + t : `${cur} ${t}`) : t;
+    if (!cur || measure(trial) <= maxW) cur = trial;
+    else {
+      out.push(cur);
+      cur = t;
+    }
+  }
+  if (cur) out.push(cur);
+  return out;
 }
 
 /** The call to scan on the drink label: the cup speaks, nothing else (owner, 2026-11-14). */
 export const CUP_SCAN_HEAD = "Escanéame";
 
+/** The foot of the drink label: the points the QR adds, or the call to scan when unknown. */
+export function cupScanHead(puntos?: number): string {
+  if (!puntos || puntos <= 0) return CUP_SCAN_HEAD;
+  return `+${puntos} ${puntos === 1 ? "punto" : "puntos"}`;
+}
+
 /**
- * Label 2 of a cup: the PA'YO mark (large), the drink in the display face written
- * as on the menu (as big as it fits, three lines at most), the options
+ * Label 2 of a cup: the PA'YO mark (large), the drink in Nority Display, all
+ * lowercase (as big as it fits, three lines at most), the options
  * chosen on this cup, and at the foot the call to scan — «Escanéame» with a
  * hand-drawn arrow to the QR. On the right, the
  * cup's own QR as big as the label allows.
@@ -1003,8 +1072,9 @@ export function renderCupDrinkLabel(input: CupDrinkLabelInput): LabelRaster {
   const headSize = 38;
   ctx.font = `${headSize}px ${manuscrita()}`;
   const headTop = B - headSize - 4;
-  ctx.fillText(CUP_SCAN_HEAD, L, headTop);
-  const headW = ctx.measureText(CUP_SCAN_HEAD).width;
+  const head = cupScanHead(input.puntos);
+  ctx.fillText(head, L, headTop);
+  const headW = ctx.measureText(head).width;
   const x0 = L + headW + 12;
   const y0 = headTop + headSize * 0.6;
   const x1 = qrLeft - 6;
@@ -1026,21 +1096,31 @@ export function renderCupDrinkLabel(input: CupDrinkLabelInput): LabelRaster {
     ctx.restore();
   }
 
-  // drink: as written on the menu, 64 px down to 28, three lines at most
-  const drink = input.drink.replace(/\s+/g, " ").trim();
+  // drink: in Nority Display, all lowercase (owner, 2026-12-23), 64 px down to 28, three lines at most
+  const drink = cupDrinkName(input.drink);
   const opciones = (input.opciones ?? "").replace(/\s+/g, " ").trim();
   const room = headTop - 14 - y - (opciones ? 36 : 0);
+  // whole words while the name stays readable (≥ 46 px); below that, cut the long words with «'»
+  const fits = (ls: string[], sz: number) =>
+    ls.length <= 3 && Math.max(0, ...ls.map((l) => ctx.measureText(l).width)) <= colW && ls.length * Math.round(sz * 1.08) <= room;
   let size = 64;
   let lines: string[] = [];
-  for (; size >= 28; size -= 2) {
-    ctx.font = `${size}px ${displayFont()}`;
-    lines = wrap(ctx, drink, colW);
-    const widest = Math.max(0, ...lines.map((l) => ctx.measureText(l).width));
-    if (lines.length <= 3 && widest <= colW && lines.length * Math.round(size * 1.08) <= room) break;
+  let found = false;
+  for (const [split, min] of [[false, 46], [true, 28]] as const) {
+    for (size = 64; size >= min; size -= 2) {
+      ctx.font = `${size}px ${nority()}`;
+      lines = cupDrinkLines(drink, colW, (t) => ctx.measureText(t).width, split);
+      if (fits(lines, size)) {
+        found = true;
+        break;
+      }
+    }
+    if (found) break;
   }
-  if (size < 28) size = 28;
-  ctx.font = `${size}px ${displayFont()}`;
-  lines = wrap(ctx, drink, colW).slice(0, 3).map((l) => fitOneLine(ctx, l, colW));
+  if (!found) size = 28;
+  ctx.font = `${size}px ${nority()}`;
+  if (!found) lines = cupDrinkLines(drink, colW, (t) => ctx.measureText(t).width, true);
+  lines = lines.slice(0, 3).map((l) => fitOneLine(ctx, l, colW));
   const lh = Math.round(size * 1.08);
   lines.forEach((l, i) => ctx.fillText(l, L, y + i * lh));
 
