@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { comoEspresso, enPumps, ingredientesDeBarra, juntarIguales, nombreDeBarra, opcionesDeBarra, seLicua } from "./comanda-corta";
-import { capasDesdeReceta } from "./ticket";
+import { capasDesdeReceta, conOpciones } from "./ticket";
 
 const corta = (r: Parameters<typeof ingredientesDeBarra>[0], mods?: string[]) => ingredientesDeBarra(r, mods).map((x) => `${x.capa ? `${x.capa.n} ${x.capa.nombre}: ` : ""}${`${x.cantidad} ${x.nombre}`.trim()}${x.nota ? ` · ${x.nota}` : ""}`);
 
@@ -72,6 +72,29 @@ describe("comanda corta", () => {
     const cuerpo = { n: 3, capa: "Cuerpo", lineas: [{ cantidad: "150 ml", texto: "Leche" }] };
     expect(corta({ capas: [{ n: 2, capa: "Fondo", lineas: [{ cantidad: "20 g", texto: "Leche condensada" }] }, cuerpo], extras })).toEqual(["3 Cuerpo: 150 ml Leche", "2 Fondo: 2 pumps Syrup de vainilla", "20 g Leche condensada"]);
     expect(corta({ capas: [cuerpo], extras })).toEqual(["3 Cuerpo: 150 ml Leche", "2 Fondo: 2 pumps Syrup de vainilla"]);
+  });
+
+  it("the water and the sprinkle in the notes print as their own lines", () => {
+    const r = (name: string, qty: number, unit: string, note: string | null = null) => ({ name, qty, unit, note });
+    expect(corta({ capas: capasDesdeReceta([r("Milo", 35, "g", "30 g diluidos en 30 ml de agua caliente + 5 g espolvoreados al final"), r("Leche entera Gran Vía", 230, "ml")]) }))
+      .toEqual(["7 Decoración: 5 g Milo espolvoreado", "3 Cuerpo: 230 ml Leche · texturizar", "5 Protagonista: 30 ml Agua caliente", "30 g Milo · disolver"]);
+    const frio = [r("Cafe Okana", 18, "g"), r("Hielo", 110, "g", "Sobre 150 ml de agua fría")];
+    expect(corta({ capas: capasDesdeReceta(frio) })).toEqual(["5 Protagonista: Espresso doble", "4 Hielo: 110 g", "3 Cuerpo: 150 ml Agua fría"]);
+    const op16 = [{ opcion: "16 oz", recipe: [{ name: "Hielo", qty: 1.33, unit: "g", reemplaza: "Hielo" }] }];
+    expect(corta({ capas: capasDesdeReceta(conOpciones(frio, op16), op16) })).toContain("3 Cuerpo: 200 ml Agua fría");
+  });
+
+  it("dalgona: the sugar goes with the coffee it is whipped with", () => {
+    const r = (name: string, qty: number, note: string) => ({ name, qty, unit: "g", note });
+    expect(corta({ capas: capasDesdeReceta([r("Café instantáneo", 10, "Para la crema batida, con 30 ml de agua caliente"), r("Azúcar", 20, "Para la crema batida"), r("Hielo", 130, "")]) }))
+      .toEqual(["5 Protagonista: 20 g Azúcar", "30 ml Agua caliente", "10 g Café instantáneo · disolver", "4 Hielo: 130 g"]);
+  });
+
+  it("jugo en agua: the option's water, larger in 16 oz", () => {
+    const jugo = [{ name: "Pulpa de mora (bolsa 125 g)", qty: 1, unit: "und", note: null }, { name: "Hielo", qty: 50, unit: "g", note: null }];
+    const agua = { opcion: "En agua", recipe: [], prep: "Agua 210 ml (16 oz: 280 ml)" };
+    expect(corta({ capas: capasDesdeReceta(jugo, [agua]) })).toContain("3 Cuerpo: 210 ml Agua");
+    expect(corta({ capas: capasDesdeReceta(jugo, [agua, { opcion: "16 oz", recipe: [] }]) })).toContain("3 Cuerpo: 280 ml Agua");
   });
 
   it("free text: its amount in the column, and «Solo con» only for who asked", () => {

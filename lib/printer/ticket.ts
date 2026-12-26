@@ -139,6 +139,13 @@ export interface OpcionReceta {
   prep?: string;
 }
 
+/** Water isn't inventory: its amount lives in an ingredient's note («Se disuelve en 30 ml de agua caliente»). */
+const AGUA_EN_NOTA = /(\d+) ml de agua (caliente|fr[ií]a)/i;
+/** «30 g diluidos… + 5 g espolvoreados al final»: the second part goes on top. */
+const ESPOLVOREADO_EN_NOTA = /^(\d+) g\b.*\+\s*(\d+) g espolvoread/i;
+/** «Agua 210 ml (16 oz: 280 ml)»: an option that only adds water (jugos «En agua»). */
+const OPCION_AGUA = /^agua (\d+ ml)(?: \(16 oz: (\d+ ml)\))?$/i;
+
 /** An option that is a foam of its own (Cold foam, Cold foam de matcha): its lines stay apart, in Espuma. */
 const ES_FOAM = /foam|espuma/i;
 
@@ -162,7 +169,9 @@ export function conOpciones(
           was.name = x.name;
           was.unit = x.unit;
           was.qty *= x.qty;
-          was.note = [was.note, o.opcion].filter(Boolean).join(" · ");
+          // The water in the note grows with its ingredient (16 oz).
+          const nota = was.note?.replace(AGUA_EN_NOTA, (_, ml: string, temp: string) => `${Math.round(Number(ml) * x.qty)} ml de agua ${temp}`);
+          was.note = [nota, o.opcion].filter(Boolean).join(" · ");
         }
         continue;
       }
@@ -216,6 +225,8 @@ export function capasDe(bloques: NonNullable<PosMenuItem["capas"]>, opciones: re
           const texto = sw ? `${limpio(sw.name)} · ${sw.opcion}` : l.texto;
           const t16 = l.t16.replace(/\s*\(× [\d,]+\)$/, "");
           // A swapped container (vaso 12 → 16) shows its new name as the text.
+          // «Agua caliente 20 ml» with «27 ml»: same line, new amount.
+          if (es16 && !l.t12 && /^[\d,]+ (ml|g)$/.test(t16)) return { texto: l.texto.replace(/[\d,]+ (ml|g)$/, t16) };
           if (es16 && t16 && !l.t12) return { texto: t16 };
           if (es16 && t16 && /^[\d,]+\s/.test(t16)) return { cantidad: t16, texto };
           if (es16 && t16) return { texto: t16 };
@@ -283,12 +294,25 @@ export function capasDesdeReceta(lineas: PosMenuItem["recipe"], opciones: readon
   const licuada = lineas.some((r) => /pulpa|base malteada|leche en polvo/i.test(r.name));
   const caliente = !lineas.some((r) => /^hielo/i.test(r.name));
   for (const r of lineas) {
-    const n = ES_FOAM.test(r.note ?? "") ? 6 : capaDeInsumo(r.name);
+    // The Dalgona's sugar is whipped with the coffee, not poured at the bottom.
+    const n = ES_FOAM.test(r.note ?? "") ? 6 : /crema batida/i.test(r.note ?? "") ? 5 : capaDeInsumo(r.name);
     const unit = /^(und|unidad|unidades|etiqueta|sobre)$/i.test(r.unit) ? "" : r.unit;
     const nota = n !== 1 && r.note?.trim() && !/^nombre, qr/i.test(r.note.trim()) ? ` · ${r.note.trim()}` : "";
-    const arr = por.get(n) ?? [];
-    arr.push({ cantidad: `${cantidad(r.qty)}${unit ? ` ${unit}` : ""}`, texto: `${limpio(r.name)}${nota}` });
-    por.set(n, arr);
+    const pon = (capa: number, cant: string, texto: string) => por.set(capa, [...(por.get(capa) ?? []), { cantidad: cant, texto }]);
+    const enDos = ESPOLVOREADO_EN_NOTA.exec(r.note ?? "");
+    if (enDos && Number(enDos[1]) + Number(enDos[2]) === r.qty) {
+      pon(n, `${enDos[1]} g`, limpio(r.name));
+      pon(7, `${enDos[2]} g`, `${limpio(r.name)} espolvoreado`);
+    } else pon(n, `${cantidad(r.qty)}${unit ? ` ${unit}` : ""}`, `${limpio(r.name)}${nota}`);
+    const agua = AGUA_EN_NOTA.exec(r.note ?? "");
+    // Hot water dissolves its ingredient; cold water is the body of the drink.
+    if (agua) pon(/caliente/i.test(agua[2]) ? n : 3, `${agua[1]} ml`, `Agua ${agua[2].toLowerCase()}`);
+  }
+  for (const o of opciones) {
+    const agua = OPCION_AGUA.exec(o.prep?.trim() ?? "");
+    if (!agua) continue;
+    const ml = (opciones.some((x) => ES_16.test(x.opcion.trim())) && agua[2]) || agua[1];
+    por.set(3, [...(por.get(3) ?? []), { cantidad: ml, texto: "Agua" }]);
   }
   const ops: Record<number, string> = {
     1: "Pegar", 2: "Verter", 4: "Verter",
