@@ -3,9 +3,10 @@ import type { ComandaBebida, ComandaProporcion } from "./tirillas";
 
 /**
  * The bar comanda without what is the same every time (owner, 26-dic-2026):
- * no cup, labels, lid or straw, no layer names or operations, no brands, no
- * prep notes, no default options. What stays is what the order decides and
- * the amounts, in the order they go in the cup. The full recipe is on the
+ * no cup, labels, lid or straw, no operations, no brands, no prep notes, no
+ * default options. What stays is what the order decides and the amounts,
+ * each with its numbered layer (2 Fondo, 3 Hielo, 4 Cuerpo…; the owner asked
+ * to keep them), in the order they go in the cup. The full recipe is on the
  * recipe sheet of the POS (hold the product).
  */
 
@@ -35,8 +36,9 @@ export function ingredientesDeBarra(r: Pick<RecetaInfo, "capas" | "extras" | "pr
   if (!r.capas) return (r.proporciones ?? []).map((p) => ({ cantidad: p.cantidad, nombre: nombreDeBarra(p.nombre) }));
   const out: ComandaProporcion[] = [];
   for (const c of r.capas) {
-    // Vaso and Cierre: cup, labels, lid, straw. Hielo: always ⅔ of the cup, except in the blender.
-    if (c.n === 1 || c.n === 8 || (c.n === 3 && !c.grupo)) continue;
+    // Vaso and Cierre: cup, labels, lid, straw.
+    if (c.n === 1 || c.n === 8) continue;
+    const desde = out.length;
     for (const l of c.lineas) {
       let texto = l.texto;
       // «Solo con «Caramelo»: hilo de caramelo…» is only for who asked for it.
@@ -47,11 +49,17 @@ export function ingredientesDeBarra(r: Pick<RecetaInfo, "capas" | "extras" | "pr
       }
       // «Agua caliente 20 ml» (free text) → its amount in the amounts column.
       const libre = l.cantidad ? null : /^(\D+?)\s+(\d[\d,]*\s*(?:ml|g))$/i.exec(texto);
+      // «Hielo» is already the layer's name: only how much.
+      if (c.n === 3 && /^(hielo\b|⅔)/i.test(texto)) {
+        out.push({ cantidad: l.cantidad ?? "", nombre: l.cantidad ? "" : texto.replace(/^hielo( en cubos)?( hasta)?\s*/i, "") });
+        continue;
+      }
       out.push(libre ? { cantidad: libre[2], nombre: libre[1] } : { cantidad: l.cantidad ?? "", nombre: nombreDeBarra(texto) });
     }
     // Only what an option asks to do; the drink's own technique is on the sheet.
     const nota = (c.nota ?? "").split(" · ").filter((x) => x && !/^mezclar un poco/i.test(x)).join(" · ");
     if (nota) out.push({ cantidad: "", nombre: nota });
+    if (out.length > desde) out[desde].capa = { n: c.n, nombre: c.capa };
   }
   for (const x of r.extras ?? []) out.push({ cantidad: x.cantidad, nombre: nombreDeBarra(x.nombre) });
   return out;

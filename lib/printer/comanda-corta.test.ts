@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ingredientesDeBarra, juntarIguales, nombreDeBarra, opcionesDeBarra } from "./comanda-corta";
 import { capasDesdeReceta } from "./ticket";
 
-const corta = (r: Parameters<typeof ingredientesDeBarra>[0], mods?: string[]) => ingredientesDeBarra(r, mods).map((x) => `${x.cantidad} ${x.nombre}`.trim());
+const corta = (r: Parameters<typeof ingredientesDeBarra>[0], mods?: string[]) => ingredientesDeBarra(r, mods).map((x) => `${x.capa ? `${x.capa.n} ${x.capa.nombre}: ` : ""}${`${x.cantidad} ${x.nombre}`.trim()}`);
 
 describe("comanda corta", () => {
   it("shows only the options that change how the drink is made", () => {
@@ -19,28 +19,29 @@ describe("comanda corta", () => {
     ]) expect(nombreDeBarra(de)).toBe(a);
   });
 
-  it("drops cup, labels, ice, lid and straw; keeps the amounts in pouring order", () => {
+  it("drops cup, labels, lid and straw; keeps each amount with its numbered layer", () => {
     const r = (name: string, qty: number, unit: string, note: string | null = null) => ({ name, qty, unit, note });
     const capas = capasDesdeReceta([
       r("Vaso PET 12 oz", 1, "und"), r("Etiqueta térmica Niimbot 30×50", 2, "etiqueta"), r("Hielo", 130, "g"), r("Leche condensada", 15, "g"),
       r("Leche entera Gran Vía", 200, "ml"), r("Té Chai latte Qfcol", 15, "g"), r("Pitillo de papel negro", 1, "und"),
     ]);
-    expect(corta({ capas })).toEqual(["15 g Leche condensada", "200 ml Leche", "15 g Té Chai latte"]);
+    expect(corta({ capas })).toEqual(["2 Fondo: 15 g Leche condensada", "3 Hielo: 130 g", "4 Cuerpo: 200 ml Leche", "5 Protagonista: 15 g Té Chai latte"]);
   });
 
-  it("keeps the ice of blended drinks, which is measured", () => {
-    const capas = capasDesdeReceta([{ name: "Hielo", qty: 50, unit: "g", note: "Primero, en la licuadora" }, { name: "Pulpa de mora", qty: 1, unit: "und", note: null }]);
-    expect(corta({ capas })).toEqual(["50 g Hielo", "1 Pulpa de mora"]);
+  it("names the layer once, on its first ingredient; ice as ⅔ or in grams", () => {
+    const capas = capasDesdeReceta([{ name: "Hielo", qty: 50, unit: "g", note: "Primero, en la licuadora" }, { name: "Pulpa de mora", qty: 1, unit: "und", note: null }, { name: "Cafe Okana", qty: 18, unit: "g", note: null }]);
+    expect(corta({ capas })).toEqual(["3 Hielo: 50 g", "5 Protagonista: 1 Pulpa de mora", "18 g Café"]);
+    for (const texto of ["Hielo en cubos hasta ⅔ del vaso", "⅔ del vaso"]) expect(corta({ capas: [{ n: 3, capa: "Hielo", lineas: [{ texto }] }] })).toEqual(["3 Hielo: ⅔ del vaso"]);
   });
 
   it("free text: its amount in the column, and «Solo con» only for who asked", () => {
     const capas = [{ n: 5, capa: "Protagonista", lineas: [{ texto: "Agua caliente 20 ml" }] }, { n: 7, capa: "Decoración", lineas: [{ texto: "Solo con «Caramelo»: hilo de caramelo" }] }];
-    expect(corta({ capas })).toEqual(["20 ml Agua caliente"]);
-    expect(corta({ capas }, ["Caramelo"])).toEqual(["20 ml Agua caliente", "Hilo de caramelo"]);
+    expect(corta({ capas })).toEqual(["5 Protagonista: 20 ml Agua caliente"]);
+    expect(corta({ capas }, ["Caramelo"])).toEqual(["5 Protagonista: 20 ml Agua caliente", "7 Decoración: Hilo de caramelo"]);
   });
 
   it("the preparation of an option still prints", () => {
-    expect(corta({ capas: [{ n: 4, capa: "Cuerpo", lineas: [], nota: "Mezclar un poco con el fondo · Canela: Espolvorear al final" }] })).toEqual(["Canela: Espolvorear al final"]);
+    expect(corta({ capas: [{ n: 4, capa: "Cuerpo", lineas: [], nota: "Mezclar un poco con el fondo · Canela: Espolvorear al final" }] })).toEqual(["4 Cuerpo: Canela: Espolvorear al final"]);
   });
 
   it("joins identical drinks and keeps different ones apart", () => {

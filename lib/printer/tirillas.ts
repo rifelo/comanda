@@ -78,6 +78,8 @@ export interface ComandaProporcion {
   cantidad: string;
   /** «Café», «Leche entera». */
   nombre: string;
+  /** «2 Fondo»: on the first ingredient of each layer. */
+  capa?: { n: number; nombre: string };
   /** «Espresso doble», «Cold foam» (small, after the name). */
   nota?: string;
 }
@@ -330,9 +332,10 @@ export function renderComandaBarraHtml(d: ComandaData, papel: Papel = "80"): str
     if (b.modificadores.length) o.push(`<div style="margin-top:4px">${b.modificadores.map((x) => `<span class="chip inv big">${esc(x)}</span>`).join("")}</div>`);
     if (b.proporciones?.length) {
       o.push(`<table style="margin-top:4px;border-collapse:collapse;width:100%">`);
+      const conCapas = b.proporciones.some((p) => p.capa);
       for (const p of b.proporciones) {
-        o.push(`<tr><td class="b" style="font-size:18px;line-height:21px;white-space:nowrap;text-align:right;padding:0 8px 0 0;width:1%;vertical-align:baseline">${esc(p.cantidad)}</td>`);
-        o.push(`<td style="font-size:16px;line-height:21px;font-weight:400;vertical-align:baseline;padding:0">${esc(p.nombre)}</td></tr>`);
+        o.push(`<tr>${conCapas ? `<td style="white-space:nowrap;padding:0 6px 0 0;width:1%;vertical-align:baseline;font-size:12px;line-height:21px">${p.capa ? `<span class="dela" style="font-size:13px">${p.capa.n}</span> <span class="b">${esc(p.capa.nombre)}</span>` : ""}</td>` : ""}${p.cantidad ? `<td class="b" style="font-size:18px;line-height:21px;white-space:nowrap;text-align:right;padding:0 6px 0 0;width:1%;vertical-align:baseline">${esc(p.cantidad)}</td>` : ""}`);
+        o.push(`<td${p.cantidad ? "" : ` colspan="2"`} style="font-size:15px;line-height:18px;font-weight:400;vertical-align:baseline;padding:0">${esc(p.nombre)}</td></tr>`);
       }
       o.push(`</table>`);
     } else if (b.pasos.length) {
