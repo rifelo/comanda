@@ -180,8 +180,13 @@ export function dayLabel(day: string, today: string = bogotaDay()): string {
   return base;
 }
 
-/** "A-1246" → "#1246", "A-73" → "#0073" (the canvas shows four digits); anything else as it is. */
+/**
+ * "A-1246" → "#1246", "A-73" → "#0073" (the canvas shows four digits). An
+ * offline number keeps its letter, as printed on the paper ("L-3" → "#L-3"):
+ * "#0003" would read as a real order. Anything else as it is.
+ */
 export function folioTag(folio: string): string {
+  if (/^L-\d+$/.test(folio)) return `#${folio}`;
   const m = /(\d+)\s*$/.exec(folio);
   return m ? `#${m[1].padStart(4, "0")}` : folio;
 }

@@ -138,6 +138,10 @@ describe("Pedidos card labels", () => {
     expect(folioTag("A-73")).toBe("#0073");
     expect(folioTag("…")).toBe("…");
   });
+  it("shows an offline number as it was printed", () => {
+    expect(folioTag("L-3")).toBe("#L-3");
+    expect(folioTag("L-12")).toBe("#L-12");
+  });
   it("says how long an order has waited", () => {
     const now = Date.parse("2026-10-31T15:00:00Z");
     expect(ageLabel("2026-10-31T14:59:40Z", now)).toBe("ahora");

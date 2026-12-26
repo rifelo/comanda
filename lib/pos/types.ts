@@ -319,6 +319,8 @@ export type OrdersTab = "pendiente" | "completada" | "cancelada" | "todas";
 export interface PosOrder {
   id: string;
   folio: string;
+  /** Provisional number (L-n) its comanda was printed with offline; null/absent = printed with its folio. */
+  folioLocal?: string | null;
   status: OrderStatus;
   orderType: OrderType;
   /** Where it was taken: at a station, or by the WhatsApp agent. Absent on orders still queued here. */
