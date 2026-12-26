@@ -62,10 +62,9 @@ describe("renderTicketHtml → tirillas del canvas", () => {
     expect(html).toContain("#A-1240");
     expect(html).toContain("SE LO LLEVAMOS");
     expect(html).toContain(">18 g</td>");
-    expect(html).toContain("Vaso 12 oz doble pared");
-    expect(html).toContain("También en el pedido");
+    expect(html).not.toContain("Vaso 12 oz doble pared");
     expect(html).toContain("1× Pan de bono");
-    expect(html).toContain("Prepara: <span class=\"b\">Pipe");
+    expect(html).not.toContain("Pipe");
     expect(html).toContain("sin azúcar");
     expect(html).not.toContain("$17.000");
   });
@@ -210,8 +209,8 @@ describe("comanda con ficha por capas", () => {
       { kind: "comanda", folio: "A-1", at: "2026-11-14T15:00:00Z", orgName: "PA'YO", lines: [{ name: "Latte frío", qty: 1, mods: ["16 oz"], sku: "BF-005" }] } as unknown as TicketDoc,
       { recetas: () => r },
     );
-    expect(html).toContain("Leche deslactosada Gran Vía · Deslactosada");
-    expect(html).toContain("+ <span class=\"b\">20 ml</span> Syrup de vainilla Monin");
+    expect(html).toMatch(/>200 ml<\/td><td[^>]*>Leche deslactosada<\/td>/);
+    expect(html).toMatch(/>20 ml<\/td><td[^>]*>Syrup de vainilla<\/td>/);
   });
 });
 

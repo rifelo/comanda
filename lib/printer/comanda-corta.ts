@@ -1,0 +1,78 @@
+import type { RecetaInfo } from "./ticket";
+import type { ComandaBebida, ComandaProporcion } from "./tirillas";
+
+/**
+ * The bar comanda without what is the same every time (owner, 26-dic-2026):
+ * no cup, labels, lid or straw, no layer names or operations, no brands, no
+ * prep notes, no default options. What stays is what the order decides and
+ * the amounts, in the order they go in the cup. The full recipe is on the
+ * recipe sheet of the POS (hold the product).
+ */
+
+/** What every drink of its kind already has, or only the price needs. */
+const OPCION_DE_SIEMPRE = /^(entera|12\s*oz|antes de las 9|precio grupo\b.*)$/i;
+export const opcionesDeBarra = (mods: readonly string[]): string[] => mods.filter((m) => !OPCION_DE_SIEMPRE.test(m.trim()));
+
+const MARCAS = /\s*\b(gran v[ií]a|okana|qfcol|monin|bubbols|geniality|corona baileys instant[aá]neo|nescaf[eé] fina selecci[oó]n|mil 976 ocean|friopak)(?![\p{L}])/giu;
+
+/** «Leche entera Gran Vía · Fría» → «Leche»; «Café Okana · Espresso doble» → «Café». */
+export function nombreDeBarra(texto: string): string {
+  const [nombre, ...notas] = texto.split(" · ");
+  if (/^lim[oó]n/i.test(nombre)) return notas.some((n) => /tapita/i.test(n)) ? "tapita de limón" : "Limón";
+  const n = nombre
+    .replace(/\s*\([^)]*\)/g, "")
+    .replace(MARCAS, "")
+    .replace(/^leche entera( fr[ií]a)?$/i, "Leche")
+    .replace(/^(cold foam) tradicional\b.*$/i, "$1")
+    .replace(/^(cold foam .*?)\s+\d+ g$/i, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
+  return n || nombre.trim();
+}
+
+/** The amounts of one drink, one per line, in pouring order. */
+export function ingredientesDeBarra(r: Pick<RecetaInfo, "capas" | "extras" | "proporciones">, mods: readonly string[] = []): ComandaProporcion[] {
+  if (!r.capas) return (r.proporciones ?? []).map((p) => ({ cantidad: p.cantidad, nombre: nombreDeBarra(p.nombre) }));
+  const out: ComandaProporcion[] = [];
+  for (const c of r.capas) {
+    // Vaso and Cierre: cup, labels, lid, straw. Hielo: always ⅔ of the cup, except in the blender.
+    if (c.n === 1 || c.n === 8 || (c.n === 3 && !c.grupo)) continue;
+    for (const l of c.lineas) {
+      let texto = l.texto;
+      // «Solo con «Caramelo»: hilo de caramelo…» is only for who asked for it.
+      const solo = /^solo con «([^»]+)»:\s*(.+)$/i.exec(texto);
+      if (solo) {
+        if (!mods.includes(solo[1])) continue;
+        texto = solo[2][0].toUpperCase() + solo[2].slice(1);
+      }
+      // «Agua caliente 20 ml» (free text) → its amount in the amounts column.
+      const libre = l.cantidad ? null : /^(\D+?)\s+(\d[\d,]*\s*(?:ml|g))$/i.exec(texto);
+      out.push(libre ? { cantidad: libre[2], nombre: libre[1] } : { cantidad: l.cantidad ?? "", nombre: nombreDeBarra(texto) });
+    }
+    // Only what an option asks to do; the drink's own technique is on the sheet.
+    const nota = (c.nota ?? "").split(" · ").filter((x) => x && !/^mezclar un poco/i.test(x)).join(" · ");
+    if (nota) out.push({ cantidad: "", nombre: nota });
+  }
+  for (const x of r.extras ?? []) out.push({ cantidad: x.cantidad, nombre: nombreDeBarra(x.nombre) });
+  return out;
+}
+
+/** The same drink made the same way prints once: «3× Tinto», with everyone it is for. */
+export function juntarIguales(bebidas: readonly ComandaBebida[]): ComandaBebida[] {
+  const por = new Map<string, ComandaBebida & { para: string[] }>();
+  for (const b of bebidas) {
+    const k = JSON.stringify([b.nombre, [...b.modificadores].sort(), b.proporciones ?? [], b.pasos]);
+    const quien = b.cliente ? (b.cantidad > 1 ? `${b.cliente} ×${b.cantidad}` : b.cliente) : null;
+    const ya = por.get(k);
+    if (!ya) por.set(k, { ...b, para: quien ? [quien] : [] });
+    else {
+      ya.cantidad += b.cantidad;
+      if (quien) ya.para.push(quien);
+    }
+  }
+  return [...por.values()].map(({ para, ...b }) => {
+    const { cliente, ...resto } = b;
+    // One line for one person keeps the plain name: the count is already in front.
+    return para.length > 1 ? { ...resto, cliente: para.join(", ") } : para.length ? { ...resto, cliente: cliente ?? para[0] } : resto;
+  });
+}

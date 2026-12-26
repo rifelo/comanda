@@ -47,18 +47,16 @@ describe("renderPrecuentaHtml (JSON del spec)", () => {
 describe("renderComandaBarraHtml (JSON del spec)", () => {
   it("número grande, opciones en negro y las proporciones de cada bebida; lo demás sin receta", () => {
     const html = renderComandaBarraHtml({
-      marca, pedido: "#128", hora: "4:32 p. m.", cliente: "Franchesco", barista: "Andrés",
+      marca, pedido: "#128", hora: "4:32 p. m.", cliente: "Franchesco",
       bebidas: [{ nombre: "Latte frío de arándanos", cantidad: 1, modificadores: ["Leche de avena"],
-        proporciones: [{ cantidad: "100 g", nombre: "Hielo" }, { cantidad: "18 g", nombre: "Café Okana", nota: "Espresso doble" }],
-        envase: "vaso darnel pet x 12Oz · Tapa domo Darnel 12 oz", pasos: [] }],
+        proporciones: [{ cantidad: "100 g", nombre: "Hielo" }, { cantidad: "18 g", nombre: "Café" }], pasos: [] }],
       otros: [{ nombre: "Rollo de canela", cantidad: 1, modificadores: [] }],
     });
-    for (const t of ["#128", "Pa' Franchesco", "Prepara: <span class=\"b\">Andrés", "1×</span>", "chip inv big\">Leche de avena<",
-      ">100 g</td>", ">18 g</td>", "Café Okana<span", "· Espresso doble", "Tapa domo Darnel 12 oz", "También en el pedido",
-      "1× Rollo de canela", "Uso interno · no entregar al cliente"]) {
+    for (const t of ["#128", "Pa' Franchesco", "1×</span>", "chip inv big\">Leche de avena<",
+      ">100 g</td>", ">18 g</td>", ">Café</td>", "1× Rollo de canela"]) {
       expect(html).toContain(t);
     }
-    expect(html).not.toContain("mano-taza");
+    for (const t of ["mano-taza", "Uso interno", "También en el pedido"]) expect(html).not.toContain(t);
   });
 
   it("sin ingredientes en la receta: pasos numerados", () => {
