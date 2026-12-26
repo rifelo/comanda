@@ -121,6 +121,7 @@ function CardCaja({ o, paso, onAbrir }: { o: PosOrder; paso: PasoCaja; onAbrir: 
           <span className={`wa-age${tarde ? " late" : ""}`}>{ageLabel(o.createdAt)}</span>
         </span>
         <span className="caja-chips">
+          {o.folioLocal && <span className="wa-chip">Impreso {folioTag(o.folioLocal)}</span>}
           <span className={`wa-chip${chip.ok ? " ok" : ""}${chip.late ? " late" : ""}`}>{chip.texto}</span>
           {o.seLoLlevamos && <span className="wa-chip">Se lo llevamos</span>}
           {o.orderType === "domicilio" && <span className="wa-chip">🛵 Domicilio</span>}
@@ -254,6 +255,7 @@ function TarjetaCaja({ o, paso, onClose, onCancel, onDescuento, onPremio }: { o:
         <article className="wa-paso-main">
           <div className="wa-paso-h">
             <h2 id="caja-paso-t">{folioTag(o.folio)} · {nombre}</h2>
+            {o.folioLocal && <span className="pill">Impreso {folioTag(o.folioLocal)}</span>}
             <span className="pill">{o.orderType === "domicilio" ? "Caja · domicilio" : o.seLoLlevamos ? "Caja · se lo llevamos" : "Caja"}</span>
             <span className="grow" />
             <span className="muted wa-paso-hora">pidió a las {bogotaClock(o.createdAt)} · hace {ageLabel(o.createdAt)}</span>

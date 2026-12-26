@@ -984,7 +984,7 @@ export async function runOutbox(probe = false) {
       const job = posStore.get().outbox.find((j) => j.status === "sending");
       if (!job) break;
       let res: Awaited<ReturnType<typeof crearOrden>> | Awaited<ReturnType<typeof guardarPendiente>>;
-      const ref = { clientRef: job.id, createdAt: job.createdAt };
+      const ref = { clientRef: job.id, createdAt: job.createdAt, folioLocal: job.printed?.folio };
       try {
         if (!tryNetwork || (typeof navigator !== "undefined" && !navigator.onLine)) throw new OfflineError("offline");
         res = await withTimeout(job.kind === "pagada"

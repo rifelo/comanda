@@ -71,6 +71,8 @@ const CrearOrdenSchema = z.object({
   note: z.string().trim().max(500).optional(),
   /** Id the register gave the order; a retry with the same ref returns the stored order. */
   clientRef: z.string().trim().min(8).max(64).optional(),
+  /** Provisional number the comanda was printed with offline. */
+  folioLocal: z.string().regex(/^L-\d{1,6}$/).optional(),
   /** Who is on the bar («Barista: …» in the POS); kept only if they're on the team. */
   baristaId: z.string().uuid().optional(),
   /** When the cashier confirmed it (ms) — an order queued offline keeps its real time. */
@@ -183,10 +185,15 @@ async function insertOrden(
     if (!data.clientRef) return null;
     const { data: hit } = await supabase
       .from("ordenes")
-      .select("id, folio, status")
+      .select("id, folio, status, folio_local")
       .eq("organization_id", orgId)
       .eq("client_ref", data.clientRef)
       .maybeSingle();
+    // It landed but the answer was lost, so the paper went out with a provisional number.
+    if (hit && data.folioLocal && !hit.folio_local) {
+      const { error } = await supabase.from("ordenes").update({ folio_local: data.folioLocal }).eq("id", hit.id).eq("organization_id", orgId);
+      if (error) console.error("[insertOrden] folio_local failed:", error);
+    }
     return hit ? { ok: true as const, folio: hit.folio as string, ordenId: hit.id as string, existing: { status: hit.status as string } } : null;
   };
   const prior = await findByRef();
@@ -219,6 +226,7 @@ async function insertOrden(
       created_by: who.created_by,
       pos_device_id: actor.kind === "device" ? actor.device.id : null,
       client_ref: data.clientRef ?? null,
+      folio_local: data.folioLocal ?? null,
       barista_id: who.barista_id,
       se_lo_llevamos: data.seLoLlevamos ?? false,
       created_at: orderTime(data.createdAt),
@@ -476,7 +484,7 @@ export async function listarOrdenes(input: unknown = {}): Promise<ListarPendient
   let q = supabase
     .from("ordenes")
     .select(
-      "id, folio, status, order_type, canal, total_cop, sin_gluten, notes, customer_name, customer_names, created_at, paid_at, entregada_at, listo_at, payment_method, tendered_cop, change_cop, paid_cop, merged_into, se_lo_llevamos, por_verificar, wa_estado, delivery_address, domicilio_cop, domicilio_transferido, wa_pago, wa_visible_at, comanda_impresa_at, customer_phone, telefono_recibe, wa_cambio, barista_id, orden_items(id, kind, producto_id, combo_id, name, qty, unit_price_cop, mods, position, customer_name), orden_pagos(id, customer_name, method, amount_cop, tendered_cop, change_cop, aprobacion, created_at)",
+      "id, folio, folio_local, status, order_type, canal, total_cop, sin_gluten, notes, customer_name, customer_names, created_at, paid_at, entregada_at, listo_at, payment_method, tendered_cop, change_cop, paid_cop, merged_into, se_lo_llevamos, por_verificar, wa_estado, delivery_address, domicilio_cop, domicilio_transferido, wa_pago, wa_visible_at, comanda_impresa_at, customer_phone, telefono_recibe, wa_cambio, barista_id, orden_items(id, kind, producto_id, combo_id, name, qty, unit_price_cop, mods, position, customer_name), orden_pagos(id, customer_name, method, amount_cop, tendered_cop, change_cop, aprobacion, created_at)",
     )
     .eq("organization_id", orgId);
   if (status === "pendiente") q = q.or("status.eq.pendiente,and(status.eq.pagada,entregada_at.is.null)");
@@ -508,6 +516,7 @@ export async function listarOrdenes(input: unknown = {}): Promise<ListarPendient
     return {
       id: o.id as string,
       folio: o.folio as string,
+      folioLocal: (o.folio_local as string | null) ?? null,
       status: o.status as PosOrder["status"],
       orderType: o.order_type as PosOrder["orderType"],
       canal: (o.canal as PosOrder["canal"]) ?? "pos",

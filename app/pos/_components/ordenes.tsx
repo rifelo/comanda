@@ -375,6 +375,7 @@ export function OrderCard({ o, onCancel, onDescuento, onPremio }: { o: PosOrder;
     <article className={`order${delivered && o.status === "pagada" ? " done" : ""}${cancelada ? " canc" : ""}${open ? " open" : ""}`} aria-labelledby={id} style={{ position: "relative" }}>
       <div className="oh">
         <span id={id} className="num">{folioTag(o.folio)}</span>
+        {o.folioLocal && <span className="pill" style={{ height: 24, fontSize: 12 }}>Impreso {folioTag(o.folioLocal)}</span>}
         <span className={`title grow${name ? "" : " muted"}`} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 72 }}>{name || "Sin nombre"}</span>
         {o.seLoLlevamos && <span className="pill" style={{ height: 24, fontSize: 12 }}>Se lo llevamos</span>}
         {cancelada
@@ -551,6 +552,7 @@ function OrderDetail({ o, barista, id }: { o: PosOrder; barista: string | null; 
       </ul>
       <dl className="ped-det-info">
         <dt>Pedido</dt><dd>{o.folio}</dd>
+        {o.folioLocal && (<><dt>Impreso sin internet</dt><dd>{folioTag(o.folioLocal)}</dd></>)}
         <dt>Tomado</dt><dd>{when(o.createdAt)}</dd>
         <dt>Tipo</dt><dd>{ORDER_TYPE_LABEL[o.orderType] ?? o.orderType}{o.canal === "whatsapp" ? " · por WhatsApp" : ""}{o.seLoLlevamos ? " · se lo llevamos" : ""}</dd>
         <dt>Prepara</dt><dd>{barista ?? "Sin asignar"}</dd>
