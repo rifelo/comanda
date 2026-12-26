@@ -231,25 +231,25 @@ export function capasDe(bloques: NonNullable<PosMenuItem["capas"]>, opciones: re
 /**
  * Hot drinks with milk are the one exception to bottom-up (owner, 2026-11-16):
  * the milk is texturized first, but in the cup the espresso (5) goes before
- * the texturized milk (4, which brings the foam with it). A layer list with no
- * Hielo (and no blender box) whose Cuerpo is leche prints 5 before 4.
+ * the texturized milk (3, which brings the foam with it). A layer list with no
+ * Hielo (and no blender box) whose Cuerpo is leche prints 5 before 3.
  */
 export function espressoAntesDeLaLeche<T extends { n: number; lineas: ReadonlyArray<{ texto: string }>; grupo?: string }>(capas: T[]): T[] {
   // Cold (Hielo) or blended (a Licuar box) drinks keep bottom-up.
-  if (capas.some((c) => c.n === 3 || c.grupo)) return capas;
-  const i4 = capas.findIndex((c) => c.n === 4);
+  if (capas.some((c) => c.n === 4 || c.grupo)) return capas;
+  const iCuerpo = capas.findIndex((c) => c.n === 3);
   const i5 = capas.findIndex((c) => c.n === 5);
-  if (i4 < 0 || i5 < 0 || i5 < i4) return capas;
-  if (!capas[i4].lineas.some((l) => /leche/i.test(l.texto))) return capas;
+  if (iCuerpo < 0 || i5 < 0 || i5 < iCuerpo) return capas;
+  if (!capas[iCuerpo].lineas.some((l) => /leche/i.test(l.texto))) return capas;
   const out = capas.slice();
   const [cinco] = out.splice(i5, 1);
-  out.splice(i4, 0, cinco);
+  out.splice(iCuerpo, 0, cinco);
   return out;
 }
 
 /** The 8 layers in order (number, name), for drinks whose recipe has no ficha yet. */
 const CAPAS_COMANDA = [
-  [1, "Vaso"], [2, "Fondo"], [3, "Hielo"], [4, "Cuerpo"], [5, "Protagonista"], [6, "Espuma"], [7, "Decoración"], [8, "Cierre"],
+  [1, "Vaso"], [2, "Fondo"], [3, "Cuerpo"], [4, "Hielo"], [5, "Protagonista"], [6, "Espuma"], [7, "Decoración"], [8, "Cierre"],
 ] as const;
 /**
  * Which layer a recipe line belongs to, by its name. Checked in this order:
@@ -259,11 +259,11 @@ export function capaDeInsumo(name: string): number {
   const n = name.toLowerCase();
   if (/\bvaso\b|etiqueta|botella 330/.test(n)) return 1;
   if (/\btapa\b|pitillo|palito|panela|domo|servilleta|portavaso|aislador|protector de calor/.test(n)) return 8;
-  if (/^hielo/.test(n)) return 3;
+  if (/^hielo/.test(n)) return 4;
   if (/rich|crema para batir|whip|cápsula|chantilly/.test(n)) return 6;
   if (/salsa de|canela|cacao|jugo de limón/.test(n)) return 7;
   if (/condensada|syrup|jarabe|azúcar|esencia|chocolate/.test(n)) return 2;
-  if (/leche|\bagua\b|soda|bretaña|ginger|tónica|canada dry/.test(n)) return 4;
+  if (/leche|\bagua\b|soda|bretaña|ginger|tónica|canada dry/.test(n)) return 3;
   return 5;
 }
 
@@ -291,8 +291,8 @@ export function capasDesdeReceta(lineas: PosMenuItem["recipe"], opciones: readon
     por.set(n, arr);
   }
   const ops: Record<number, string> = {
-    1: "Pegar", 2: "Verter", 3: "Verter",
-    4: caliente && (por.get(4) ?? []).some((l) => /leche/i.test(l.texto)) ? "Texturizar" : "Verter",
+    1: "Pegar", 2: "Verter", 4: "Verter",
+    3: caliente && (por.get(3) ?? []).some((l) => /leche/i.test(l.texto)) ? "Texturizar" : "Verter",
     5: (por.get(5) ?? []).some((l) => /caf[eé] okana|espresso/i.test(l.texto)) ? "Extraer + Verter" : licuada ? "Agregar" : "Disolver + Verter",
     6: "Batir", 7: "Decorar", 8: "Tapar + Servir",
   };
@@ -305,7 +305,7 @@ export function capasDesdeReceta(lineas: PosMenuItem["recipe"], opciones: readon
   }
   // Condensada al fondo: the cuerpo gets mixed a little with it so the
   // flavours come together (owner, 16-dic-2026).
-  const cuerpo = out.find((c) => c.n === 4 && !c.grupo);
+  const cuerpo = out.find((c) => c.n === 3 && !c.grupo);
   if (cuerpo && (por.get(2) ?? []).some((l) => /condensada/i.test(l.texto))) {
     cuerpo.ops = `${cuerpo.ops} + Mezclar`;
     cuerpo.nota = [cuerpo.nota, "Mezclar un poco con el fondo (cuchara mezcladora) para integrar los sabores"].filter(Boolean).join(" · ");

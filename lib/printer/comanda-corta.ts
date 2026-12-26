@@ -5,7 +5,7 @@ import type { ComandaBebida, ComandaProporcion } from "./tirillas";
  * The bar comanda without what is the same every time (owner, 26-dic-2026):
  * no cup, labels, lid or straw, no obvious operations, no brands, no prep notes, no
  * default options. What stays is what the order decides and the amounts,
- * each with its numbered layer (2 Fondo, 3 Hielo, 4 Cuerpo…; the owner asked
+ * each with its numbered layer (2 Fondo, 3 Cuerpo, 4 Hielo…; the owner asked
  * to keep them), drawn like the cup: read from the bottom up. The full recipe is on the
  * recipe sheet of the POS (hold the product).
  */
@@ -99,7 +99,7 @@ export function ingredientesDeBarra(r: Pick<RecetaInfo, "capas" | "extras" | "pr
       // «Agua caliente 20 ml» (free text) → its amount in the amounts column.
       const libre = l.cantidad ? null : /^(\D+?)\s+(\d[\d,]*\s*(?:ml|g))$/i.exec(texto);
       // «Hielo» is already the layer's name: only how much.
-      if (c.n === 3 && /^(hielo\b|⅔)/i.test(texto)) {
+      if (c.n === 4 && /^(hielo\b|⅔)/i.test(texto)) {
         out.push({ cantidad: l.cantidad ?? "", nombre: l.cantidad ? "" : texto.replace(/^hielo( en cubos)?( hasta)?\s*/i, "").replace("⅔", "2/3") });
         continue;
       }
