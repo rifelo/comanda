@@ -3,7 +3,7 @@ import type { ComandaBebida, ComandaProporcion } from "./tirillas";
 
 /**
  * The bar comanda without what is the same every time (owner, 26-dic-2026):
- * no cup, labels, lid or straw, no operations, no brands, no prep notes, no
+ * no cup, labels, lid or straw, no obvious operations, no brands, no prep notes, no
  * default options. What stays is what the order decides and the amounts,
  * each with its numbered layer (2 Fondo, 3 Hielo, 4 Cuerpo…; the owner asked
  * to keep them), in the order they go in the cup. The full recipe is on the
@@ -54,6 +54,16 @@ export function comoEspresso(p: ComandaProporcion): ComandaProporcion {
 }
 const deBarra = (p: ComandaProporcion) => comoEspresso(enPumps(p));
 
+/**
+ * The only operations worth printing (owner, 26-dic-2026): skipping one spoils
+ * the drink. Verter, Extraer, Batir, Decorar… go without saying. «Licuar» is
+ * for the whole drink, so it goes next to its options (seLicua).
+ */
+const ACCIONES_CLAVE = ["Mezclar", "Disolver", "Texturizar"];
+const accionClave = (ops = ""): string | undefined =>
+  ops.split(" + ").filter((x) => ACCIONES_CLAVE.includes(x)).join(" y ").toLowerCase() || undefined;
+export const seLicua = (r: Pick<RecetaInfo, "capas">): boolean => !!r.capas?.some((c) => /^licuar\b/i.test(c.grupo ?? ""));
+
 /** The amounts of one drink, one per line, in pouring order. */
 export function ingredientesDeBarra(r: Pick<RecetaInfo, "capas" | "extras" | "proporciones">, mods: readonly string[] = []): ComandaProporcion[] {
   if (!r.capas) return (r.proporciones ?? []).map((p) => deBarra({ cantidad: p.cantidad, nombre: nombreDeBarra(p.nombre) }));
@@ -82,7 +92,10 @@ export function ingredientesDeBarra(r: Pick<RecetaInfo, "capas" | "extras" | "pr
     // Only what an option asks to do; the drink's own technique is on the sheet.
     const nota = (c.nota ?? "").split(" · ").filter((x) => x && !/^mezclar un poco/i.test(x)).join(" · ");
     if (nota) out.push({ cantidad: "", nombre: nota });
-    if (out.length > desde) out[desde].capa = { n: c.n, nombre: c.capa };
+    if (out.length > desde) {
+      const accion = accionClave(c.ops);
+      out[desde] = { ...out[desde], capa: { n: c.n, nombre: c.capa }, ...(accion ? { nota: accion } : {}) };
+    }
   }
   for (const x of r.extras ?? []) out.push({ cantidad: x.cantidad, nombre: nombreDeBarra(x.nombre) });
   return out.map(deBarra);

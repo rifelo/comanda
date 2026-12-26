@@ -1,4 +1,4 @@
-import { ingredientesDeBarra, juntarIguales, opcionesDeBarra } from "./comanda-corta";
+import { ingredientesDeBarra, juntarIguales, opcionesDeBarra, seLicua } from "./comanda-corta";
 import { z } from "zod";
 import type { PosMenuItem, PosModGroup } from "@/lib/pos/types";
 import {
@@ -429,7 +429,7 @@ export function toComandaBarra(d: TicketDoc, opts: { logo?: string | null; recet
   for (const l of d.lines) {
     const r = l.sku ? opts.recetas?.(l.sku, l.mods) ?? null : null;
     const cliente = several && l.customer?.trim() ? l.customer.trim() : undefined;
-    if (r?.bebida) bebidas.push({ nombre: l.name, cantidad: l.qty, modificadores: opcionesDeBarra(l.mods), cliente, proporciones: ingredientesDeBarra(r, l.mods), pasos: r.pasos });
+    if (r?.bebida) bebidas.push({ nombre: l.name, cantidad: l.qty, modificadores: [...opcionesDeBarra(l.mods), ...(seLicua(r) ? ["Licuar"] : [])], cliente, proporciones: ingredientesDeBarra(r, l.mods), pasos: r.pasos });
     else otros.push({ nombre: l.name, cantidad: l.qty, modificadores: l.mods, cliente });
   }
   const avisos: string[] = [];

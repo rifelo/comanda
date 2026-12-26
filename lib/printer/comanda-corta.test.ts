@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { comoEspresso, enPumps, ingredientesDeBarra, juntarIguales, nombreDeBarra, opcionesDeBarra } from "./comanda-corta";
+import { comoEspresso, enPumps, ingredientesDeBarra, juntarIguales, nombreDeBarra, opcionesDeBarra, seLicua } from "./comanda-corta";
 import { capasDesdeReceta } from "./ticket";
 
-const corta = (r: Parameters<typeof ingredientesDeBarra>[0], mods?: string[]) => ingredientesDeBarra(r, mods).map((x) => `${x.capa ? `${x.capa.n} ${x.capa.nombre}: ` : ""}${`${x.cantidad} ${x.nombre}`.trim()}`);
+const corta = (r: Parameters<typeof ingredientesDeBarra>[0], mods?: string[]) => ingredientesDeBarra(r, mods).map((x) => `${x.capa ? `${x.capa.n} ${x.capa.nombre}: ` : ""}${`${x.cantidad} ${x.nombre}`.trim()}${x.nota ? ` · ${x.nota}` : ""}`);
 
 describe("comanda corta", () => {
   it("shows only the options that change how the drink is made", () => {
@@ -25,7 +25,7 @@ describe("comanda corta", () => {
       r("Vaso PET 12 oz", 1, "und"), r("Etiqueta térmica Niimbot 30×50", 2, "etiqueta"), r("Hielo", 130, "g"), r("Leche condensada", 15, "g"),
       r("Leche entera Gran Vía", 200, "ml"), r("Té Chai latte Qfcol", 15, "g"), r("Pitillo de papel negro", 1, "und"),
     ]);
-    expect(corta({ capas })).toEqual(["2 Fondo: 15 g Leche condensada", "3 Hielo: 130 g", "4 Cuerpo: 200 ml Leche", "5 Protagonista: 15 g Té Chai latte"]);
+    expect(corta({ capas })).toEqual(["2 Fondo: 15 g Leche condensada", "3 Hielo: 130 g", "4 Cuerpo: 200 ml Leche · mezclar", "5 Protagonista: 15 g Té Chai latte · disolver"]);
   });
 
   it("names the layer once, on its first ingredient; ice as ⅔ or in grams", () => {
@@ -51,6 +51,15 @@ describe("comanda corta", () => {
     expect(e("10 g", "Café")).toBe("Espresso sencillo");
     expect(e("9,5 g", "Café")).toBe("9,5 g Café");
     expect(e("10 g", "Café instantáneo")).toBe("10 g Café instantáneo");
+  });
+
+  it("prints only the key operations", () => {
+    const una = (ops: string) => corta({ capas: [{ n: 4, capa: "Cuerpo", ops, lineas: [{ cantidad: "1", texto: "X" }, { cantidad: "2", texto: "Y" }] }] });
+    expect(una("Verter + Mezclar")).toEqual(["4 Cuerpo: 1 X · mezclar", "2 Y"]);
+    expect(una("Texturizar")).toEqual(["4 Cuerpo: 1 X · texturizar", "2 Y"]);
+    expect(una("Extraer + Verter")).toEqual(["4 Cuerpo: 1 X", "2 Y"]);
+    expect(seLicua({ capas: [{ n: 3, capa: "Hielo", lineas: [], grupo: "Licuar · hasta que no queden trozos" }] })).toBe(true);
+    expect(seLicua({ capas: [{ n: 3, capa: "Hielo", lineas: [] }] })).toBe(false);
   });
 
   it("free text: its amount in the column, and «Solo con» only for who asked", () => {
