@@ -5,7 +5,7 @@ import type { ComandaBebida, ComandaProporcion } from "./tirillas";
  * The bar comanda without what is the same every time (owner, 26-dic-2026):
  * no cup, labels, lid or straw, no operations, no brands, no prep notes, no
  * default options. What stays is what the order decides and the amounts,
- * each with its numbered layer (2 Fondo, 3 Cuerpo, 4 Hielo…; the owner asked
+ * each with its numbered layer (2 Fondo, 3 Hielo, 4 Cuerpo…; the owner asked
  * to keep them), in the order they go in the cup. The full recipe is on the
  * recipe sheet of the POS (hold the product).
  */
@@ -26,6 +26,7 @@ export function nombreDeBarra(texto: string): string {
     .replace(/^leche entera( fr[ií]a)?$/i, "Leche")
     .replace(/^(cold foam) tradicional\b.*$/i, "$1")
     .replace(/^(cold foam .*?)\s+\d+ g$/i, "$1")
+    .replace(/^hilo de .+ en zigzag$/i, "Hilo zigzag")
     .replace(/\s+/g, " ")
     .trim();
   return n || nombre.trim();
@@ -72,8 +73,8 @@ export function ingredientesDeBarra(r: Pick<RecetaInfo, "capas" | "extras" | "pr
       // «Agua caliente 20 ml» (free text) → its amount in the amounts column.
       const libre = l.cantidad ? null : /^(\D+?)\s+(\d[\d,]*\s*(?:ml|g))$/i.exec(texto);
       // «Hielo» is already the layer's name: only how much.
-      if (c.n === 4 && /^(hielo\b|⅔)/i.test(texto)) {
-        out.push({ cantidad: l.cantidad ?? "", nombre: l.cantidad ? "" : texto.replace(/^hielo( en cubos)?( hasta)?\s*/i, "") });
+      if (c.n === 3 && /^(hielo\b|⅔)/i.test(texto)) {
+        out.push({ cantidad: l.cantidad ?? "", nombre: l.cantidad ? "" : texto.replace(/^hielo( en cubos)?( hasta)?\s*/i, "").replace("⅔", "2/3") });
         continue;
       }
       out.push(libre ? { cantidad: libre[2], nombre: libre[1] } : { cantidad: l.cantidad ?? "", nombre: nombreDeBarra(texto) });

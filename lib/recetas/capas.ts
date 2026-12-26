@@ -1,9 +1,8 @@
 /**
  * Ficha técnica por capas (productos.capas, mig 0087). Every drink is built
- * in the same fixed order — Vaso · Fondo · Cuerpo · Hielo · Protagonista ·
+ * in the same fixed order — Vaso · Fondo · Hielo · Cuerpo · Protagonista ·
  * Espuma · Decoración · Cierre — and a layer that does not apply is left out
- * (its number is kept, so the Milo frío goes 1 → 3). The ice always goes
- * after the body (owner, 26-dic-2026; it used to go before). A layer may carry one or
+ * (its number is kept, so the Milo frío goes 1 → 3). A layer may carry one or
  * more operations («Tapar + Servir») and a verifiable note; consecutive
  * layers may be grouped under one operation («Licuar» on Fondo … Protagonista).
  *
@@ -19,8 +18,8 @@
 export const CAPAS = [
   { key: "vaso", label: "Vaso", n: 1 },
   { key: "fondo", label: "Fondo", n: 2 },
-  { key: "cuerpo", label: "Cuerpo", n: 3 },
-  { key: "hielo", label: "Hielo", n: 4 },
+  { key: "hielo", label: "Hielo", n: 3 },
+  { key: "cuerpo", label: "Cuerpo", n: 4 },
   { key: "protagonista", label: "Protagonista", n: 5 },
   { key: "espuma", label: "Espuma", n: 6 },
   { key: "decoracion", label: "Decoración", n: 7 },
