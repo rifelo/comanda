@@ -25,13 +25,13 @@ describe("comanda corta", () => {
       r("Vaso PET 12 oz", 1, "und"), r("Etiqueta térmica Niimbot 30×50", 2, "etiqueta"), r("Hielo", 130, "g"), r("Leche condensada", 15, "g"),
       r("Leche entera Gran Vía", 200, "ml"), r("Té Chai latte Qfcol", 15, "g"), r("Pitillo de papel negro", 1, "und"),
     ]);
-    expect(corta({ capas })).toEqual(["2 Fondo: 15 g Leche condensada", "3 Hielo: 130 g", "4 Cuerpo: 200 ml Leche", "5 Protagonista: 15 g Té Chai latte"]);
+    expect(corta({ capas })).toEqual(["2 Fondo: 15 g Leche condensada", "3 Cuerpo: 200 ml Leche", "4 Hielo: 130 g", "5 Protagonista: 15 g Té Chai latte"]);
   });
 
   it("names the layer once, on its first ingredient; ice as ⅔ or in grams", () => {
     const capas = capasDesdeReceta([{ name: "Hielo", qty: 50, unit: "g", note: "Primero, en la licuadora" }, { name: "Pulpa de mora", qty: 1, unit: "und", note: null }, { name: "Cafe Okana", qty: 18, unit: "g", note: null }]);
-    expect(corta({ capas })).toEqual(["3 Hielo: 50 g", "5 Protagonista: 1 Pulpa de mora", "Espresso doble"]);
-    for (const texto of ["Hielo en cubos hasta ⅔ del vaso", "⅔ del vaso"]) expect(corta({ capas: [{ n: 3, capa: "Hielo", lineas: [{ texto }] }] })).toEqual(["3 Hielo: ⅔ del vaso"]);
+    expect(corta({ capas })).toEqual(["4 Hielo: 50 g", "5 Protagonista: 1 Pulpa de mora", "Espresso doble"]);
+    for (const texto of ["Hielo en cubos hasta ⅔ del vaso", "⅔ del vaso"]) expect(corta({ capas: [{ n: 4, capa: "Hielo", lineas: [{ texto }] }] })).toEqual(["4 Hielo: ⅔ del vaso"]);
   });
 
   it("syrups with a pump go in pumps of 10 ml; the rest stays in ml", () => {
@@ -60,7 +60,7 @@ describe("comanda corta", () => {
   });
 
   it("the preparation of an option still prints", () => {
-    expect(corta({ capas: [{ n: 4, capa: "Cuerpo", lineas: [], nota: "Mezclar un poco con el fondo · Canela: Espolvorear al final" }] })).toEqual(["4 Cuerpo: Canela: Espolvorear al final"]);
+    expect(corta({ capas: [{ n: 3, capa: "Cuerpo", lineas: [], nota: "Mezclar un poco con el fondo · Canela: Espolvorear al final" }] })).toEqual(["3 Cuerpo: Canela: Espolvorear al final"]);
   });
 
   it("joins identical drinks and keeps different ones apart", () => {

@@ -99,8 +99,8 @@ describe("renderTicketHtml → tirillas del canvas", () => {
       capas: [
         { n: 1, capa: "Vaso", ops: "Pegar", lineas: [{ cantidad: "1", texto: "vaso darnel pet x 12Oz" }, { cantidad: "4", texto: "Etiqueta térmica Niimbot 30×50" }] },
         { n: 2, capa: "Fondo", lineas: [{ cantidad: "12,5 ml", texto: "Jarabe" }], grupo: "Licuar · hasta que no queden trozos" },
-        { n: 3, capa: "Hielo", lineas: [{ cantidad: "100 g", texto: "Hielo · Primero, en el vaso" }], grupo: "Licuar · hasta que no queden trozos" },
-        { n: 4, capa: "Cuerpo", lineas: [{ cantidad: "150 ml", texto: "Leche entera Gran Vía" }], grupo: "Licuar · hasta que no queden trozos" },
+        { n: 3, capa: "Cuerpo", lineas: [{ cantidad: "150 ml", texto: "Leche entera Gran Vía" }], grupo: "Licuar · hasta que no queden trozos" },
+        { n: 4, capa: "Hielo", lineas: [{ cantidad: "100 g", texto: "Hielo · Primero, en el vaso" }], grupo: "Licuar · hasta que no queden trozos" },
         { n: 5, capa: "Protagonista", lineas: [{ cantidad: "18 g", texto: "Café Okana · Espresso doble" }, { cantidad: "1", texto: "Pulpa de mora" }], grupo: "Licuar · hasta que no queden trozos" },
         { n: 8, capa: "Cierre", ops: "Tapar + Servir", lineas: [{ cantidad: "1", texto: "Tapa domo Darnel 12 oz" }] },
       ],
@@ -142,7 +142,7 @@ describe("renderTicketHtml → tirillas del canvas", () => {
       { name: "En agua", delta: 0 }, { name: "En leche", delta: 1000, recipe: [{ name: "Leche entera", qty: 200, unit: "ml" }] }] } };
     const look = recetasDelMenu(menu, groups);
     const capas = (mods: string[]) => look("JU-001", mods)?.capas?.map((c) => `${c.n} ${c.capa}: ${c.lineas.map((l) => `${l.cantidad} ${l.texto}`).join(" + ")}`);
-    expect(capas(["En leche"])).toEqual(["1 Vaso: 1 vaso darnel pet x 12Oz", "4 Cuerpo: 200 ml Leche entera · En leche", "5 Protagonista: 1 Pulpa de mora"]);
+    expect(capas(["En leche"])).toEqual(["1 Vaso: 1 vaso darnel pet x 12Oz", "3 Cuerpo: 200 ml Leche entera · En leche", "5 Protagonista: 1 Pulpa de mora"]);
     expect(capas(["En agua"])).toEqual(["1 Vaso: 1 vaso darnel pet x 12Oz", "5 Protagonista: 1 Pulpa de mora"]);
     expect(look("XX", [])).toBeNull();
   });
@@ -173,8 +173,8 @@ describe("comanda con ficha por capas", () => {
     {
       capas: [
         { capa: "vaso", ops: ["pegar"], items: [{ ing: "v12", qty: 1 }] },
-        { capa: "hielo", ops: ["verter"], items: [{ ing: "hielo", qty: 110 }] },
         { capa: "cuerpo", ops: ["verter"], nota: "Revolver con la condensada", items: [{ ing: "leche", qty: 150 }] },
+        { capa: "hielo", ops: ["verter"], items: [{ ing: "hielo", qty: 110 }] },
         { capa: "protagonista", ops: ["extraer"], items: [{ texto: "Espresso doble 18 g" }] },
       ],
       grupos: [],
@@ -192,7 +192,7 @@ describe("comanda con ficha por capas", () => {
   it("prints the 12 oz amounts by default", () => {
     const r = recetaDe(p);
     expect(r.capas?.map((c) => c.n)).toEqual([1, 3, 4, 5]);
-    expect(r.capas?.[2]).toEqual({ n: 4, capa: "Cuerpo", ops: "Verter", lineas: [{ cantidad: "150 ml", texto: "Leche entera Gran Vía" }] });
+    expect(r.capas?.[1]).toEqual({ n: 3, capa: "Cuerpo", ops: "Verter", lineas: [{ cantidad: "150 ml", texto: "Leche entera Gran Vía" }] });
   });
 
   it("prints the 16 oz amounts, the swapped milk and the extras of the options", () => {
@@ -202,8 +202,8 @@ describe("comanda con ficha por capas", () => {
       { opcion: "Vainilla", recipe: [{ name: "Syrup de vainilla Monin (botella 750 ml)", qty: 20, unit: "ml" }] },
     ]);
     expect(r.capas?.[0].lineas).toEqual([{ texto: "Vaso PET 16 oz" }]);
-    expect(r.capas?.[1].lineas).toEqual([{ cantidad: "146 g", texto: "Hielo" }]);
-    expect(r.capas?.[2].lineas).toEqual([{ cantidad: "200 ml", texto: "Leche deslactosada Gran Vía · Deslactosada" }]);
+    expect(r.capas?.[2].lineas).toEqual([{ cantidad: "146 g", texto: "Hielo" }]);
+    expect(r.capas?.[1].lineas).toEqual([{ cantidad: "200 ml", texto: "Leche deslactosada Gran Vía · Deslactosada" }]);
     expect(r.extras).toEqual([{ cantidad: "20 ml", nombre: "Syrup de vainilla Monin", nota: "Vainilla" }]);
     const html = renderTicketHtml(
       { kind: "comanda", folio: "A-1", at: "2026-11-14T15:00:00Z", orgName: "PA'YO", lines: [{ name: "Latte frío", qty: 1, mods: ["16 oz"], sku: "BF-005" }] } as unknown as TicketDoc,
@@ -247,7 +247,7 @@ describe("cold foam como opción", () => {
       "Matcha concentrado en polvo · Cold foam de matcha",
     ]);
     expect(espuma?.nota).toBe("Cold foam de matcha: Disolver el matcha → Congelador 5 min");
-    expect(r.capas?.find((c) => c.n === 4)?.lineas).toEqual([{ cantidad: "150 ml", texto: "Leche entera Gran Vía" }]);
+    expect(r.capas?.find((c) => c.n === 3)?.lineas).toEqual([{ cantidad: "150 ml", texto: "Leche entera Gran Vía" }]);
   });
 });
 
@@ -259,10 +259,10 @@ describe("calientes con leche: espresso antes que la leche", () => {
     { name: "Tapa viajera", qty: 1, unit: "und", note: null },
   ];
 
-  it("prints the espresso (5) before the texturized milk (4)", () => {
+  it("prints the espresso (5) before the texturized milk (3)", () => {
     const r = recetaDe({ printsLabel: true, prep: [], recipe: latte, capas: undefined });
-    expect(r.capas?.map((c) => c.n)).toEqual([1, 5, 4, 8]);
-    expect(r.capas?.find((c) => c.n === 4)?.ops).toBe("Texturizar");
+    expect(r.capas?.map((c) => c.n)).toEqual([1, 5, 3, 8]);
+    expect(r.capas?.find((c) => c.n === 3)?.ops).toBe("Texturizar");
   });
 
   it("keeps bottom-up for a hot drink without milk and for cold drinks", () => {
@@ -271,9 +271,18 @@ describe("calientes con leche: espresso antes que la leche", () => {
       { name: "Agua", qty: 200, unit: "ml", note: null },
       { name: "Cafe Okana", qty: 18, unit: "g", note: null },
     ];
-    expect(recetaDe({ printsLabel: true, prep: [], recipe: americano, capas: undefined }).capas?.map((c) => c.n)).toEqual([1, 4, 5]);
+    expect(recetaDe({ printsLabel: true, prep: [], recipe: americano, capas: undefined }).capas?.map((c) => c.n)).toEqual([1, 3, 5]);
     const frio = [...latte.slice(0, 1), { name: "Hielo", qty: 110, unit: "g", note: null }, ...latte.slice(1)];
     expect(recetaDe({ printsLabel: true, prep: [], recipe: frio, capas: undefined }).capas?.map((c) => c.n)).toEqual([1, 3, 4, 5, 8]);
+  });
+});
+
+describe("el hielo va después del cuerpo", () => {
+  it("also when the cuerpo is soda", () => {
+    const r = (name: string, qty: number, unit: string) => ({ name, qty, unit, note: null });
+    const orden = (...l: ReturnType<typeof r>[]) => capasDesdeReceta(l).map((c) => `${c.n} ${c.capa}`);
+    expect(orden(r("Hielo", 130, "g"), r("Leche entera Gran Vía", 200, "ml"), r("Té Chai latte", 15, "g"))).toEqual(["3 Cuerpo", "4 Hielo", "5 Protagonista"]);
+    expect(orden(r("Hielo", 80, "g"), r("Friopak Bretaña", 0.5, "und"), r("Cafe Okana", 18, "g"))).toEqual(["3 Cuerpo", "4 Hielo", "5 Protagonista"]);
   });
 });
 
@@ -281,12 +290,12 @@ describe("capasDesdeReceta · condensada al fondo", () => {
   const r = (name: string, qty: number, unit: string) => ({ name, qty, unit, note: null }) as never;
   it("adds Mezclar to the cuerpo when the fondo has leche condensada", () => {
     const capas = capasDesdeReceta([r("Leche condensada", 15, "g"), r("Hielo", 130, "g"), r("Leche entera Gran Vía (bolsa 900 ml)", 150, "ml"), r("Té Chai latte Qfcol (500 g)", 15, "g")]);
-    const cuerpo = capas.find((c) => c.n === 4)!;
+    const cuerpo = capas.find((c) => c.n === 3)!;
     expect(cuerpo.ops).toBe("Verter + Mezclar");
     expect(cuerpo.nota).toMatch(/Mezclar un poco con el fondo/);
   });
   it("leaves the cuerpo alone without condensada", () => {
     const capas = capasDesdeReceta([r("Syrup de vainilla Monin (botella 750 ml)", 20, "ml"), r("Hielo", 130, "g"), r("Leche entera Gran Vía (bolsa 900 ml)", 150, "ml")]);
-    expect(capas.find((c) => c.n === 4)!.ops).toBe("Verter");
+    expect(capas.find((c) => c.n === 3)!.ops).toBe("Verter");
   });
 });

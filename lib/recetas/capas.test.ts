@@ -24,7 +24,7 @@ const milo: FichaCapas = {
 describe("parseFichaCapas", () => {
   it("keeps the fixed order, drops unknown layers/ops and duplicates", () => {
     const f = parseFichaCapas({ capas: [...milo.capas, { capa: "hielo", ops: [], items: [] }, { capa: "xx", ops: [], items: [] }, { capa: "decoracion", ops: ["volar"], items: [{ texto: "Milo" }] }] })!;
-    expect(f.capas.map((c) => c.capa)).toEqual(["vaso", "hielo", "cuerpo", "protagonista", "espuma", "decoracion", "cierre"]);
+    expect(f.capas.map((c) => c.capa)).toEqual(["vaso", "cuerpo", "hielo", "protagonista", "espuma", "decoracion", "cierre"]);
     expect(f.capas.find((c) => c.capa === "decoracion")!.ops).toEqual([]);
     expect(parseFichaCapas(null)).toBeNull();
     expect(parseFichaCapas({ capas: [] })).toBeNull();
@@ -62,7 +62,7 @@ describe("armarFicha", () => {
     const tam16 = { factor: { leche: 1.33, hielo: 1.33, milo: 1.33 }, swap: { vaso12: "Vaso PET 16 oz" } };
     const b = armarFicha(parseFichaCapas(milo)!, ings, tam16, new Set(["leche"]));
     expect(b.map((x) => (x.tipo === "capa" ? x.capa.n : 0))).toEqual([1, 3, 4, 5, 6, 8]);
-    const cuerpo = b[2].tipo === "capa" ? b[2].capa : null;
+    const cuerpo = b[1].tipo === "capa" ? b[1].capa : null;
     expect(cuerpo?.lineas[0]).toEqual({ texto: "Leche entera Gran Vía", ingName: "Leche entera Gran Vía (bolsa 900 ml)", t12: "150 ml", t16: "200 ml (× 1,33)", sustituible: true });
     const vaso = b[0].tipo === "capa" ? b[0].capa : null;
     expect(vaso?.lineas[0].t16).toBe("Vaso PET 16 oz");
