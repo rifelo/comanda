@@ -74,6 +74,8 @@ export const TicketDocSchema = z.object({
   porVerificar: z.boolean().optional(),
   /** Printed again (from Pedidos or the receipt screen). */
   copia: z.boolean().optional(),
+  /** Comanda of an edited order: what changed, in words (lib/printer/cambios). */
+  cambios: z.array(text(200)).max(40).optional(),
 });
 export type TicketDoc = z.infer<typeof TicketDocSchema>;
 
@@ -446,6 +448,7 @@ export function toComandaBarra(d: TicketDoc, opts: { logo?: string | null; recet
     nota: d.note,
     estado: d.pendiente ? (d.porVerificar ? "Transferencia por verificar" : "Pendiente de pago") : undefined,
     copia: d.copia,
+    cambios: d.cambios,
   };
 }
 

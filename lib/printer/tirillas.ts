@@ -136,6 +136,8 @@ export interface ComandaData {
   /** «Pendiente de pago» / «Transferencia por verificar». */
   estado?: string;
   copia?: boolean;
+  /** Pedido editado: qué cambió («+ 1× Latte frío», «− 1× Tinto»). */
+  cambios?: string[];
 }
 
 // ── formato (determinista: sin diferencias de ICU entre equipos) ──
@@ -317,6 +319,12 @@ export function renderComandaBarraHtml(d: ComandaData, papel: Papel = "80"): str
   o.push(`<div class="row" style="padding-top:3px"><span class="nority" style="font-size:11px;line-height:12px;letter-spacing:.5px">Comanda${d.copia ? " · copia" : ""}</span><span class="b" style="font-size:13px;line-height:14px">${esc(d.hora)}</span></div>`);
   o.push(`<div class="dela" style="font-size:34px;line-height:36px;margin-top:2px">${esc(d.pedido)}</div>`);
   if (d.cliente?.trim()) o.push(`<div class="dela" style="font-size:20px;line-height:23px;overflow-wrap:anywhere">Pa' ${esc(d.cliente.trim())}</div>`);
+  // Pedido editado: lo que cambió va antes que todo; el resto quizá ya está hecho.
+  if (d.cambios?.length) {
+    o.push(`<div style="margin-top:5px;border:3px solid ${INK};padding:4px 6px 5px"><div class="dela" style="font-size:17px;line-height:20px">Cambió el pedido</div>`);
+    for (const c of d.cambios) o.push(`<div class="b" style="font-size:16px;line-height:19px;margin-top:3px;overflow-wrap:anywhere">${esc(c)}</div>`);
+    o.push(`<div style="font-size:11px;line-height:13px;margin-top:4px">Esta comanda reemplaza la anterior.</div></div>`);
+  }
   if (d.barista) o.push(`<div style="font-size:12px;line-height:14px;margin-top:1px">Prepara: <span class="b">${esc(d.barista)}</span></div>`);
   if (d.avisos?.length || d.estado) {
     o.push(`<div style="margin-top:5px">${(d.avisos ?? []).map((a) => `<span class="chip inv big">${esc(a)}</span>`).join("")}${d.estado ? `<span class="chip big">${esc(d.estado)}</span>` : ""}</div>`);

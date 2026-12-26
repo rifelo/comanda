@@ -64,12 +64,14 @@ import {
   posSuggest,
   transcribeAudio,
   reclamarComandaWhatsapp,
+  aplicarCambioWhatsapp,
 } from "./actions";
 import { nudge } from "./pos-live";
 import { printMessageLabel, printCupNameLabel, printCupDrinkLabel } from "@/lib/printer/serial";
 import { cupOptionsLine } from "@/lib/pos/detalle";
 import { comandaHace, getTicketState, modoComanda, printTicket } from "@/lib/printer/tickets";
 import type { TicketDoc, TicketLine } from "@/lib/printer/ticket";
+import { cambiosComanda, type VersionComanda } from "@/lib/printer/cambios";
 import { lineasDeQr, nuevoCodigo, puntosDe, urlCalificacion } from "@/lib/calificaciones/calificaciones";
 import { conMananaDoble } from "@/lib/clientes/premios";
 
@@ -234,6 +236,8 @@ export interface PosState {
     pagos: OrderPayment[];
     items: PendingOrderItem[];
     people: string[];
+    /** What the bar has on paper: an edit prints what is different from this. */
+    enBarra: VersionComanda;
   } | null;
   /** Tender screen in per-person mode (only meaningful while charging a pendiente). */
   split: boolean;
@@ -1469,6 +1473,7 @@ export async function completeSale() {
         posStore.set({ sending: false, sendError: saved.error });
         return;
       }
+      printComandaEditada(s, saved.folio, false);
       // Cash was validated against the client total; re-check against the saved one.
       if (tendered !== null && tendered < saved.total) {
         posStore.set({ sending: false, sendError: "El efectivo recibido es menor que el total." });
@@ -1595,7 +1600,7 @@ async function persistPending(porVerificar?: "transferencia"): Promise<{ ok: tru
       orderType: s.orderType, sinGluten: s.noteSinGluten, note: s.note, seLoLlevamos: s.seLoLlevamos, baristaId: s.barista?.id,
       pendiente: true, porVerificar: !!porVerificar,
     }));
-  }
+  } else if (s.pending.mode === "edit") printComandaEditada(s, res.folio, true);
   void refreshPendientes();
   nudge("ordenes");
   return { ok: true, folio: res.folio, ordenId: res.ordenId, total: res.total };
@@ -1897,7 +1902,7 @@ function loadPending(o: PendingOrder, mode: "edit" | "charge") {
       ? { nombre: o.customerName ?? "", direccion: o.direccion ?? "", telefono: (o.telefonoRecibe ?? "").replace(/^57(?=3\d{9}$)/, ""), costo: o.domicilioCop ?? null }
       : null,
     noteSinGluten: o.sinGluten,
-    pending: { id: o.id, folio: o.folio, total: o.total, mode, paid: o.paid, pagos: o.pagos, items: o.items, people: rebuildPeople(o) },
+    pending: { id: o.id, folio: o.folio, total: o.total, mode, paid: o.paid, pagos: o.pagos, items: o.items, people: rebuildPeople(o), enBarra: versionDe(o) },
     split: false,
     splitTarget: null,
     ordenSel: null,
@@ -2146,6 +2151,51 @@ function ticketLines(order: OrderLine[], catalog: PosCatalog, prices: boolean): 
 /** The automatic comanda: only orders with a prepared drink (food and bottles alone don't go to the bar). */
 function printComanda(doc: TicketDoc) {
   if (comandaHace(doc)) printTicket(doc, modoComanda());
+}
+
+/** A stored order as the bar sees it: its products and how to serve them. */
+function versionDe(o: PosOrder): VersionComanda {
+  const c = posStore.get().catalog;
+  return { lines: ticketLines(rebuildLines(o, c).lines, c, false), orderType: o.orderType, sinGluten: o.sinGluten, note: o.note };
+}
+/**
+ * The order in the ticket was edited and saved: a new comanda that says what
+ * changed, unless the bar has nothing new to do (only food, names or nothing).
+ */
+function printComandaEditada(s: PosState, folio: string, pendiente: boolean) {
+  const p = s.pending;
+  if (!p) return;
+  const ahora: VersionComanda = { lines: ticketLines(s.order, s.catalog, false), orderType: s.orderType, sinGluten: s.noteSinGluten, note: s.note };
+  const cambios = cambiosComanda(p.enBarra, ahora, (lines) => comandaHace({ lines }));
+  // Saved again (say, the charge failed after it): the same change doesn't print twice.
+  posStore.set((st) => (st.pending?.id === p.id ? { ...st, pending: { ...st.pending, enBarra: ahora } } : st));
+  if (!cambios.length || !getTicketState().comanda) return;
+  printTicket({
+    ...saleTicket("comanda", {
+      order: s.order, customerName: s.customerName, folio, catalog: s.catalog,
+      orderType: s.orderType, sinGluten: s.noteSinGluten, note: s.note, seLoLlevamos: s.seLoLlevamos,
+      baristaId: s.pendientes.find((o) => o.id === p.id)?.baristaId, pendiente,
+    }),
+    cambios,
+  }, modoComanda());
+}
+/**
+ * «Agregar al pedido»: apply the change a WhatsApp customer asked for. If the
+ * comanda was already out, the bar gets a new one with what changed.
+ */
+export async function agregarCambioWhatsapp(o: PosOrder): Promise<{ ok: boolean; error?: string }> {
+  const antes = versionDe(o);
+  const res = await safeAction(aplicarCambioWhatsapp({ ordenId: o.id }));
+  if (!res.ok) return res;
+  const list = await safeAction(listarPendientes());
+  const nuevo = list.ok ? list.orders.find((x) => x.id === o.id) : undefined;
+  if (!nuevo) window.alert("El cambio quedó guardado, pero no salió la comanda: imprímela desde el pedido.");
+  else if (nuevo.comandaImpresa && getTicketState().comanda) {
+    const cambios = cambiosComanda(antes, versionDe(nuevo), (lines) => comandaHace({ lines }));
+    if (cambios.length) printTicket({ ...ticketDe(nuevo, "comanda", false), cambios }, modoComanda());
+  }
+  nudge("ordenes");
+  return { ok: true };
 }
 
 interface TicketSale {
