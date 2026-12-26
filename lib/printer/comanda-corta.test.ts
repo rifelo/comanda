@@ -25,12 +25,12 @@ describe("comanda corta", () => {
       r("Vaso PET 12 oz", 1, "und"), r("Etiqueta térmica Niimbot 30×50", 2, "etiqueta"), r("Hielo", 130, "g"), r("Leche condensada", 15, "g"),
       r("Leche entera Gran Vía", 200, "ml"), r("Té Chai latte Qfcol", 15, "g"), r("Pitillo de papel negro", 1, "und"),
     ]);
-    expect(corta({ capas })).toEqual(["2 Fondo: 15 g Leche condensada", "3 Hielo: 130 g", "4 Cuerpo: 200 ml Leche · mezclar", "5 Protagonista: 15 g Té Chai latte · disolver"]);
+    expect(corta({ capas })).toEqual(["5 Protagonista: 15 g Té Chai latte · disolver", "4 Cuerpo: 200 ml Leche · mezclar", "3 Hielo: 130 g", "2 Fondo: 15 g Leche condensada"]);
   });
 
-  it("names the layer once, on its first ingredient; ice as ⅔ or in grams", () => {
+  it("names the layer once, on its top line; ice as ⅔ or in grams", () => {
     const capas = capasDesdeReceta([{ name: "Hielo", qty: 50, unit: "g", note: "Primero, en la licuadora" }, { name: "Pulpa de mora", qty: 1, unit: "und", note: null }, { name: "Cafe Okana", qty: 18, unit: "g", note: null }]);
-    expect(corta({ capas })).toEqual(["3 Hielo: 50 g", "5 Protagonista: 1 Pulpa de mora", "Espresso doble"]);
+    expect(corta({ capas })).toEqual(["5 Protagonista: Espresso doble", "1 Pulpa de mora", "3 Hielo: 50 g"]);
     for (const texto of ["Hielo en cubos hasta ⅔ del vaso", "⅔ del vaso"]) expect(corta({ capas: [{ n: 3, capa: "Hielo", lineas: [{ texto }] }] })).toEqual(["3 Hielo: 2/3 del vaso"]);
   });
 
@@ -55,17 +55,29 @@ describe("comanda corta", () => {
 
   it("prints only the key operations", () => {
     const una = (ops: string) => corta({ capas: [{ n: 4, capa: "Cuerpo", ops, lineas: [{ cantidad: "1", texto: "X" }, { cantidad: "2", texto: "Y" }] }] });
-    expect(una("Verter + Mezclar")).toEqual(["4 Cuerpo: 1 X · mezclar", "2 Y"]);
-    expect(una("Texturizar")).toEqual(["4 Cuerpo: 1 X · texturizar", "2 Y"]);
-    expect(una("Extraer + Verter")).toEqual(["4 Cuerpo: 1 X", "2 Y"]);
+    expect(una("Verter + Mezclar")).toEqual(["4 Cuerpo: 2 Y", "1 X · mezclar"]);
+    expect(una("Texturizar")).toEqual(["4 Cuerpo: 2 Y", "1 X · texturizar"]);
+    expect(una("Extraer + Verter")).toEqual(["4 Cuerpo: 2 Y", "1 X"]);
     expect(seLicua({ capas: [{ n: 3, capa: "Hielo", lineas: [], grupo: "Licuar · hasta que no queden trozos" }] })).toBe(true);
     expect(seLicua({ capas: [{ n: 3, capa: "Hielo", lineas: [] }] })).toBe(false);
+  });
+
+  it("reads like the cup: hot drinks with milk keep the espresso at the bottom", () => {
+    const r = (name: string, qty: number, unit: string) => ({ name, qty, unit, note: null });
+    expect(corta({ capas: capasDesdeReceta([r("Leche entera Gran Vía", 250, "ml"), r("Cafe Okana", 18, "g")]) })).toEqual(["4 Cuerpo: 250 ml Leche · texturizar", "5 Protagonista: Espresso doble"]);
+  });
+
+  it("a flavour asked for goes in the Fondo, over what is already there", () => {
+    const extras = [{ cantidad: "20 ml", nombre: "Syrup de vainilla Monin" }];
+    const cuerpo = { n: 4, capa: "Cuerpo", lineas: [{ cantidad: "150 ml", texto: "Leche" }] };
+    expect(corta({ capas: [{ n: 2, capa: "Fondo", lineas: [{ cantidad: "20 g", texto: "Leche condensada" }] }, cuerpo], extras })).toEqual(["4 Cuerpo: 150 ml Leche", "2 Fondo: 2 pumps Syrup de vainilla", "20 g Leche condensada"]);
+    expect(corta({ capas: [cuerpo], extras })).toEqual(["4 Cuerpo: 150 ml Leche", "2 Fondo: 2 pumps Syrup de vainilla"]);
   });
 
   it("free text: its amount in the column, and «Solo con» only for who asked", () => {
     const capas = [{ n: 5, capa: "Protagonista", lineas: [{ texto: "Agua caliente 20 ml" }] }, { n: 7, capa: "Decoración", lineas: [{ texto: "Solo con «Caramelo»: hilo de caramelo" }] }];
     expect(corta({ capas })).toEqual(["5 Protagonista: 20 ml Agua caliente"]);
-    expect(corta({ capas }, ["Caramelo"])).toEqual(["5 Protagonista: 20 ml Agua caliente", "7 Decoración: Hilo de caramelo"]);
+    expect(corta({ capas }, ["Caramelo"])).toEqual(["7 Decoración: Hilo de caramelo", "5 Protagonista: 20 ml Agua caliente"]);
   });
 
   it("the preparation of an option still prints", () => {

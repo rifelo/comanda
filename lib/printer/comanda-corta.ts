@@ -6,7 +6,7 @@ import type { ComandaBebida, ComandaProporcion } from "./tirillas";
  * no cup, labels, lid or straw, no obvious operations, no brands, no prep notes, no
  * default options. What stays is what the order decides and the amounts,
  * each with its numbered layer (2 Fondo, 3 Hielo, 4 Cuerpo…; the owner asked
- * to keep them), in the order they go in the cup. The full recipe is on the
+ * to keep them), drawn like the cup: read from the bottom up. The full recipe is on the
  * recipe sheet of the POS (hold the product).
  */
 
@@ -64,7 +64,23 @@ const accionClave = (ops = ""): string | undefined =>
   ops.split(" + ").filter((x) => ACCIONES_CLAVE.includes(x)).join(" y ").toLowerCase() || undefined;
 export const seLicua = (r: Pick<RecetaInfo, "capas">): boolean => !!r.capas?.some((c) => /^licuar\b/i.test(c.grupo ?? ""));
 
-/** The amounts of one drink, one per line, in pouring order. */
+/**
+ * Pouring order → the cup as it looks (owner, 26-dic-2026): what goes in first
+ * is at the bottom, inside a layer too. The layer's name stays on its top line.
+ */
+export function comoEnElVaso(lineas: readonly ComandaProporcion[]): ComandaProporcion[] {
+  const capas: ComandaProporcion[][] = [];
+  for (const l of lineas) {
+    if (l.capa || !capas.length) capas.push([l]);
+    else capas[capas.length - 1].push(l);
+  }
+  return capas.reverse().flatMap((ls) => {
+    const capa = ls[0].capa;
+    return [...ls].reverse().map((l, i) => ({ ...l, capa: i === 0 ? capa : undefined }));
+  });
+}
+
+/** The amounts of one drink, one per line, from the top of the cup to the bottom. */
 export function ingredientesDeBarra(r: Pick<RecetaInfo, "capas" | "extras" | "proporciones">, mods: readonly string[] = []): ComandaProporcion[] {
   if (!r.capas) return (r.proporciones ?? []).map((p) => deBarra({ cantidad: p.cantidad, nombre: nombreDeBarra(p.nombre) }));
   const out: ComandaProporcion[] = [];
@@ -97,8 +113,18 @@ export function ingredientesDeBarra(r: Pick<RecetaInfo, "capas" | "extras" | "pr
       out[desde] = { ...out[desde], capa: { n: c.n, nombre: c.capa }, ...(accion ? { nota: accion } : {}) };
     }
   }
-  for (const x of r.extras ?? []) out.push({ cantidad: x.cantidad, nombre: nombreDeBarra(x.nombre) });
-  return out.map(deBarra);
+  for (const x of r.extras ?? []) {
+    const linea = { cantidad: x.cantidad, nombre: nombreDeBarra(x.nombre) };
+    if (!/^(syrup|sirope|jarabe)\b/i.test(linea.nombre)) { out.push(linea); continue; }
+    // A flavour asked for goes with the Fondo, where the house puts its syrups.
+    const fondo = out.findIndex((l) => l.capa?.n === 2);
+    if (fondo < 0) out.unshift({ ...linea, capa: { n: 2, nombre: "Fondo" } });
+    else {
+      const sigue = out.findIndex((l, i) => i > fondo && l.capa);
+      out.splice(sigue < 0 ? out.length : sigue, 0, linea);
+    }
+  }
+  return comoEnElVaso(out.map(deBarra));
 }
 
 /** The same drink made the same way prints once: «3× Tinto», with everyone it is for. */

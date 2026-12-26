@@ -106,7 +106,7 @@ export interface ComandaBebida {
   modificadores: string[];
   /** Para quién es, cuando el pedido trae varias personas. */
   cliente?: string;
-  /** Ingredients with amounts, in pouring order. The heart of the comanda. */
+  /** Ingredients with amounts, from the top of the cup to the bottom. The heart of the comanda. */
   proporciones?: ComandaProporcion[];
   /** Only when the recipe has no ingredient lines: the written steps. */
   pasos: ComandaPaso[];
