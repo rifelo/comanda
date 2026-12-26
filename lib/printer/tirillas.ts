@@ -78,6 +78,10 @@ export interface ComandaProporcion {
   cantidad: string;
   /** «Café», «Leche entera». */
   nombre: string;
+  /** «2 Fondo»: on the first ingredient of each layer. */
+  capa?: { n: number; nombre: string };
+  /** In bold: the name says how much («Espresso doble»). */
+  fuerte?: boolean;
   /** «Espresso doble», «Cold foam» (small, after the name). */
   nota?: string;
 }
@@ -102,16 +106,10 @@ export interface ComandaBebida {
   modificadores: string[];
   /** Para quién es, cuando el pedido trae varias personas. */
   cliente?: string;
-  /** Ingredients with amounts, in recipe order. The heart of the comanda. */
+  /** Ingredients with amounts, from the top of the cup to the bottom. The heart of the comanda. */
   proporciones?: ComandaProporcion[];
-  /** «Vaso 12 oz doble pared · Tapa domo». */
-  envase?: string;
   /** Only when the recipe has no ingredient lines: the written steps. */
   pasos: ComandaPaso[];
-  /** Ficha técnica por capas (0087): replaces the ingredient table when the drink has it. */
-  capas?: ComandaCapa[];
-  /** What the options add that the layers don't show («+20 ml Syrup de vainilla»). */
-  extras?: ComandaProporcion[];
 }
 
 export interface ComandaOtro {
@@ -126,7 +124,6 @@ export interface ComandaData {
   pedido: string;
   hora: string;
   cliente?: string;
-  barista?: string;
   bebidas: ComandaBebida[];
   /** Postres, salados y botellas: se listan sin receta para cuadrar el pedido. */
   otros?: ComandaOtro[];
@@ -136,6 +133,8 @@ export interface ComandaData {
   /** «Pendiente de pago» / «Transferencia por verificar». */
   estado?: string;
   copia?: boolean;
+  /** Pedido editado: qué cambió («+ 1× Latte frío», «− 1× Tinto»). */
+  cambios?: string[];
 }
 
 // ── formato (determinista: sin diferencias de ICU entre equipos) ──
@@ -304,22 +303,23 @@ export function renderPrecuentaHtml(d: PrecuentaData, papel: Papel = "80"): stri
 
 // ── comanda de barra ────────────────────────────────────────────
 /**
- * Long names wrap to a second line (never «…»): the name is how the order is
- * called out. Made to be read in a second from arm's length at the bar (owner, 1-nov-2026:
- * «simpler, bigger text, understand the proportions faster»): big order
- * number and name, then per drink its options as black chips and the
- * ingredient amounts in large type, one per line. No prep sentences (they are
- * on the recipe sheet in the POS), no illustration.
+ * Read in a second from arm's length, order after order (owner, 1-nov and
+ * 26-dic-2026): the number, the name, and per drink its options as black
+ * chips and its amounts in large type. Nothing that is the same on every
+ * comanda (lib/printer/comanda-corta). Long names wrap, never «…».
  */
 export function renderComandaBarraHtml(d: ComandaData, papel: Papel = "80"): string {
   const o: string[] = [];
-  // Cabecera: número grande, hora; Pa' nombre; barista.
-  o.push(`<div class="row" style="padding-top:3px"><span class="nority" style="font-size:11px;line-height:12px;letter-spacing:.5px">Comanda${d.copia ? " · copia" : ""}</span><span class="b" style="font-size:13px;line-height:14px">${esc(d.hora)}</span></div>`);
-  o.push(`<div class="dela" style="font-size:34px;line-height:36px;margin-top:2px">${esc(d.pedido)}</div>`);
+  o.push(`<div class="row" style="padding-top:3px"><span class="dela" style="font-size:34px;line-height:36px">${esc(d.pedido)}</span><span class="b nowrap" style="font-size:13px;line-height:14px">${esc(d.hora)}</span></div>`);
   if (d.cliente?.trim()) o.push(`<div class="dela" style="font-size:20px;line-height:23px;overflow-wrap:anywhere">Pa' ${esc(d.cliente.trim())}</div>`);
-  if (d.barista) o.push(`<div style="font-size:12px;line-height:14px;margin-top:1px">Prepara: <span class="b">${esc(d.barista)}</span></div>`);
-  if (d.avisos?.length || d.estado) {
-    o.push(`<div style="margin-top:5px">${(d.avisos ?? []).map((a) => `<span class="chip inv big">${esc(a)}</span>`).join("")}${d.estado ? `<span class="chip big">${esc(d.estado)}</span>` : ""}</div>`);
+  // Pedido editado: lo que cambió va antes que todo; el resto quizá ya está hecho.
+  if (d.cambios?.length) {
+    o.push(`<div style="margin-top:5px;border:3px solid ${INK};padding:4px 6px 5px"><div class="dela" style="font-size:17px;line-height:20px">Cambió el pedido</div>`);
+    for (const c of d.cambios) o.push(`<div class="b" style="font-size:16px;line-height:19px;margin-top:3px;overflow-wrap:anywhere">${esc(c)}</div>`);
+    o.push(`<div style="font-size:11px;line-height:13px;margin-top:4px">Esta comanda reemplaza la anterior.</div></div>`);
+  }
+  if (d.avisos?.length || d.estado || d.copia) {
+    o.push(`<div style="margin-top:5px">${d.copia ? `<span class="chip big">Copia</span>` : ""}${(d.avisos ?? []).map((a) => `<span class="chip inv big">${esc(a)}</span>`).join("")}${d.estado ? `<span class="chip big">${esc(d.estado)}</span>` : ""}</div>`);
   }
   if (d.nota?.trim()) {
     o.push(`<div style="margin-top:5px;border:2px solid ${INK};padding:4px 6px;font-size:15px;line-height:18px;font-weight:700;white-space:pre-line">${esc(d.nota.trim())}</div>`);
@@ -332,34 +332,12 @@ export function renderComandaBarraHtml(d: ComandaData, papel: Papel = "80"): str
     o.push(`<span class="dela" style="font-size:18px;line-height:21px">${esc(b.nombre)}</span></div>`);
     if (b.cliente) o.push(`<div style="font-size:13px;line-height:16px;margin-top:2px">Pa' <span class="b">${esc(b.cliente)}</span></div>`);
     if (b.modificadores.length) o.push(`<div style="margin-top:4px">${b.modificadores.map((x) => `<span class="chip inv big">${esc(x)}</span>`).join("")}</div>`);
-    if (b.capas?.length) {
-      let grupo: string | undefined;
-      o.push(`<div style="margin-top:4px;display:flex;flex-direction:column;gap:3px">`);
-      for (const c of b.capas) {
-        if (c.grupo !== grupo) {
-          if (grupo) o.push(`</div>`);
-          grupo = c.grupo;
-          if (grupo) o.push(`<div style="border:2px solid ${INK};padding:2px 5px;display:flex;flex-direction:column;gap:3px"><div class="nority" style="font-size:12px;line-height:14px">${esc(grupo)}</div>`);
-        }
-        o.push(`<div style="display:flex;gap:6px;align-items:baseline">`);
-        o.push(`<span class="dela" style="font-size:14px;line-height:16px;width:12px;flex-shrink:0;text-align:right">${c.n}</span><div style="flex:1;min-width:0">`);
-        o.push(`<div style="font-size:14px;line-height:17px"><span class="b">${esc(c.capa)}</span>${c.ops ? `<span style="font-size:11px"> · ${esc(c.ops)}</span>` : ""}</div>`);
-        for (const l of c.lineas) {
-          o.push(`<div style="font-size:14px;line-height:17px;font-weight:400">${l.cantidad ? `<span class="b">${esc(l.cantidad)}</span> ` : ""}${esc(l.texto)}</div>`);
-        }
-        if (c.nota) o.push(`<div style="font-size:11px;line-height:13px">${esc(c.nota)}</div>`);
-        o.push(`</div></div>`);
-      }
-      if (grupo) o.push(`</div>`);
-      o.push(`</div>`);
-      if (b.extras?.length) {
-        o.push(`<div style="margin-top:3px;font-size:13px;line-height:16px">${b.extras.map((x) => `+ <span class="b">${esc(x.cantidad)}</span> ${esc(x.nombre)}${x.nota ? ` · ${esc(x.nota)}` : ""}`).join("<br>")}</div>`);
-      }
-    } else if (b.proporciones?.length) {
+    if (b.proporciones?.length) {
       o.push(`<table style="margin-top:4px;border-collapse:collapse;width:100%">`);
+      const conCapas = b.proporciones.some((p) => p.capa);
       for (const p of b.proporciones) {
-        o.push(`<tr><td class="b" style="font-size:18px;line-height:22px;white-space:nowrap;text-align:right;padding:1px 8px 1px 0;width:1%;vertical-align:baseline">${esc(p.cantidad)}</td>`);
-        o.push(`<td style="font-size:15px;line-height:18px;font-weight:400;vertical-align:baseline;padding:1px 0">${esc(p.nombre)}${p.nota ? `<span style="font-size:11px;font-weight:300"> · ${esc(p.nota)}</span>` : ""}</td></tr>`);
+        o.push(`<tr>${conCapas ? `<td style="white-space:nowrap;padding:0 6px 0 0;width:97px;vertical-align:baseline;font-size:12px;line-height:21px">${p.capa ? `<span class="dela" style="font-size:13px">${p.capa.n}</span> <span class="b">${esc(p.capa.nombre)}</span>` : ""}</td>` : ""}${p.cantidad ? `<td class="b" style="font-size:18px;line-height:21px;white-space:nowrap;text-align:left;padding:0 6px 0 0;width:1%;vertical-align:baseline">${esc(p.cantidad)}</td>` : ""}`);
+        o.push(`<td${p.cantidad ? "" : ` colspan="2"`} style="font-size:${p.fuerte ? "16" : "15"}px;line-height:${p.fuerte ? "21" : "18"}px;font-weight:${p.fuerte ? "700" : "400"};vertical-align:baseline;padding:0">${esc(p.nombre)}${p.nota ? ` <span class="b" style="font-size:13px;white-space:nowrap">· ${esc(p.nota)}</span>` : ""}</td></tr>`);
       }
       o.push(`</table>`);
     } else if (b.pasos.length) {
@@ -369,19 +347,16 @@ export function renderComandaBarraHtml(d: ComandaData, papel: Papel = "80"): str
     } else {
       o.push(`<div style="margin-top:4px;font-size:12px;line-height:15px">Sin receta en el catálogo.</div>`);
     }
-    if (b.envase) o.push(`<div style="margin-top:3px;font-size:12px;line-height:15px">${esc(b.envase)}</div>`);
   }
 
   // Comida y botellas: sin receta, solo para cuadrar el pedido.
   if (d.otros?.length) {
     o.push(`<div class="cut2" style="margin-top:8px"></div>`);
-    o.push(`<div class="nority" style="margin-top:6px;font-size:11px;line-height:12px;letter-spacing:.5px">También en el pedido</div>`);
     for (const x of d.otros) {
       const extra = [x.modificadores.join(" · "), x.cliente ? `Pa' ${x.cliente}` : ""].filter(Boolean).join(" · ");
       o.push(`<div style="margin-top:3px;font-size:15px;line-height:18px"><span class="b">${x.cantidad}× ${esc(x.nombre)}</span>${extra ? `<span style="font-size:12px"> · ${esc(extra)}</span>` : ""}</div>`);
     }
   }
   o.push(`<div class="cut2" style="margin-top:8px"></div>`);
-  o.push(`<div style="margin-top:4px;text-align:center;font-size:9px;line-height:11px">Uso interno · no entregar al cliente</div>`);
   return page(`Comanda ${d.pedido}`, o.join(""), papel);
 }

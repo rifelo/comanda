@@ -1,3 +1,4 @@
+import { ingredientesDeBarra, juntarIguales, opcionesDeBarra, seLicua } from "./comanda-corta";
 import { z } from "zod";
 import type { PosMenuItem, PosModGroup } from "@/lib/pos/types";
 import {
@@ -74,6 +75,8 @@ export const TicketDocSchema = z.object({
   porVerificar: z.boolean().optional(),
   /** Printed again (from Pedidos or the receipt screen). */
   copia: z.boolean().optional(),
+  /** Comanda of an edited order: what changed, in words (lib/printer/cambios). */
+  cambios: z.array(text(200)).max(40).optional(),
 });
 export type TicketDoc = z.infer<typeof TicketDocSchema>;
 
@@ -136,6 +139,13 @@ export interface OpcionReceta {
   prep?: string;
 }
 
+/** Water isn't inventory: its amount lives in an ingredient's note («Se disuelve en 30 ml de agua caliente»). */
+const AGUA_EN_NOTA = /(\d+) ml de agua (caliente|fr[ií]a)/i;
+/** «30 g diluidos… + 5 g espolvoreados al final»: the second part goes on top. */
+const ESPOLVOREADO_EN_NOTA = /^(\d+) g\b.*\+\s*(\d+) g espolvoread/i;
+/** «Agua 210 ml (16 oz: 280 ml)»: an option that only adds water (jugos «En agua»). */
+const OPCION_AGUA = /^agua (\d+ ml)(?: \(16 oz: (\d+ ml)\))?$/i;
+
 /** An option that is a foam of its own (Cold foam, Cold foam de matcha): its lines stay apart, in Espuma. */
 const ES_FOAM = /foam|espuma/i;
 
@@ -159,7 +169,9 @@ export function conOpciones(
           was.name = x.name;
           was.unit = x.unit;
           was.qty *= x.qty;
-          was.note = [was.note, o.opcion].filter(Boolean).join(" · ");
+          // The water in the note grows with its ingredient (16 oz).
+          const nota = was.note?.replace(AGUA_EN_NOTA, (_, ml: string, temp: string) => `${Math.round(Number(ml) * x.qty)} ml de agua ${temp}`);
+          was.note = [nota, o.opcion].filter(Boolean).join(" · ");
         }
         continue;
       }
@@ -213,6 +225,8 @@ export function capasDe(bloques: NonNullable<PosMenuItem["capas"]>, opciones: re
           const texto = sw ? `${limpio(sw.name)} · ${sw.opcion}` : l.texto;
           const t16 = l.t16.replace(/\s*\(× [\d,]+\)$/, "");
           // A swapped container (vaso 12 → 16) shows its new name as the text.
+          // «Agua caliente 20 ml» with «27 ml»: same line, new amount.
+          if (es16 && !l.t12 && /^[\d,]+ (ml|g)$/.test(t16)) return { texto: l.texto.replace(/[\d,]+ (ml|g)$/, t16) };
           if (es16 && t16 && !l.t12) return { texto: t16 };
           if (es16 && t16 && /^[\d,]+\s/.test(t16)) return { cantidad: t16, texto };
           if (es16 && t16) return { texto: t16 };
@@ -228,25 +242,25 @@ export function capasDe(bloques: NonNullable<PosMenuItem["capas"]>, opciones: re
 /**
  * Hot drinks with milk are the one exception to bottom-up (owner, 2026-11-16):
  * the milk is texturized first, but in the cup the espresso (5) goes before
- * the texturized milk (4, which brings the foam with it). A layer list with no
- * Hielo (and no blender box) whose Cuerpo is leche prints 5 before 4.
+ * the texturized milk (3, which brings the foam with it). A layer list with no
+ * Hielo (and no blender box) whose Cuerpo is leche prints 5 before 3.
  */
 export function espressoAntesDeLaLeche<T extends { n: number; lineas: ReadonlyArray<{ texto: string }>; grupo?: string }>(capas: T[]): T[] {
   // Cold (Hielo) or blended (a Licuar box) drinks keep bottom-up.
-  if (capas.some((c) => c.n === 3 || c.grupo)) return capas;
-  const i4 = capas.findIndex((c) => c.n === 4);
+  if (capas.some((c) => c.n === 4 || c.grupo)) return capas;
+  const iCuerpo = capas.findIndex((c) => c.n === 3);
   const i5 = capas.findIndex((c) => c.n === 5);
-  if (i4 < 0 || i5 < 0 || i5 < i4) return capas;
-  if (!capas[i4].lineas.some((l) => /leche/i.test(l.texto))) return capas;
+  if (iCuerpo < 0 || i5 < 0 || i5 < iCuerpo) return capas;
+  if (!capas[iCuerpo].lineas.some((l) => /leche/i.test(l.texto))) return capas;
   const out = capas.slice();
   const [cinco] = out.splice(i5, 1);
-  out.splice(i4, 0, cinco);
+  out.splice(iCuerpo, 0, cinco);
   return out;
 }
 
 /** The 8 layers in order (number, name), for drinks whose recipe has no ficha yet. */
 const CAPAS_COMANDA = [
-  [1, "Vaso"], [2, "Fondo"], [3, "Hielo"], [4, "Cuerpo"], [5, "Protagonista"], [6, "Espuma"], [7, "Decoración"], [8, "Cierre"],
+  [1, "Vaso"], [2, "Fondo"], [3, "Cuerpo"], [4, "Hielo"], [5, "Protagonista"], [6, "Espuma"], [7, "Decoración"], [8, "Cierre"],
 ] as const;
 /**
  * Which layer a recipe line belongs to, by its name. Checked in this order:
@@ -256,11 +270,11 @@ export function capaDeInsumo(name: string): number {
   const n = name.toLowerCase();
   if (/\bvaso\b|etiqueta|botella 330/.test(n)) return 1;
   if (/\btapa\b|pitillo|palito|panela|domo|servilleta|portavaso|aislador|protector de calor/.test(n)) return 8;
-  if (/^hielo/.test(n)) return 3;
+  if (/^hielo/.test(n)) return 4;
   if (/rich|crema para batir|whip|cápsula|chantilly/.test(n)) return 6;
   if (/salsa de|canela|cacao|jugo de limón/.test(n)) return 7;
   if (/condensada|syrup|jarabe|azúcar|esencia|chocolate/.test(n)) return 2;
-  if (/leche|\bagua\b|soda|ginger|tónica|canada dry/.test(n)) return 4;
+  if (/leche|\bagua\b|soda|bretaña|ginger|tónica|canada dry/.test(n)) return 3;
   return 5;
 }
 
@@ -280,16 +294,29 @@ export function capasDesdeReceta(lineas: PosMenuItem["recipe"], opciones: readon
   const licuada = lineas.some((r) => /pulpa|base malteada|leche en polvo/i.test(r.name));
   const caliente = !lineas.some((r) => /^hielo/i.test(r.name));
   for (const r of lineas) {
-    const n = ES_FOAM.test(r.note ?? "") ? 6 : capaDeInsumo(r.name);
+    // The Dalgona's sugar is whipped with the coffee, not poured at the bottom.
+    const n = ES_FOAM.test(r.note ?? "") ? 6 : /crema batida/i.test(r.note ?? "") ? 5 : capaDeInsumo(r.name);
     const unit = /^(und|unidad|unidades|etiqueta|sobre)$/i.test(r.unit) ? "" : r.unit;
     const nota = n !== 1 && r.note?.trim() && !/^nombre, qr/i.test(r.note.trim()) ? ` · ${r.note.trim()}` : "";
-    const arr = por.get(n) ?? [];
-    arr.push({ cantidad: `${cantidad(r.qty)}${unit ? ` ${unit}` : ""}`, texto: `${limpio(r.name)}${nota}` });
-    por.set(n, arr);
+    const pon = (capa: number, cant: string, texto: string) => por.set(capa, [...(por.get(capa) ?? []), { cantidad: cant, texto }]);
+    const enDos = ESPOLVOREADO_EN_NOTA.exec(r.note ?? "");
+    if (enDos && Number(enDos[1]) + Number(enDos[2]) === r.qty) {
+      pon(n, `${enDos[1]} g`, limpio(r.name));
+      pon(7, `${enDos[2]} g`, `${limpio(r.name)} espolvoreado`);
+    } else pon(n, `${cantidad(r.qty)}${unit ? ` ${unit}` : ""}`, `${limpio(r.name)}${nota}`);
+    const agua = AGUA_EN_NOTA.exec(r.note ?? "");
+    // Hot water dissolves its ingredient; cold water is the body of the drink.
+    if (agua) pon(/caliente/i.test(agua[2]) ? n : 3, `${agua[1]} ml`, `Agua ${agua[2].toLowerCase()}`);
+  }
+  for (const o of opciones) {
+    const agua = OPCION_AGUA.exec(o.prep?.trim() ?? "");
+    if (!agua) continue;
+    const ml = (opciones.some((x) => ES_16.test(x.opcion.trim())) && agua[2]) || agua[1];
+    por.set(3, [...(por.get(3) ?? []), { cantidad: ml, texto: "Agua" }]);
   }
   const ops: Record<number, string> = {
-    1: "Pegar", 2: "Verter", 3: "Verter",
-    4: caliente && (por.get(4) ?? []).some((l) => /leche/i.test(l.texto)) ? "Texturizar" : "Verter",
+    1: "Pegar", 2: "Verter", 4: "Verter",
+    3: caliente && (por.get(3) ?? []).some((l) => /leche/i.test(l.texto)) ? "Texturizar" : "Verter",
     5: (por.get(5) ?? []).some((l) => /caf[eé] okana|espresso/i.test(l.texto)) ? "Extraer + Verter" : licuada ? "Agregar" : "Disolver + Verter",
     6: "Batir", 7: "Decorar", 8: "Tapar + Servir",
   };
@@ -302,7 +329,7 @@ export function capasDesdeReceta(lineas: PosMenuItem["recipe"], opciones: readon
   }
   // Condensada al fondo: the cuerpo gets mixed a little with it so the
   // flavours come together (owner, 16-dic-2026).
-  const cuerpo = out.find((c) => c.n === 4 && !c.grupo);
+  const cuerpo = out.find((c) => c.n === 3 && !c.grupo);
   if (cuerpo && (por.get(2) ?? []).some((l) => /condensada/i.test(l.texto))) {
     cuerpo.ops = `${cuerpo.ops} + Mezclar`;
     cuerpo.nota = [cuerpo.nota, "Mezclar un poco con el fondo (cuchara mezcladora) para integrar los sabores"].filter(Boolean).join(" · ");
@@ -426,7 +453,7 @@ export function toComandaBarra(d: TicketDoc, opts: { logo?: string | null; recet
   for (const l of d.lines) {
     const r = l.sku ? opts.recetas?.(l.sku, l.mods) ?? null : null;
     const cliente = several && l.customer?.trim() ? l.customer.trim() : undefined;
-    if (r?.bebida) bebidas.push({ nombre: l.name, cantidad: l.qty, modificadores: l.mods, cliente, proporciones: r.proporciones, envase: r.envase, pasos: r.pasos, ...(r.capas ? { capas: r.capas } : {}), ...(r.extras ? { extras: r.extras } : {}) });
+    if (r?.bebida) bebidas.push({ nombre: l.name, cantidad: l.qty, modificadores: [...opcionesDeBarra(l.mods), ...(seLicua(r) ? ["Licuar"] : [])], cliente, proporciones: ingredientesDeBarra(r, l.mods), pasos: r.pasos });
     else otros.push({ nombre: l.name, cantidad: l.qty, modificadores: l.mods, cliente });
   }
   const avisos: string[] = [];
@@ -439,13 +466,13 @@ export function toComandaBarra(d: TicketDoc, opts: { logo?: string | null; recet
     pedido: pedido(d.folio),
     hora: hora12(d.at),
     cliente: d.customer,
-    barista: d.barista,
-    bebidas,
+    bebidas: juntarIguales(bebidas),
     otros,
     avisos,
     nota: d.note,
     estado: d.pendiente ? (d.porVerificar ? "Transferencia por verificar" : "Pendiente de pago") : undefined,
     copia: d.copia,
+    cambios: d.cambios,
   };
 }
 

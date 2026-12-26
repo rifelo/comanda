@@ -19,8 +19,8 @@ import { modLabels } from "@/lib/pos/detalle";
 import { pasoWa, textoDomicilio, type PasoWa } from "@/lib/whatsapp/flujo";
 import { enlaceWhatsapp, mensajeDomiciliario } from "@/lib/pos/domiciliarios";
 import { useTicketPrinter } from "@/lib/printer/tickets";
-import { chargePending, marcarEntregada, printLabelFor, printTicketFor, refreshPendientes, usePos } from "../pos-store";
-import { aplicarCambioWhatsapp, descartarCambioWhatsapp, marcarEnCaminoWhatsapp, marcarListoWhatsapp } from "../actions";
+import { agregarCambioWhatsapp, chargePending, marcarEntregada, printLabelFor, printTicketFor, refreshPendientes, usePos } from "../pos-store";
+import { descartarCambioWhatsapp, marcarEnCaminoWhatsapp, marcarListoWhatsapp } from "../actions";
 import { ConversacionWa } from "./conversacion-wa";
 import { guard, methodWord, money, orderName } from "./ordenes";
 
@@ -170,7 +170,7 @@ export function CambioWa({ o }: { o: PosOrder }) {
       {pagado && <p className="wa-cambio-nota">Ya está pagado: cobra lo nuevo como un pedido aparte.</p>}
       <div className="wa-cambio-acts">
         {!pagado && (
-          <button type="button" className="btn ok sm" disabled={busy} onClick={() => void correr(() => aplicarCambioWhatsapp({ ordenId: o.id }))}>
+          <button type="button" className="btn ok sm" disabled={busy} onClick={() => void correr(() => agregarCambioWhatsapp(o))}>
             Agregar al pedido
           </button>
         )}
