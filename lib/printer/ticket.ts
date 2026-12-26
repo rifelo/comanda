@@ -273,7 +273,7 @@ export function capaDeInsumo(name: string): number {
   if (/^hielo/.test(n)) return 4;
   if (/rich|crema para batir|whip|cápsula|chantilly/.test(n)) return 6;
   if (/salsa de|canela|cacao|jugo de limón/.test(n)) return 7;
-  if (/condensada|syrup|jarabe|azúcar|esencia|chocolate/.test(n)) return 2;
+  if (/condensada|syrup|sirope|jarabe|azúcar|esencia|chocolate/.test(n)) return 2;
   if (/leche|\bagua\b|soda|bretaña|ginger|tónica|canada dry/.test(n)) return 3;
   return 5;
 }
@@ -287,6 +287,13 @@ export function capaDeInsumo(name: string): number {
 /** «a\nb\nc» → «a → b → c», for a one-line nota on the comanda. */
 function pasosEnLinea(prep: string): string {
   return prep.split(/\n+/).map((s) => s.replace(/^\s*\d+[.)]\s*/, "").trim()).filter(Boolean).join(" → ");
+}
+
+/** Sodas are stocked by the bottle but poured by ml: «0,5 Bretaña» → «120 ml Bretaña». */
+const ML_POR_ENVASE: ReadonlyArray<[RegExp, number]> = [[/bretaña/i, 240], [/canada dry/i, 400]];
+function mlDeSoda(name: string, qty: number): string | null {
+  const envase = Number.isInteger(qty) ? undefined : ML_POR_ENVASE.find(([re]) => re.test(name));
+  return envase ? `${Math.round((qty * envase[1]) / 5) * 5} ml` : null;
 }
 
 export function capasDesdeReceta(lineas: PosMenuItem["recipe"], opciones: readonly OpcionReceta[] = []): ComandaCapa[] {
@@ -303,7 +310,7 @@ export function capasDesdeReceta(lineas: PosMenuItem["recipe"], opciones: readon
     if (enDos && Number(enDos[1]) + Number(enDos[2]) === r.qty) {
       pon(n, `${enDos[1]} g`, limpio(r.name));
       pon(7, `${enDos[2]} g`, `${limpio(r.name)} espolvoreado`);
-    } else pon(n, `${cantidad(r.qty)}${unit ? ` ${unit}` : ""}`, `${limpio(r.name)}${nota}`);
+    } else pon(n, (!unit && mlDeSoda(r.name, r.qty)) || `${cantidad(r.qty)}${unit ? ` ${unit}` : ""}`, `${limpio(r.name)}${nota}`);
     const agua = AGUA_EN_NOTA.exec(r.note ?? "");
     // Hot water dissolves its ingredient; cold water is the body of the drink.
     if (agua) pon(/caliente/i.test(agua[2]) ? n : 3, `${agua[1]} ml`, `Agua ${agua[2].toLowerCase()}`);

@@ -52,7 +52,9 @@ export function comoEspresso(p: ComandaProporcion): ComandaProporcion {
   const nombre = /^(caf[eé]|espresso( sencillo| doble)?)$/i.test(p.nombre) ? ESPRESSO[p.cantidad] : undefined;
   return nombre ? { ...p, cantidad: "", nombre, fuerte: true } : p;
 }
-const deBarra = (p: ComandaProporcion) => comoEspresso(enPumps(p));
+/** Stock counts half a lime per drink (2 tapitas each); the cup always gets one. */
+const unaTapita = (p: ComandaProporcion): ComandaProporcion => (p.nombre === "tapita de limón" ? { ...p, cantidad: "1" } : p);
+const deBarra = (p: ComandaProporcion) => unaTapita(comoEspresso(enPumps(p)));
 
 /**
  * The only operations worth printing (owner, 26-dic-2026): skipping one spoils

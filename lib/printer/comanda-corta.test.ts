@@ -34,6 +34,16 @@ describe("comanda corta", () => {
     for (const texto of ["Hielo en cubos hasta ⅔ del vaso", "⅔ del vaso"]) expect(corta({ capas: [{ n: 4, capa: "Hielo", lineas: [{ texto }] }] })).toEqual(["4 Hielo: 2/3 del vaso"]);
   });
 
+  it("sodas in ml, one tapita however much lime the stock counts, syrup at the bottom", () => {
+    const r = (name: string, qty: number, unit: string, note: string | null = null) => ({ name, qty, unit, note });
+    const tinto = (soda: number) => corta({ capas: capasDesdeReceta([
+      r("Hielo", 80, "g"), r("Friopak Bretaña", soda, "und", "Antes del hielo"), r("Sirope de tamarindo Bubbols", 60, "ml"), r("Cafe Okana", 18, "g"), r("Limones", 0.5, "und", "1 tapita, al final"),
+    ]) });
+    expect(tinto(0.5)).toEqual(["5 Protagonista: 1 tapita de limón", "Espresso doble", "4 Hielo: 80 g", "3 Cuerpo: 120 ml Bretaña", "2 Fondo: 60 ml Sirope de tamarindo"]);
+    expect(tinto(0.665)).toContain("3 Cuerpo: 160 ml Bretaña");
+    expect(corta({ capas: capasDesdeReceta([r("Canada Dry Ginger Ale (botella 400 ml)", 0.45, "und")]) })).toEqual(["3 Cuerpo: 180 ml Canada Dry Ginger Ale"]);
+  });
+
   it("syrups with a pump go in pumps of 10 ml; the rest stays in ml", () => {
     const p = (cantidad: string, nombre: string) => enPumps({ cantidad, nombre }).cantidad;
     expect(p("20 ml", "Syrup de caramelo")).toBe("2 pumps");
