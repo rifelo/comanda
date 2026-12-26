@@ -210,7 +210,7 @@ describe("comanda con ficha por capas", () => {
       { recetas: () => r },
     );
     expect(html).toMatch(/>200 ml<\/td><td[^>]*>Leche deslactosada<\/td>/);
-    expect(html).toMatch(/>20 ml<\/td><td[^>]*>Syrup de vainilla<\/td>/);
+    expect(html).toMatch(/>2 pumps<\/td><td[^>]*>Syrup de vainilla<\/td>/);
   });
 });
 

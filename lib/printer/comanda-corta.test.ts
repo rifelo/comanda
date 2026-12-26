@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ingredientesDeBarra, juntarIguales, nombreDeBarra, opcionesDeBarra } from "./comanda-corta";
+import { enPumps, ingredientesDeBarra, juntarIguales, nombreDeBarra, opcionesDeBarra } from "./comanda-corta";
 import { capasDesdeReceta } from "./ticket";
 
 const corta = (r: Parameters<typeof ingredientesDeBarra>[0], mods?: string[]) => ingredientesDeBarra(r, mods).map((x) => `${x.capa ? `${x.capa.n} ${x.capa.nombre}: ` : ""}${`${x.cantidad} ${x.nombre}`.trim()}`);
@@ -32,6 +32,16 @@ describe("comanda corta", () => {
     const capas = capasDesdeReceta([{ name: "Hielo", qty: 50, unit: "g", note: "Primero, en la licuadora" }, { name: "Pulpa de mora", qty: 1, unit: "und", note: null }, { name: "Cafe Okana", qty: 18, unit: "g", note: null }]);
     expect(corta({ capas })).toEqual(["3 Hielo: 50 g", "5 Protagonista: 1 Pulpa de mora", "18 g Café"]);
     for (const texto of ["Hielo en cubos hasta ⅔ del vaso", "⅔ del vaso"]) expect(corta({ capas: [{ n: 3, capa: "Hielo", lineas: [{ texto }] }] })).toEqual(["3 Hielo: ⅔ del vaso"]);
+  });
+
+  it("syrups with a pump go in pumps of 10 ml; the rest stays in ml", () => {
+    const p = (cantidad: string, nombre: string) => enPumps({ cantidad, nombre }).cantidad;
+    expect(p("20 ml", "Syrup de caramelo")).toBe("2 pumps");
+    expect(p("10 ml", "Syrup de caramelo")).toBe("1 pump");
+    expect(p("20 ml", "Syrup de vainilla")).toBe("2 pumps");
+    expect(p("25 ml", "Syrup de caramelo")).toBe("25 ml");
+    expect(p("20 ml", "Syrup de arándanos")).toBe("20 ml");
+    expect(p("20 ml", "Leche")).toBe("20 ml");
   });
 
   it("free text: its amount in the column, and «Solo con» only for who asked", () => {
