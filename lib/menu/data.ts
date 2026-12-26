@@ -29,10 +29,11 @@ export async function loadMenu(): Promise<MenuSection[]> {
   }
   // Only a required single choice changes what the customer asks for ("en agua / en leche").
   // «Tamaño» is the other choice a customer makes; the POS leaves it optional (12 oz unless said).
+  // The juices have their own, «Tamaño jugos»: their 16 oz also scales the sugar (owner, 26-dic-2026).
   const opciones = new Map<string, { name: string; delta: number }[]>();
   const tamanos = new Map<string, { name: string; delta: number }[]>();
   for (const g of grupos ?? []) {
-    const esTamano = g.type === "single" && /^tama[ñn]o$/i.test(String(g.name ?? "").trim());
+    const esTamano = g.type === "single" && /^tama[ñn]o(\s|$)/i.test(String(g.name ?? "").trim());
     if (g.type !== "single" || (!g.required && !esTamano)) continue;
     const opts = ((g.modifier_options ?? []) as Array<{ name: string; price_delta_cop: number; available: boolean; position: number }>)
       .filter((o) => o.available)

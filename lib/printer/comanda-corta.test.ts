@@ -44,6 +44,12 @@ describe("comanda corta", () => {
     expect(corta({ capas: capasDesdeReceta([r("Canada Dry Ginger Ale (botella 400 ml)", 0.45, "und")]) })).toEqual(["3 Cuerpo: 180 ml Canada Dry Ginger Ale"]);
   });
 
+  it("a 16 oz juice takes 16 g of sugar", () => {
+    const base = [{ name: "Pulpa de mora (bolsa 125 g)", qty: 1, unit: "und", note: null }, { name: "Azúcar (arroba 12,5 kg)", qty: 12, unit: "g", note: "1 cucharada rasa, en la licuadora" }];
+    const op = [{ opcion: "16 oz", recipe: [{ name: "Azúcar (arroba 12,5 kg)", qty: 1.333, unit: "g", reemplaza: "Azúcar (arroba 12,5 kg)" }] }];
+    expect(corta({ capas: capasDesdeReceta(conOpciones(base, op), op) })).toEqual(["5 Protagonista: 1 Pulpa de mora", "2 Fondo: 16 g Azúcar"]);
+  });
+
   it("syrups with a pump go in pumps of 10 ml; the rest stays in ml", () => {
     const p = (cantidad: string, nombre: string) => enPumps({ cantidad, nombre }).cantidad;
     expect(p("20 ml", "Syrup de caramelo")).toBe("2 pumps");
