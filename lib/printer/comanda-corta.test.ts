@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { enPumps, ingredientesDeBarra, juntarIguales, nombreDeBarra, opcionesDeBarra } from "./comanda-corta";
+import { comoEspresso, enPumps, ingredientesDeBarra, juntarIguales, nombreDeBarra, opcionesDeBarra } from "./comanda-corta";
 import { capasDesdeReceta } from "./ticket";
 
 const corta = (r: Parameters<typeof ingredientesDeBarra>[0], mods?: string[]) => ingredientesDeBarra(r, mods).map((x) => `${x.capa ? `${x.capa.n} ${x.capa.nombre}: ` : ""}${`${x.cantidad} ${x.nombre}`.trim()}`);
@@ -30,7 +30,7 @@ describe("comanda corta", () => {
 
   it("names the layer once, on its first ingredient; ice as ⅔ or in grams", () => {
     const capas = capasDesdeReceta([{ name: "Hielo", qty: 50, unit: "g", note: "Primero, en la licuadora" }, { name: "Pulpa de mora", qty: 1, unit: "und", note: null }, { name: "Cafe Okana", qty: 18, unit: "g", note: null }]);
-    expect(corta({ capas })).toEqual(["3 Hielo: 50 g", "5 Protagonista: 1 Pulpa de mora", "18 g Café"]);
+    expect(corta({ capas })).toEqual(["3 Hielo: 50 g", "5 Protagonista: 1 Pulpa de mora", "Espresso doble"]);
     for (const texto of ["Hielo en cubos hasta ⅔ del vaso", "⅔ del vaso"]) expect(corta({ capas: [{ n: 3, capa: "Hielo", lineas: [{ texto }] }] })).toEqual(["3 Hielo: ⅔ del vaso"]);
   });
 
@@ -42,6 +42,15 @@ describe("comanda corta", () => {
     expect(p("25 ml", "Syrup de caramelo")).toBe("25 ml");
     expect(p("20 ml", "Syrup de arándanos")).toBe("20 ml");
     expect(p("20 ml", "Leche")).toBe("20 ml");
+  });
+
+  it("espresso by name without grams; other doses keep them", () => {
+    const e = (cantidad: string, nombre: string) => { const r = comoEspresso({ cantidad, nombre }); return `${r.cantidad} ${r.nombre}`.trim(); };
+    expect(e("18 g", "Café")).toBe("Espresso doble");
+    expect(e("18 g", "Espresso doble")).toBe("Espresso doble");
+    expect(e("10 g", "Café")).toBe("Espresso sencillo");
+    expect(e("9,5 g", "Café")).toBe("9,5 g Café");
+    expect(e("10 g", "Café instantáneo")).toBe("10 g Café instantáneo");
   });
 
   it("free text: its amount in the column, and «Solo con» only for who asked", () => {

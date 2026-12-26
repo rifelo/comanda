@@ -61,7 +61,7 @@ describe("renderTicketHtml → tirillas del canvas", () => {
     const html = renderTicketHtml({ ...conSku, kind: "comanda", seLoLlevamos: true, note: "sin azúcar", barista: "Pipe" }, { recetas });
     expect(html).toContain("#A-1240");
     expect(html).toContain("SE LO LLEVAMOS");
-    expect(html).toContain(">18 g</td>");
+    expect(html).toContain("Espresso doble</td>");
     expect(html).not.toContain("Vaso 12 oz doble pared");
     expect(html).toContain("1× Pan de bono");
     expect(html).not.toContain("Pipe");

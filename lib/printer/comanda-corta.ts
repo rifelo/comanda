@@ -41,9 +41,21 @@ export function enPumps(p: ComandaProporcion): ComandaProporcion {
   return n >= 1 && Number.isInteger(n) ? { ...p, cantidad: `${n} pump${n === 1 ? "" : "s"}` } : p;
 }
 
+/**
+ * The espresso by its name, without grams (owner, 26-dic-2026): the house
+ * doses are 10 g = sencillo, 18 g = doble. Any other dose is not a house
+ * espresso (the Tinto's 9,5 g) and keeps its grams.
+ */
+const ESPRESSO: Record<string, string> = { "10 g": "Espresso sencillo", "18 g": "Espresso doble" };
+export function comoEspresso(p: ComandaProporcion): ComandaProporcion {
+  const nombre = /^(caf[eé]|espresso( sencillo| doble)?)$/i.test(p.nombre) ? ESPRESSO[p.cantidad] : undefined;
+  return nombre ? { ...p, cantidad: "", nombre, fuerte: true } : p;
+}
+const deBarra = (p: ComandaProporcion) => comoEspresso(enPumps(p));
+
 /** The amounts of one drink, one per line, in pouring order. */
 export function ingredientesDeBarra(r: Pick<RecetaInfo, "capas" | "extras" | "proporciones">, mods: readonly string[] = []): ComandaProporcion[] {
-  if (!r.capas) return (r.proporciones ?? []).map((p) => enPumps({ cantidad: p.cantidad, nombre: nombreDeBarra(p.nombre) }));
+  if (!r.capas) return (r.proporciones ?? []).map((p) => deBarra({ cantidad: p.cantidad, nombre: nombreDeBarra(p.nombre) }));
   const out: ComandaProporcion[] = [];
   for (const c of r.capas) {
     // Vaso and Cierre: cup, labels, lid, straw.
@@ -72,7 +84,7 @@ export function ingredientesDeBarra(r: Pick<RecetaInfo, "capas" | "extras" | "pr
     if (out.length > desde) out[desde].capa = { n: c.n, nombre: c.capa };
   }
   for (const x of r.extras ?? []) out.push({ cantidad: x.cantidad, nombre: nombreDeBarra(x.nombre) });
-  return out.map(enPumps);
+  return out.map(deBarra);
 }
 
 /** The same drink made the same way prints once: «3× Tinto», with everyone it is for. */
