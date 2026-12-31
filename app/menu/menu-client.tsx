@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { capturar } from "@/lib/analitica";
 import { enlacePedido, ORIGENES } from "@/lib/menu/origenes";
 import { gruposCafe, money, precioK, type MenuItem, type MenuSection } from "@/lib/menu/menu";
 import { agregarPara, enlaceWhatsapp, faltaPara, lineasDelPedido, llevaEtiqueta, mensajePedido, nombrar, sumar, totalPedido, unidades, type Entrega, type LineaCarrito, type LineaPedido, type RefLinea } from "@/lib/menu/pedido-web";
@@ -121,6 +122,7 @@ export function MenuClient({ sections, header, footer, compartir }: Props) {
   function ver(sku: string, from: HTMLElement) {
     opener.current = from;
     setAbierto(sku);
+    capturar("producto_visto", { sku });
   }
 
   return (
@@ -178,7 +180,7 @@ export function MenuClient({ sections, header, footer, compartir }: Props) {
                         item={it}
                         n={enPedido.get(it.sku) ?? 0}
                         onVer={(el) => ver(it.sku, el)}
-                        onMas={() => cambiar({ sku: it.sku, opcion: null }, 1)}
+                        onMas={() => { cambiar({ sku: it.sku, opcion: null }, 1); capturar("producto_agregado", { sku: it.sku, cantidad: 1 }); }}
                         onMenos={() => cambiar({ sku: it.sku, opcion: null }, -1)}
                       />
                     ))}
@@ -224,6 +226,7 @@ export function MenuClient({ sections, header, footer, compartir }: Props) {
           nombre={nombre}
           onAgregar={(op, tamano, n, para) => {
             const ref = { sku: sel.sku, opcion: op, tamano };
+            capturar("producto_agregado", { sku: sel.sku, cantidad: n });
             if (para === null) cambiar(ref, n);
             else {
               setCarrito((c) => agregarPara(c, ref, n, para));
@@ -428,6 +431,7 @@ function Compartir({ c, onClose }: { c: Props["compartir"]; onClose: () => void 
     try {
       await navigator.clipboard.writeText(c.url);
       setCopiado(true);
+      capturar("menu_compartido", { medio: "copiar" });
     } catch {
       setCopiado(false);
     }
@@ -435,6 +439,7 @@ function Compartir({ c, onClose }: { c: Props["compartir"]; onClose: () => void 
   async function enviar() {
     try {
       await navigator.share({ title: "Café Pa' Yo", text: c.mensaje, url: c.url });
+      capturar("menu_compartido", { medio: "compartir" });
     } catch {
       /* the person closed the share sheet */
     }
@@ -705,7 +710,7 @@ function Pedido({ lineas, total, nombre, onNombre, punto, onCambiar, onNombrar, 
 
               {intento && falta && <p role="alert" className="pyt-aviso pyt-aviso--error">{falta}</p>}
               {enlace ? (
-                <a className="pyh-btn pyt-enviar" href={enlace} target="_blank" rel="noopener noreferrer">
+                <a className="pyh-btn pyt-enviar" href={enlace} target="_blank" rel="noopener noreferrer" onClick={() => capturar("pedido_whatsapp_abierto", { unidades: unidades(lineas), total_cop: total, entrega: tipo, skus: lineas.map((l) => l.sku) })}>
                   <IconoWhatsapp /> Enviar pedido por WhatsApp
                 </a>
               ) : (

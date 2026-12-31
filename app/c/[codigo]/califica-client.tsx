@@ -4,6 +4,7 @@ import * as React from "react";
 import { tuPedido, type EstadoEnlace, type ItemCalificado } from "@/lib/calificaciones/calificaciones";
 import type { Registro } from "@/lib/clientes/mi-payo";
 import { Registrado } from "@/app/menu/puntos/registrado";
+import { capturar } from "@/lib/analitica";
 import { calificar } from "./actions";
 
 const ART = "/menu/art";
@@ -58,6 +59,7 @@ export function CalificaClient({ codigo, estado, items, puntos, instagram }: {
       else setError(res.error);
       return;
     }
+    capturar("calificacion_enviada", { estrellas: estrellas || null, con_puntos: conUsuario, con_sugerencia: sugerencia.trim().length > 0 });
     setGanados({ puntos: res.puntos, total: res.total });
     setRegistro(res.registro);
     setPaso("gracias");
