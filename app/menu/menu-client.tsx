@@ -571,7 +571,8 @@ function dosLineas(texto: string, max: number): string[] {
   return out;
 }
 
-/** A drawing of the cup with its two labels: «Pa' <nombre>» changes as the name is typed. */
+/** A drawing of the cup with its two labels: «Pa' <nombre>» changes as the name is typed.
+    ph-no-capture: the name never reaches a session recording. */
 function VasoConEtiqueta({ nombre, bebida, grande }: { nombre: string; bebida: string; grande?: boolean }) {
   const n = nombre.replace(/\s+/g, " ").trim();
   const texto = n || "Tu nombre";
@@ -584,7 +585,7 @@ function VasoConEtiqueta({ nombre, bebida, grande }: { nombre: string; bebida: s
   const zoom = cuerpo < 11 ? Math.min(2.2, Math.round((11.5 / cuerpo) * 100) / 100) : 1;
   const lineas = dosLineas(bebida, 10);
   return (
-    <svg className={`pyt-vasito${grande ? " pyt-vasito--grande" : ""}`} viewBox="0 0 200 224" role="img" aria-label={`Vaso con la etiqueta «Pa' ${texto}»`}>
+    <svg className={`ph-no-capture pyt-vasito${grande ? " pyt-vasito--grande" : ""}`} viewBox="0 0 200 224" role="img" aria-label={`Vaso con la etiqueta «Pa' ${texto}»`}>
       <g className="pyt-vasito__zoom" style={{ transform: `scale(${zoom})` }}>
       <ellipse cx="100" cy="212" rx="52" ry="7" fill="#502b1c" opacity=".1" />
       <path d="M44 36 L156 36 L139 204 Q100 214 61 204 Z" fill="#fffdf6" stroke="#502b1c" strokeWidth="2.5" strokeLinejoin="round" />
